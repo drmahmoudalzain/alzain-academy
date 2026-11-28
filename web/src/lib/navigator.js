@@ -10,7 +10,9 @@ let navCount = 0;
 const progress = routeProgress();
 
 // صفحات ذات حالة خاصة (حفظ مؤجّل / مؤقتات / تحذير مغادرة) تبقى بتنقّل كامل.
+// الصفحات خارج /pages/ (الدليل، الرئيسية، إعداد الدخول...) ليست صفحات SPA ذات boot.
 function isExcluded(url) {
+  if (!/(^|\/)pages\//.test(url.pathname)) return true;
   return /login\.html$/.test(url.pathname) || /(^|\/)pages\/student\/exam\.html$/.test(url.pathname);
 }
 
@@ -80,7 +82,10 @@ async function navigate(url, push, restoreScroll = 0) {
     progress.end();
     endSoftNav();
   }
-  if (!done) location.assign(url.href);
+  if (!done) {
+    if (push) location.replace(url.href);
+    else location.assign(url.href);
+  }
 }
 
 export function initNavigator() {

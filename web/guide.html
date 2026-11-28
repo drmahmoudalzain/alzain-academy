@@ -117,7 +117,7 @@
         <a href="index.html#portals">البوابات</a>
         <a href="guide.html" aria-current="page">دليل المستخدم</a>
       </nav>
-      <button class="header-cta" type="button" onclick="if (history.length > 1) history.back(); else { const r = sessionStorage.getItem('alzain_guide_return'); if (r) location.assign(r); else location.assign('index.html'); }">العودة</button>
+      <button class="header-cta" type="button" id="guideBackBtn">العودة</button>
       <a class="header-cta" href="login.html?v=2">دخول المنصة</a>
     </div>
   </header>
@@ -402,5 +402,18 @@
   </footer>
 
   <script type="module" src="/src/lib/first-visit.js"></script>
+  <script>
+    document.getElementById('guideBackBtn')?.addEventListener('click', () => {
+      const ret = sessionStorage.getItem('alzain_guide_return');
+      if (ret) {
+        try {
+          const url = new URL(ret, location.href);
+          if (url.origin === location.origin) { location.assign(url.href); return; }
+        } catch {}
+      }
+      if (history.length > 1) { history.back(); return; }
+      location.assign('index.html');
+    });
+  </script>
 </body>
 </html>

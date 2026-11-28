@@ -9,6 +9,7 @@ const $ = (id) => document.getElementById(id);
 
 let allLectures = [];
 let courses = [];
+let searchQuery = "";
 
 async function loadCourses() {
   const { data } = await supabase.from("courses").select("id, title, code").order("title");
@@ -21,9 +22,15 @@ async function loadCourses() {
 function render() {
   const courseId = $("olCourse").value;
   const type = $("olType").value;
+  const q = searchQuery.trim().toLowerCase();
   const list = allLectures.filter((l) => {
     if (courseId && String(l.course_id) !== courseId) return false;
     if (type !== "all" && l.lecture_type !== type) return false;
+    if (q) {
+      const course = courses.find((c) => c.id === l.course_id);
+      const hay = `${l.title || ""} ${course?.title || ""} ${course?.code || ""} ${l.lecture_type || ""}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
     return true;
   });
   if (!list.length) {
@@ -88,6 +95,8 @@ boot({
     await reload();
     $("olCourse").addEventListener("change", render);
     $("olType").addEventListener("change", render);
+    const olSearch = $("olSearch");
+    if (olSearch) olSearch.addEventListener("input", (e) => { searchQuery = e.target.value || ""; render(); });
     $("olNewBtn").addEventListener("click", () => { $("olFormPanel").hidden = false; });
     $("olCancel").addEventListener("click", () => { $("olFormPanel").hidden = true; });
 

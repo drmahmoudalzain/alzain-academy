@@ -107,11 +107,11 @@ test("track tabs carry counts and bachelor tabs expose gender and level rows", (
   assert.match(js, /ostLevelTabs[\s\S]{0,160}hidden = !isBachelor/);
 });
 
-test("student rows and the بيانات الطالب button open the owner details panel", () => {
+test("student rows and the بيانات كاملة button open the owner details panel", () => {
   assert.ok(html.includes('id="ostDetailsPanel"'), "student details panel is missing");
   assert.ok(html.includes('id="ostDetailsClose"'), "student details close control is missing");
   assert.match(js, /class="ost-student-link"/);
-  assert.match(js, /بيانات الطالب/);
+  assert.match(js, /بيانات كاملة|بيانات الطالب/);
   assert.match(js, /data-action="details"/);
   assert.match(js, /case "details":/);
   assert.match(js, /showStudentDetails\(student\)/);

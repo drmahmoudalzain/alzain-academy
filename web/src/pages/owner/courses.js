@@ -8,6 +8,7 @@ const $ = (id) => document.getElementById(id);
 
 let allCourses = [];
 let teachers = [];
+let searchQuery = "";
 
 function showTableError(target, message, iconName) {
   target.innerHTML = `<div class="od-empty" role="status"><span class="od-empty-icon">${icon(iconName)}</span><h3>تعذّر تحميل البيانات</h3><p>${esc(message || "خطأ غير معروف")}</p></div>`;
@@ -48,7 +49,7 @@ function applyMode() {
   f.elements.code.readOnly = mode === "edit" ? false : bachelor;
   $("ocFormTitle").textContent = editId ? "تعديل مقرر"
     : mode === "branch" ? "إنشاء فرع لأصل موجود"
-    : mode === "family" ? "إنشاء أصل وفرعيه" : "إنشاء مقرر";
+    : mode === "family" ? "إنشاء أصل وفرعيه (مشترك)" : "إنشاء مقرر";
 }
 
 async function refreshGeneratedCode() {
@@ -91,19 +92,27 @@ function courseParams(course, overrides = {}) {
 
 function fillForm(course) {
   const f = $("ocForm");
+  f.reset();
+  delete f.dataset.editId;
+  f.elements.mode.value = "new";
   f.elements.title.value = course.title || "";
   f.elements.code.value = course.code || "";
   f.elements.description.value = course.description || "";
   f.elements.track.value = course.track || "bachelor_m";
   f.elements.level.value = course.level ?? "";
   f.elements.color.value = course.color || "#123A63";
-  f.elements.teacher_id.value = course.teacher_id || "";
+  f.elements.teacher_id.value = course.teacher_id ? String(course.teacher_id) : ($("ocTeacher").options[0]?.value || "");
   f.elements.aw.value = course.attendance_weight ?? 10;
   f.elements.ew.value = course.exams_weight ?? 60;
   f.elements.asw.value = course.assignments_weight ?? 30;
-  f.dataset.editId = course.id;
+  f.dataset.editId = String(course.id);
+  $("ocFormTitle").textContent = "تعديل مقرر";
   applyMode();
+  $("ocMsg").hidden = true;
+  $("ocMsg").textContent = "";
   $("ocFormPanel").hidden = false;
+  $("ocFormPanel").scrollIntoView({ block: "nearest" });
+  $("ocTitleInput").focus();
 }
 
 function setButton(btn, state) {
@@ -169,7 +178,15 @@ async function createAssessment(btn, course, kind) {
 
 function renderCourses() {
   const showArchived = $("ocShowArchived").checked;
-  const list = allCourses.filter((c) => showArchived || !c.archived);
+  const q = searchQuery.trim().toLowerCase();
+  const list = allCourses.filter((c) => {
+    if (!showArchived && c.archived) return false;
+    if (q) {
+      const hay = `${c.code || ""} ${c.title || ""} ${c.description || ""} ${c.track || ""}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
   if (!list.length) {
     $("ocTable").innerHTML = `<div class="od-empty" role="status"><span class="od-empty-icon">${icon("courses")}</span><h3>لا توجد مقررات</h3><p>أنشئ مقرراً جديداً.</p></div>`;
     return;
@@ -257,6 +274,8 @@ boot({
     });
     $("ocCancel").addEventListener("click", () => { $("ocFormPanel").hidden = true; });
     $("ocShowArchived").addEventListener("change", renderCourses);
+    const ocSearch = $("ocSearch");
+    if (ocSearch) ocSearch.addEventListener("input", (e) => { searchQuery = e.target.value || ""; renderCourses(); });
     $("ocMode").addEventListener("change", () => { applyMode(); refreshGeneratedCode(); });
     $("ocParentInput").addEventListener("change", refreshGeneratedCode);
     $("ocBranchTrackInput").addEventListener("change", refreshGeneratedCode);
@@ -297,7 +316,7 @@ boot({
       let res;
       if (mode === "edit") {
         res = await call("management_update_course", { p_course_id: Number(editId), ...params });
-      } else if (mode === "family") {
+      } else if (mode === "family" || (mode === "new" && f.elements.track.value === "bachelor")) {
         res = await call("management_create_course_family", {
           p_title: params.p_title,
           p_level: params.p_level,
@@ -321,6 +340,8 @@ boot({
       if (res?.ok) {
         msg.textContent = "تم الحفظ بنجاح.";
         msg.className = "od-inline-msg od-inline-msg--success";
+        delete $("ocForm").dataset.editId;
+        $("ocForm").reset();
         $("ocFormPanel").hidden = true;
         await reload();
         fillParents();

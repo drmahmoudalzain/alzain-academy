@@ -203,7 +203,7 @@ async function loadStudents() {
   try {
     const { data: users, error } = await supabase
       .from("users")
-      .select("id, name, email, university_id, platform_id, is_active, track, level, created_at")
+      .select("id, name, email, university_id, platform_id, auth_id, phone, gender, is_active, track, level, created_at")
       .eq("role", "student")
       .order("name");
     if (error) {
@@ -325,7 +325,8 @@ function renderTable() {
       <td>${active}/${enrollments.length}</td>
       <td>
         <div class="od-btn-group">
-          <button type="button" class="od-btn od-btn--small od-btn--ghost" data-action="details" data-id="${u.id}">${icon("user")} بيانات الطالب</button>
+          <button type="button" class="od-btn od-btn--small od-btn--ghost" data-action="details" data-id="${u.id}">${icon("user")} بيانات كاملة</button>
+          ${!u.auth_id ? `<button type="button" class="od-btn od-btn--small od-btn--ghost" data-action="ensure" data-id="${u.id}">${icon("shield")} إنشاء دخول</button>` : ""}
           <button type="button" class="od-btn od-btn--small od-btn--ghost" data-action="level" data-id="${u.id}">${icon("grades")} المستوى ${u.level ? esc(String(u.level)) : "—"}</button>
           <button type="button" class="od-btn od-btn--small od-btn--ghost" data-action="enroll" data-id="${u.id}">${icon("plus")} تسجيل</button>
           <button type="button" class="od-btn od-btn--small od-btn--ghost" data-action="transfer" data-id="${u.id}">${icon("arrow")} نقل</button>
@@ -349,15 +350,22 @@ function openStudentDetails(student) {
     const course = allCourses.find((c) => String(c.id) === String(enrollment.course_id));
     return `<li>${esc(course ? courseLabel(course) : `مقرر #${enrollment.course_id}`)} — ${enrollment.status === "active" ? "نشط" : "موقوف"}</li>`;
   }).join("") || "<li>لا توجد تسجيلات.</li>";
+  const genderLabel = student.gender === "M" ? "ذكر" : student.gender === "F" ? "أنثى" : "—";
   $("ostDetailsBody").innerHTML = `<dl>
     <div><dt>الاسم</dt><dd>${esc(student.name || "—")}</dd></div>
     <div><dt>رمز المنصة</dt><dd dir="ltr">${esc(student.platform_id || "—")}</dd></div>
+    <div><dt>حساب الدخول</dt><dd>${student.auth_id ? "مفعّل" : "غير مفعّل"}</dd></div>
+    <div><dt>الحالة</dt><dd>${student.is_active ? "نشط" : "موقوف"}</dd></div>
     <div><dt>المسار</dt><dd>${esc(trackLabel(student.track))}</dd></div>
     <div><dt>المستوى</dt><dd>${student.level ? esc(String(student.level)) : "—"}</dd></div>
+    <div><dt>الجنس</dt><dd>${genderLabel}</dd></div>
     <div><dt>البريد</dt><dd dir="ltr">${esc(student.email || "—")}</dd></div>
+    <div><dt>الهاتف</dt><dd dir="ltr">${esc(student.phone || "—")}</dd></div>
     <div><dt>الرقم الجامعي</dt><dd dir="ltr">${esc(student.university_id || "—")}</dd></div>
+    <div><dt>تاريخ الإضافة</dt><dd dir="ltr">${esc(student.created_at ? fmtDateTime(student.created_at) : "—")}</dd></div>
+    <div><dt>عدد التسجيلات</dt><dd>${enrollments.length} (نشط: ${enrollments.filter((e) => e.status === "active").length})</dd></div>
   </dl>
-  <h4>قائمة المقرر</h4>
+  <h4>المقررات المسجل بها</h4>
   <ul>${courses}</ul>`;
   $("ostDetailsPanel").hidden = false;
   $("ostDetailsPanel").scrollIntoView({ block: "nearest" });
@@ -453,17 +461,19 @@ async function removeEnrollment(button, student, courseId) {
   await loadStudents();
 }
 
-async function resetPassword(button, student) {
-  if (!window.confirm(`إعادة تعيين كلمة مرور ${student.name}؟`)) return;
+async function resetPassword(button, student, op = "reset_password") {
+  const action = op === "ensure_auth" ? "إنشاء حساب الدخول" : "إعادة تعيين كلمة المرور";
+  if (!window.confirm(`${action} لـ ${student.name}؟ ستظهر كلمة المرور المؤقتة مرة واحدة فقط.`)) return;
   setButton(button, true);
   const password = generateTemporaryPassword();
-  const res = await invokeOwnerAdmin({ op: "reset_password", user_id: student.id, password: password });
+  const res = await invokeOwnerAdmin({ op, user_id: student.id, password });
   setButton(button, false);
   if (!res.ok) {
-    showMessage("ostEnrollMsg", res.error || "تعذّر إعادة تعيين كلمة المرور", "error");
+    showMessage("ostEnrollMsg", res.error || `تعذّر ${action}`, "error");
     return;
   }
-  showMessage("ostEnrollMsg", `كلمة المرور المؤقتة لـ ${student.name}: ${password} — انسخها الآن.`, "success");
+  showMessage("ostEnrollMsg", `${action} لـ ${student.name}. كلمة المرور المؤقتة: ${password} — انسخها الآن.`, "success");
+  await loadStudents();
 }
 
 async function createStudent(form) {
@@ -676,8 +686,11 @@ async function handleListAction(event) {
     case "remove":
       await removeEnrollment(button, student, Number(button.dataset.course));
       break;
+    case "ensure":
+      await resetPassword(button, student, "ensure_auth");
+      break;
     case "reset":
-      await resetPassword(button, student);
+      await resetPassword(button, student, "reset_password");
       break;
     default:
       break;
