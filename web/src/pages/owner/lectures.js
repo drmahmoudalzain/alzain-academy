@@ -39,6 +39,7 @@ function render() {
       <td>${l.scheduled_at ? fmtDateTime(l.scheduled_at) : "—"}</td>
       <td>${l.duration_min || "—"} د</td>
       <td>${l.status || "—"}</td>
+      <td>${l.attendance_open ? '<span class="od-badge od-badge--success">مفتوح</span>' : '<span class="od-badge od-badge--muted">مغلق</span>'}</td>
       <td>
         <div class="od-btn-group">
           <button class="od-btn od-btn--small od-btn--ghost" data-action="manage" data-id="${l.id}">${icon("edit")} إدارة</button>
@@ -47,7 +48,7 @@ function render() {
     </tr>
   `).join("");
   $("olTable").innerHTML = `<div class="od-table-wrap"><table class="od-table">
-    <thead><tr><th>العنوان</th><th>المقرر</th><th>النوع</th><th>الموعد</th><th>المدة</th><th>الحالة</th><th>إجراءات</th></tr></thead>
+    <thead><tr><th>العنوان</th><th>المقرر</th><th>النوع</th><th>الموعد</th><th>المدة</th><th>الحالة</th><th>الحضور</th><th>إجراءات</th></tr></thead>
     <tbody>${rows}</tbody>
   </table></div>`;
 
@@ -62,11 +63,10 @@ function render() {
 
 async function reload() {
   $("olTable").innerHTML = `<div class="od-skeleton od-skeleton-row" aria-hidden="true"></div>`.repeat(5);
-  // lectures base table select revoked; use lectures_public view
-  const { data, error } = await supabase.from("lectures_public").select("id, course_id, title, lecture_type, scheduled_at, duration_min, status").order("scheduled_at", { ascending: false });
-  // fallback to lectures table if view unavailable
+  // Owner can read lectures table (includes attendance_open); fallback to public view.
+  const { data, error } = await supabase.from("lectures").select("id, course_id, title, lecture_type, scheduled_at, duration_min, status, attendance_open").order("scheduled_at", { ascending: false });
   if (error) {
-    const r2 = await supabase.from("lectures").select("id, course_id, title, lecture_type, scheduled_at, duration_min, status").order("scheduled_at", { ascending: false });
+    const r2 = await supabase.from("lectures_public").select("id, course_id, title, lecture_type, scheduled_at, duration_min, status").order("scheduled_at", { ascending: false });
     if (r2.error) {
       $("olTable").innerHTML = `<div class="od-empty" role="status"><span class="od-empty-icon">${icon("lectures")}</span><h3>تعذّر تحميل المحاضرات</h3><p>${esc(r2.error.message || "")}</p></div>`;
       return;

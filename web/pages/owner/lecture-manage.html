@@ -29,9 +29,22 @@
         <section class="od-panel" id="olmDetailPanel" hidden aria-labelledby="olmDetailTitle">
           <div class="od-panel-head">
             <h2 class="od-section-title" id="olmDetailTitle">تفاصيل المحاضرة</h2>
+            <button type="button" class="od-btn od-btn--ghost od-btn--small od-btn--danger" id="olmShowDeleteBtn">حذف المحاضرة</button>
           </div>
           <input type="hidden" id="olmLectureId" name="lecture_id" />
           <div id="olmDetail" aria-live="polite"></div>
+        </section>
+
+        <section class="od-panel" id="olmAttendancePanel" hidden aria-labelledby="olmAttendanceTitle">
+          <div class="od-panel-head">
+            <h2 class="od-section-title" id="olmAttendanceTitle">الحضور</h2>
+          </div>
+          <div id="olmAttendance" aria-live="polite"></div>
+          <div class="od-btn-row" style="margin-block-start:10px">
+            <button type="button" class="od-btn od-btn--primary" id="olmAttendanceToggle"><span class="od-btn-spinner"></span> تبديل حالة الحضور</button>
+            <button type="button" class="od-btn od-btn--ghost" id="olmAttendanceRegen">تجديد الرمز</button>
+          </div>
+          <div id="olmAttendanceMsg" class="od-inline-msg" hidden aria-live="polite"></div>
         </section>
 
         <section class="od-panel" id="olmDeletePanel" hidden aria-labelledby="olmDeleteTitle">

@@ -3,6 +3,8 @@ import { call } from "../../lib/api.js";
 import { esc, fmtNum, fmtDateTime, rel } from "../../lib/fmt.js";
 import { icon } from "../../lib/icons.js";
 import { p } from "../../lib/base.js";
+import { onDispose } from "../../lib/lifecycle.js";
+import { startHeartbeat } from "../../lib/presence.js";
 
 const LECTURE_TYPE = {
   direct: "مباشر",
@@ -21,6 +23,38 @@ const ERROR_TEXT = {
 
 let contentEl = null;
 let S = null;
+let stopHeartbeat = null;
+let presenceSeconds = 0;
+
+function formatSeconds(seconds) {
+  const total = Math.max(0, Math.floor(Number(seconds) || 0));
+  const minutes = Math.floor(total / 60);
+  const rest = total % 60;
+  return `${minutes}:${String(rest).padStart(2, "0")}`;
+}
+
+function renderPresence() {
+  const el = document.getElementById("lecPresence");
+  if (el) el.textContent = `الوقت المسجّل: ${formatSeconds(presenceSeconds)}`;
+}
+
+function startPresence() {
+  if (stopHeartbeat) {
+    stopHeartbeat();
+    stopHeartbeat = null;
+  }
+  if (!lectureId) return;
+  presenceSeconds = 0;
+  stopHeartbeat = startHeartbeat(lectureId, call, {
+    onResult: (res) => {
+      const total = Number(res?.data?.total_seconds);
+      if (Number.isFinite(total)) {
+        presenceSeconds = total;
+        renderPresence();
+      }
+    },
+  });
+}
 
 const lectureId = new URLSearchParams(location.search).get("id");
 
@@ -259,6 +293,7 @@ function render() {
     ${filesHtml()}
     ${questionsHtml()}
     ${attendanceHtml()}
+    <p class="lec-text" id="lecPresence" aria-live="polite">الوقت المسجّل: ${esc(formatSeconds(presenceSeconds))}</p>
     ${relatedHtml()}
   </div>`;
 }
@@ -383,6 +418,7 @@ async function load() {
     related: Array.isArray(data.related) ? data.related : [],
   };
   render();
+  startPresence();
 }
 
 boot("student", "تفاصيل المحاضرة", async ({ profile, content }) => {
@@ -390,5 +426,11 @@ boot("student", "تفاصيل المحاضرة", async ({ profile, content }) =>
   contentEl = content;
   contentEl.addEventListener("click", onClick);
   contentEl.addEventListener("keydown", onKeydown);
+  onDispose(() => {
+    if (stopHeartbeat) {
+      stopHeartbeat();
+      stopHeartbeat = null;
+    }
+  });
   await load();
 });

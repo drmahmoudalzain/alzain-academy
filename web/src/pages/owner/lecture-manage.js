@@ -63,6 +63,25 @@ function renderDetails(lecture, course) {
   $("olmDetail").innerHTML = `<dl>${rows.join("")}</dl>`;
 }
 
+async function loadAttendance(id) {
+  const res = await call("management_get_lecture", { p_lecture_id: id });
+  if (!res?.ok) return;
+  const d = res.data || {};
+  const open = !!d.attendance_open;
+  const code = d.attendance_code || "—";
+  $("olmAttendance").innerHTML = `<dl>
+    <div><dt>حالة الحضور</dt><dd>${open ? "مفتوح" : "مغلق"}</dd></div>
+    <div><dt>رمز الحضور</dt><dd>${esc(code)}</dd></div>
+  </dl>`;
+  $("olmAttendancePanel").hidden = false;
+  const btn = $("olmAttendanceToggle");
+  if (btn) {
+    btn.dataset.open = open ? "1" : "0";
+    btn.innerHTML = `<span class="od-btn-spinner"></span> ${open ? "إغلاق الحضور" : "فتح الحضور"}`;
+    btn.disabled = false;
+  }
+}
+
 async function loadLecture(id) {
   const { data: lecture, error } = await supabase
     .from("lectures_public")
@@ -82,6 +101,8 @@ async function loadLecture(id) {
 function renderMissing(message) {
   $("olmDetailPanel").hidden = true;
   $("olmDeletePanel").hidden = true;
+  const attPanel = $("olmAttendancePanel");
+  if (attPanel) attPanel.hidden = true;
   $("olmDetail").innerHTML = `<div class="od-empty" role="status"><span class="od-empty-icon">${icon("lectures")}</span><h3>لا توجد بيانات</h3><p>${esc(message || "تعذّر تحميل هذه المحاضرة.")}</p></div>`;
 }
 
@@ -125,8 +146,15 @@ boot({
   render: async () => {
     $("olmCancelBtn")?.addEventListener("click", () => { $("olmDeletePanel").hidden = true; });
     $("olmDeleteBtn")?.addEventListener("click", deleteLecture);
+    $("olmShowDeleteBtn")?.addEventListener("click", () => {
+      $("olmDeletePanel").hidden = false;
+      $("olmDeletePanel").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
     $("olmDeletePanel").hidden = true;
     $("olmDetailPanel").hidden = true;
+    const attPanel = $("olmAttendancePanel");
+    if (attPanel) attPanel.hidden = true;
+
     const id = Number(new URLSearchParams(location.search).get("id") || 0);
     $("olmLectureId").value = String(id);
     if (!id) {
@@ -140,5 +168,53 @@ boot({
     }
     renderDetails(result.data.lecture, result.data.course);
     $("olmDetailPanel").hidden = false;
+    await loadAttendance(id);
+
+    $("olmAttendanceToggle")?.addEventListener("click", async () => {
+      const btn = $("olmAttendanceToggle");
+      const currentlyOpen = btn.dataset.open === "1";
+      const next = !currentlyOpen;
+      let code = null;
+      if (next) {
+        code = window.prompt("رمز الحضور (اتركه فارغاً لتوليد رمز):", "");
+        if (code === null) return;
+        code = code.trim() || Math.random().toString(36).slice(2, 8).toUpperCase();
+      }
+      btn.disabled = true;
+      const res = await call("management_set_attendance", {
+        p_lecture_id: id,
+        p_open: next,
+        p_code: code,
+      });
+      const msg = $("olmAttendanceMsg");
+      if (msg) { msg.hidden = false; }
+      if (!res?.ok) {
+        btn.disabled = false;
+        if (msg) { msg.textContent = res?.error || "فشل"; msg.className = "od-inline-msg is-error"; }
+        return;
+      }
+      if (msg) { msg.textContent = next ? "تم فتح الحضور." : "تم إغلاق الحضور."; msg.className = "od-inline-msg is-success"; }
+      await loadAttendance(id);
+    });
+
+    $("olmAttendanceRegen")?.addEventListener("click", async () => {
+      const btn = $("olmAttendanceRegen");
+      btn.disabled = true;
+      const code = Math.random().toString(36).slice(2, 8).toUpperCase();
+      const res = await call("management_set_attendance", {
+        p_lecture_id: id,
+        p_open: true,
+        p_code: code,
+      });
+      btn.disabled = false;
+      const msg = $("olmAttendanceMsg");
+      if (msg) { msg.hidden = false; }
+      if (!res?.ok) {
+        if (msg) { msg.textContent = res?.error || "فشل"; msg.className = "od-inline-msg is-error"; }
+        return;
+      }
+      if (msg) { msg.textContent = "تم تجديد الرمز وفتح الحضور."; msg.className = "od-inline-msg is-success"; }
+      await loadAttendance(id);
+    });
   },
 });
