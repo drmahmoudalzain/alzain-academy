@@ -1,6 +1,6 @@
 import { supabase } from "../lib/supabase.js";
 import { p } from "../lib/base.js";
-import { getProfile, homeOf, setPreviewRole, clearPreviewRole, previewProfileFor } from "../lib/auth.js";
+import { getProfile, homeOf } from "../lib/auth.js";
 import {
   ACCOUNT_FIRST_PATH,
   loginIdentifierError,
@@ -16,9 +16,6 @@ const submit = document.getElementById("submit");
 const passwordInput = document.getElementById("password");
 const togglePassword = document.getElementById("togglePassword");
 
-// العودة إلى صفحة الدخول تعني الخروج من وضع المعاينة.
-clearPreviewRole();
-
 togglePassword?.addEventListener("click", () => {
   const show = passwordInput.type === "password";
   passwordInput.type = show ? "text" : "password";
@@ -28,16 +25,7 @@ togglePassword?.addEventListener("click", () => {
   togglePassword.classList.toggle("is-visible", show);
 });
 
-document.querySelectorAll("[data-preview]").forEach((button) => {
-  button.addEventListener("click", () => {
-    const role = button.dataset.preview;
-    const profile = previewProfileFor(role);
-    if (!profile) return;
-    button.disabled = true;
-    setPreviewRole(role);
-    location.assign(homeOf(profile));
-  });
-});
+
 
 function setMessage(text, kind = "error") {
   msg.textContent = text;
@@ -67,7 +55,7 @@ form.addEventListener("submit", async (e) => {
   }
 
   if (!import.meta.env.VITE_SUPABASE_URL || !import.meta.env.VITE_SUPABASE_ANON_KEY) {
-    setMessage("الاتصال بقاعدة البيانات غير مهيأ. يمكنك استخدام أزرار المعاينة أدناه.");
+    setMessage("الاتصال بقاعدة البيانات غير مهيأ حالياً. تواصل مع إدارة المنصة.");
     return;
   }
 

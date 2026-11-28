@@ -73,25 +73,19 @@ test("all four named accounts are available in a development build", () => {
   assert.deepEqual(entries.map((entry) => entry.id), ["AD0001", "BM0062", "TE0002", "TE0003"]);
 });
 
-test("login markup shows the four role-preview buttons without credential autofill", () => {
+test("login markup hides portal preview buttons and credential autofill", () => {
   const html = readFileSync(new URL("../login.html", import.meta.url), "utf8");
-  assert.match(html, /class="preview-logins"/);
+  assert.doesNotMatch(html, /class="preview-logins"|data-preview|معاينة البوابات/);
   assert.doesNotMatch(html, /class="dev-logins"|data-dev=/);
-  for (const role of ["owner", "teacher", "assistant", "student"]) {
-    assert.match(html, new RegExp(`data-preview="${role}"`), `missing preview role: ${role}`);
-  }
-  for (const label of ["دخول المدير", "دخول الأستاذ", "دخول المساعد", "دخول الطلاب"]) {
-    assert.ok(html.includes(label), `missing portal label: ${label}`);
-  }
   for (const detail of ["محمود", "الحسين", "عثمان", "النذير"]) {
     assert.doesNotMatch(html, new RegExp(detail), `personal detail still visible: ${detail}`);
   }
 });
 
-test("password visibility and direct preview behavior remain wired", () => {
+test("password visibility remains wired and preview behavior is removed", () => {
   const source = readFileSync(new URL("../src/pages/login.js", import.meta.url), "utf8");
   assert.match(source, /passwordInput\.type = show \? "text" : "password"/);
   assert.match(source, /aria-pressed/);
-  assert.match(source, /setPreviewRole\(role\)/);
+  assert.doesNotMatch(source, /setPreviewRole|clearPreviewRole|previewProfileFor|data-preview/);
   assert.match(source, /homeOf\(profile\)/);
 });

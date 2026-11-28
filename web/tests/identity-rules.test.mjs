@@ -242,11 +242,11 @@ test("rollback removes only 0123 objects and restores the pre-migration grants",
   assert.doesNotMatch(rollback, /delete from public\.users|truncate|drop table public\.users|drop table public\.audit_logs/i);
 });
 
-test("the permanent login link and preview buttons remain intact with the proxy as the login path", () => {
+test("the permanent login link remains intact with the proxy as the login path", () => {
   const home = read(homePath, "index.html");
   assert.match(home, /login\.html/, "the public home must keep its login link");
   const login = read(loginPath, "login.js");
-  assert.match(login, /data-preview/);
+  assert.doesNotMatch(login, /data-preview|setPreviewRole/);
   assert.match(login, /functions\/v1\/academy-login/);
   assert.match(login, /platformId: identifier\.toLowerCase\(\)/);
   assert.match(login, /supabase\.auth\.setSession\(\{/);
