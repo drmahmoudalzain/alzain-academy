@@ -4,6 +4,7 @@ import { esc, fmtNum, fmtPoints, fmtDateTime, rel } from "../../lib/fmt.js";
 import { icon } from "../../lib/icons.js";
 import { p } from "../../lib/base.js";
 import { parseReviewFlags, serializeReviewFlags, toggleReviewFlag } from "../../lib/exam-review.js";
+import { run as runLoader, show as showLoader, hide as hideLoader } from "../../lib/loaders.js";
 
 const TYPE_LABEL = {
   mcq: "اختيار واحد",
@@ -452,8 +453,14 @@ async function saveNow(id) {
 async function flushPending() {
   if (!S) return;
   const ids = [...new Set([...S.timers.keys(), ...S.pending, ...S.failed])];
-  await Promise.all(ids.map((id) => saveNow(id)));
-  updateGuard();
+  if (!ids.length) return;
+  showLoader("save", { title: "جارٍ حفظ الإجابة" });
+  try {
+    await Promise.all(ids.map((id) => saveNow(id)));
+  } finally {
+    hideLoader();
+    updateGuard();
+  }
 }
 
 function startClock() {
@@ -694,7 +701,16 @@ async function load() {
     return;
   }
 
-  const res = await call("student_exam_take", { p_exam_id: examId });
+  let res;
+  try {
+    res = await runLoader(
+      "exam",
+      { title: "جارٍ تجهيز الاختبار", subtitle: "Preparing Exam" },
+      () => call("student_exam_take", { p_exam_id: examId }),
+    );
+  } catch {
+    res = { ok: false, error: "تعذّر تحميل الاختبار. حاول مرة أخرى." };
+  }
   if (!res.ok) {
     contentEl.innerHTML = stateHtml({
       title: "تعذّر فتح الاختبار",

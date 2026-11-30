@@ -42,7 +42,7 @@ test("owner sidebar starts with dashboard and ends with account", async () => {
   const labels = NAVIGATION.owner.flatMap((section) => section.items.map((item) => item.label));
   assert.equal(labels[0], "لوحة التحكم");
   assert.equal(labels[labels.length - 1], "حسابي");
-  assert.deepEqual(labels.slice(-4), ["المساعد الذكي", "المكتبة القانونية", "إدارة المكتبة", "حسابي"]);
+  assert.deepEqual(labels.slice(-5), ["المساعد الذكي", "المكتبة القانونية", "إدارة المكتبة", "النشر العلمي", "حسابي"]);
 });
 
 test("pages with document-level listeners register cleanup", () => {
@@ -50,6 +50,7 @@ test("pages with document-level listeners register cleanup", () => {
     "src/pages/ai-assistant.js",
     "src/pages/library.js",
     "src/pages/library-manage.js",
+    "src/pages/publication-review.js",
     "src/pages/teacher/common.js",
   ];
   for (const file of files) {

@@ -4,6 +4,7 @@ import { call } from "../lib/api.js";
 import { esc, fmtDateTime } from "../lib/fmt.js";
 import { icon } from "../lib/icons.js";
 import { onDispose } from "../lib/lifecycle.js";
+import { inline as inlineLoader } from "../lib/loaders.js";
 
 const MAX_CHARS = 8000;
 
@@ -185,7 +186,7 @@ boot({
       node.className = "ai-typing";
       node.setAttribute("role", "status");
       node.setAttribute("aria-label", "المساعد يكتب إجابة");
-      node.innerHTML = "<i></i><i></i><i></i>";
+      node.innerHTML = inlineLoader("ai", { title: "المساعد الذكي يفكّر" }, "<i></i><i></i><i></i>");
       el.log.appendChild(node);
       state.typing = node;
       scrollDown();

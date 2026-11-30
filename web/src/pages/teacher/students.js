@@ -3,6 +3,7 @@ import { supabase } from "../../lib/supabase.js";
 import { esc, fmtNum } from "../../lib/fmt.js";
 import { icon } from "../../lib/icons.js";
 import { $, emptyState } from "./common.js";
+import { inline as inlineLoader } from "../../lib/loaders.js";
 
 boot({
   portal: "teacher",
@@ -10,7 +11,7 @@ boot({
   render: async ({ profile }) => {
     const uid = profile?.id;
     const table = $("tsTable");
-    table.innerHTML = `<div class="td-skeleton td-skeleton-row"></div>`.repeat(5);
+    table.innerHTML = inlineLoader("skeleton-cards", {}, `<div class="td-skeleton td-skeleton-row"></div>`.repeat(5));
     if (!uid) { table.innerHTML = emptyState("تعذّر تحديد المستخدم", "", "users"); return; }
     const { data: courses } = await supabase.from("courses").select("id, title, code").eq("teacher_id", uid);
     const courseIds = (courses || []).map((c) => c.id);

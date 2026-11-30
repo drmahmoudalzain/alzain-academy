@@ -2,6 +2,7 @@ import { boot } from "../../lib/portal.js";
 import { supabase } from "../../lib/supabase.js";
 import { esc, fmtNum } from "../../lib/fmt.js";
 import { icon } from "../../lib/icons.js";
+import { run as runLoader } from "../../lib/loaders.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -24,7 +25,11 @@ boot({
       coursesList: supabase.from("courses").select("id, title, code, teacher_id, archived").order("title"),
     };
     const keys = Object.keys(tasks);
-    const settled = await Promise.allSettled(keys.map((k) => tasks[k]));
+    const settled = await runLoader(
+      "report",
+      { title: "جارٍ إنشاء التقرير" },
+      () => Promise.allSettled(keys.map((k) => tasks[k])),
+    );
     const val = (k) => (settled[keys.indexOf(k)].status === "fulfilled" ? settled[keys.indexOf(k)].value : null);
 
     const stats = [

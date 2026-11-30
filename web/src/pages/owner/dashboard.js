@@ -3,6 +3,7 @@ import { supabase } from "../../lib/supabase.js";
 import { esc, fmtDateTime, fmtNum, rel } from "../../lib/fmt.js";
 import { icon } from "../../lib/icons.js";
 import { p } from "../../lib/base.js";
+import { run as runLoader } from "../../lib/loaders.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -125,7 +126,9 @@ boot({
       notifications: recentNotifications(),
     };
     const keys = Object.keys(tasks);
-    const settled = await Promise.allSettled(keys.map((key) => tasks[key]));
+    const settled = await runLoader("circular", { title: "جارٍ التحميل" }, () =>
+      Promise.allSettled(keys.map((key) => tasks[key])),
+    );
     const loaded = Object.fromEntries(keys.map((key, i) => [key, settled[i]]));
     const value = (key) => (loaded[key].status === "fulfilled" ? loaded[key].value : null);
 

@@ -1,7 +1,8 @@
 import { boot } from "../../lib/portal.js";
 import { call } from "../../lib/api.js";
 import { esc, fmtNum, fmtPoints } from "../../lib/fmt.js";
-import { $, emptyState, openForm, skeleton } from "./common.js";
+import { $, emptyState, openForm } from "./common.js";
+import { inline as inlineLoader } from "../../lib/loaders.js";
 
 const LABEL = {
   pass: { text: "نجاح", cls: "tr-badge--good" },
@@ -61,7 +62,7 @@ function render() {
 
 async function load() {
   const target = $("#trResults");
-  target.innerHTML = skeleton(4, "row");
+  target.innerHTML = inlineLoader("skeleton-table", {}, '<div class="tt-skeleton tt-skeleton--row"></div>'.repeat(4));
   showMessage("");
   const res = await call("teacher_list_my_course_results", { p_year_id: null, p_semester_id: null });
   if (!res.ok) {

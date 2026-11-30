@@ -4,6 +4,7 @@ import { p } from "../lib/base.js";
 import { onDispose } from "../lib/lifecycle.js";
 import { esc } from "../lib/fmt.js";
 import { icon } from "../lib/icons.js";
+import { run as runLoader, inline as inlineLoader } from "../lib/loaders.js";
 
 const PAGE_SIZE = 12;
 
@@ -329,9 +330,26 @@ boot({
     const preview = async () => {
       const item = state.current;
       if (!item?.filename) return;
+      const legal = /قانون|تشريع|دستور|لائحة|نظام|قضاء/i.test(
+        `${item.title || ""} ${sectionName(item)}`,
+      );
+      const type = legal ? "law" : kindOf(item) === KINDS.book ? "book" : "law";
       el.previewBtn.disabled = true;
       el.previewBtn.textContent = "جارٍ تجهيز المعاينة…";
-      const { data, error } = await supabase.storage.from("library").createSignedUrl(item.filename, 300);
+      let signed = {};
+      try {
+        signed = await runLoader(
+          type,
+          {
+            title: legal ? "جارٍ تحميل القانون" : "جارٍ تحميل المرجع",
+            subtitle: item.title,
+          },
+          () => supabase.storage.from("library").createSignedUrl(item.filename, 300),
+        );
+      } catch {
+        signed = { error: { message: "تعذّر تجهيز المعاينة" } };
+      }
+      const { data, error } = signed;
       el.previewBtn.disabled = false;
       el.previewBtn.innerHTML = `${icon("details")} معاينة داخل المنصة`;
       if (error || !data?.signedUrl) {
@@ -368,8 +386,15 @@ boot({
     let searchTimer;
     el.search.addEventListener("input", (e) => {
       clearTimeout(searchTimer);
+      const query = e.target.value;
+      if (query.trim()) {
+        el.grid.innerHTML = inlineLoader("search", {
+          title: "جارٍ البحث",
+          subtitle: "البحث في مكتبة الأكاديمية",
+        }, '<div class="lib-skeleton"></div>');
+      }
       searchTimer = setTimeout(() => {
-        state.search = e.target.value;
+        state.search = query;
         state.visible = PAGE_SIZE;
         renderGrid();
       }, 200);

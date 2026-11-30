@@ -5,6 +5,7 @@ import { esc, fmtNum } from "../../lib/fmt.js";
 import { icon } from "../../lib/icons.js";
 import { invokeOwnerAdmin, generateTemporaryPassword } from "../../lib/owner-admin.js";
 import { p } from "../../lib/base.js";
+import { inline as inlineLoader } from "../../lib/loaders.js";
 import {
   buildFilterParams,
   countGenders,
@@ -199,7 +200,11 @@ function showTableError(message) {
 
 async function loadStudents() {
   const table = $("ostTable");
-  table.innerHTML = `<div class="od-skeleton od-skeleton-row" aria-hidden="true"></div>`.repeat(5);
+  table.innerHTML = inlineLoader(
+    "skeleton-cards",
+    {},
+    `<div class="od-skeleton od-skeleton-row" aria-hidden="true"></div>`.repeat(5),
+  );
   try {
     const { data: users, error } = await supabase
       .from("users")

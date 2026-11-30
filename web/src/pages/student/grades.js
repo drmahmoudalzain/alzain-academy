@@ -3,6 +3,7 @@ import { call } from "../../lib/api.js";
 import { esc, fmtNum, fmtPoints, fmtDate, fmtDateTime, rel } from "../../lib/fmt.js";
 import { icon } from "../../lib/icons.js";
 import { p } from "../../lib/base.js";
+import { inline as inlineLoader } from "../../lib/loaders.js";
 
 const DISTRIBUTION = [
   { key: "excellent", label: "ممتاز" },
@@ -43,8 +44,7 @@ const skeleton = () => `
     <div class="gr-skeleton gr-skeleton-stat"></div>
     <div class="gr-skeleton gr-skeleton-stat"></div>
   </div>
-  <div class="gr-skeleton gr-skeleton-card"></div>
-  <div class="gr-skeleton gr-skeleton-card"></div>`;
+  ${inlineLoader("skeleton-table", {}, '<div class="gr-skeleton gr-skeleton-card"></div><div class="gr-skeleton gr-skeleton-card"></div>')}`;
 
 const emptyBlock = (title, text, iconName = "grades", extra = "") => `
   <div class="gr-empty" role="status">

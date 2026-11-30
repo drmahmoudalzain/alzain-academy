@@ -3,6 +3,7 @@ import { call } from "../../lib/api.js";
 import { esc, fmtNum, fmtPoints, fmtDateTime, rel } from "../../lib/fmt.js";
 import { icon } from "../../lib/icons.js";
 import { onDispose } from "../../lib/lifecycle.js";
+import { run as runLoader, success as loaderSuccess, error as loaderError } from "../../lib/loaders.js";
 
 const STATUS = {
   pending: { label: "قيد الانتظار", icon: "clock" },
@@ -242,7 +243,16 @@ async function submitAssignment() {
   el.confirm.textContent = "جارٍ التسليم...";
   setFormError("");
 
-  const res = await call("student_assignment_submit", { p_assignment_id: assignment.id, p_text: text });
+  let res;
+  try {
+    res = await runLoader(
+      "upload",
+      { title: "جارٍ تسليم الواجب", subtitle: assignment.title || undefined },
+      () => call("student_assignment_submit", { p_assignment_id: assignment.id, p_text: text }),
+    );
+  } catch {
+    res = { ok: false, error: "تعذّر تسليم الواجب الآن." };
+  }
   state.busy = false;
   el.confirm.disabled = false;
   el.confirm.textContent = "تسليم الواجب";
@@ -250,11 +260,13 @@ async function submitAssignment() {
   if (!res.ok) {
     console.error("[student_assignment_submit]", res.error);
     setFormError("تعذّر تسليم الواجب الآن. تحقّق من اتصالك وأعد المحاولة، أو تواصل مع إدارة الأكاديمية إذا استمرت المشكلة.");
+    loaderError("تعذّر تسليم الواجب");
     return;
   }
 
   closeModal();
   toast("تم تسليم الواجب بنجاح.");
+  loaderSuccess("تم تسليم الواجب بنجاح!");
   await load();
 }
 

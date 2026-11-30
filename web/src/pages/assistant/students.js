@@ -2,6 +2,7 @@ import { boot } from "../../lib/portal.js";
 import { supabase } from "../../lib/supabase.js";
 import { esc, fmtNum } from "../../lib/fmt.js";
 import { icon } from "../../lib/icons.js";
+import { inline as inlineLoader } from "../../lib/loaders.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -9,7 +10,7 @@ boot({
   portal: "assistant",
   title: "الطلاب",
   render: async () => {
-    $("asTable").innerHTML = `<div class="od-skeleton od-skeleton-row" aria-hidden="true"></div>`.repeat(5);
+    $("asTable").innerHTML = inlineLoader("skeleton-cards", {}, `<div class="od-skeleton od-skeleton-row" aria-hidden="true"></div>`.repeat(5));
     const { data, error } = await supabase.from("users").select("id, name, email, university_id, is_active, track, level").eq("role", "student").order("name");
     if (error) {
       $("asTable").innerHTML = `<div class="od-empty" role="status"><span class="od-empty-icon">${icon("users")}</span><h3>تعذّر تحميل الطلاب</h3><p>${esc(error.message || "")}</p></div>`;

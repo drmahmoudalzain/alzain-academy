@@ -5,6 +5,7 @@ import { icon } from "../../lib/icons.js";
 import { p } from "../../lib/base.js";
 import { onDispose } from "../../lib/lifecycle.js";
 import { startHeartbeat } from "../../lib/presence.js";
+import { run as runLoader } from "../../lib/loaders.js";
 
 const LECTURE_TYPE = {
   direct: "مباشر",
@@ -391,7 +392,16 @@ async function load() {
     return;
   }
 
-  const res = await call("student_lecture_detail", { p_lecture_id: lectureId });
+  let res;
+  try {
+    res = await runLoader(
+      "video",
+      { title: "جارٍ تحميل المحاضرة", subtitle: "جودة HD • 1080p" },
+      () => call("student_lecture_detail", { p_lecture_id: lectureId }),
+    );
+  } catch {
+    res = { ok: false, error: "تعذّر تحميل تفاصيل المحاضرة. حاول مرة أخرى." };
+  }
   if (!res.ok) {
     contentEl.innerHTML = stateHtml({
       title: "تعذّر تحميل المحاضرة",

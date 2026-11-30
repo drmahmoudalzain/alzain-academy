@@ -1,6 +1,7 @@
 import { supabase } from "../lib/supabase.js";
 import { p } from "../lib/base.js";
 import { getProfile, homeOf } from "../lib/auth.js";
+import { show as showLoader, hide as hideLoader, error as loaderError } from "../lib/loaders.js";
 import {
   ACCOUNT_FIRST_PATH,
   loginIdentifierError,
@@ -61,6 +62,7 @@ form.addEventListener("submit", async (e) => {
 
   setMessage("جاري الدخول…", "info");
   setBusy(true);
+  showLoader("auth", { title: "جارٍ التحقق من هويتك", subtitle: "Secure Authentication" });
 
   try {
     // المسار الوحيد للدخول: كل فحص للبريد والقفل وكلمة المرور يتم في academy-login.
@@ -73,8 +75,11 @@ form.addEventListener("submit", async (e) => {
 
     if (!res.ok || body?.ok !== true) {
       const lockedMinutes = parseLockMinutes(body?.error);
-      setMessage(lockedMinutes !== null ? loginLockedMessage(lockedMinutes) : loginErrorMessage(body?.error));
+      const failure = lockedMinutes !== null ? loginLockedMessage(lockedMinutes) : loginErrorMessage(body?.error);
+      setMessage(failure);
       setBusy(false);
+      hideLoader();
+      loaderError(failure);
       return;
     }
 
@@ -85,6 +90,8 @@ form.addEventListener("submit", async (e) => {
     if (sessionError) {
       setMessage("فشل الدخول: بيانات غير صحيحة.");
       setBusy(false);
+      hideLoader();
+      loaderError("فشل الدخول: بيانات غير صحيحة.");
       return;
     }
 
@@ -92,6 +99,8 @@ form.addEventListener("submit", async (e) => {
     if (authError || !authData?.user) {
       setMessage("فشل الدخول: بيانات غير صحيحة.");
       setBusy(false);
+      hideLoader();
+      loaderError("فشل الدخول: بيانات غير صحيحة.");
       return;
     }
 
@@ -101,5 +110,7 @@ form.addEventListener("submit", async (e) => {
   } catch {
     setMessage("تعذّر الاتصال بالخادم. حاول مرة أخرى.");
     setBusy(false);
+    hideLoader();
+    loaderError("تعذّر الاتصال بالخادم. حاول مرة أخرى.");
   }
 });

@@ -9,7 +9,8 @@ import { existsSync, readFileSync } from "node:fs";
 const migrationPath = new URL("../../supabase/migrations/0124_publication_review.sql", import.meta.url);
 const rollbackPath = new URL("../../supabase/rollback/0124_publication_review_rollback.sql", import.meta.url);
 const original101Path = new URL("../../supabase/migrations/0101_rls_views_grants.sql", import.meta.url);
-const uiPath = new URL("../src/pages/library-manage.js", import.meta.url);
+const uiPath = new URL("../src/pages/publication-review.js", import.meta.url);
+const legacyUiPath = new URL("../src/pages/library-manage.js", import.meta.url);
 const helperPath = new URL("../src/lib/publication-review.js", import.meta.url);
 
 function read(path, label) {
@@ -19,7 +20,8 @@ function read(path, label) {
 
 const migration = () => read(migrationPath, "0124 migration");
 const rollback = () => read(rollbackPath, "0124 rollback");
-const ui = () => read(uiPath, "library-manage.js");
+const ui = () => read(uiPath, "publication-review.js");
+const legacyUi = () => read(legacyUiPath, "library-manage.js");
 
 function bodyOf(name, sql) {
   const start = sql.indexOf(`create or replace function public.${name}(`);
@@ -243,9 +245,9 @@ test("rollback drops only 0124 objects and restores the prior policies and grant
   assert.doesNotMatch(back, /truncate\s+public\.(publications|publication_reviews)/i);
 });
 
-test("library-manage.js wires owner assignment and reviewer decision panels through call()", () => {
+test("publication review page wires owner assignment and reviewer decision panels through call()", () => {
   const source = ui();
-  assert.match(source, /async \(\{ profile, portal \}\)/);
+  assert.match(source, /async \(\{ portal \}\)|async \(\{ profile, portal \}\)/);
   for (const rpc of [
     "management_publication_review_queue",
     "management_set_publication_anonymized_file",
@@ -263,6 +265,8 @@ test("library-manage.js wires owner assignment and reviewer decision panels thro
   assert.match(source, /esc\(/);
   assert.doesNotMatch(source, /author_id/);
   assert.doesNotMatch(source, /assigned_reviewers/);
+  const legacy = legacyUi();
+  assert.doesNotMatch(legacy, /management_publication_review_queue|reviewer_record_publication_decision/, "library-manage.js should not own publication review workflow");
 });
 
 test("reviewer form submits the five documented axes and mandatory recommendation", async () => {

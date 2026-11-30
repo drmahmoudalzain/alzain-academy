@@ -39,6 +39,7 @@ export const NAVIGATION = {
     { section: "المكتبة والدعم", items: [
       { label: "المساعد الذكي", href: "pages/ai-assistant.html", icon: "sparkles" },
       { label: "المكتبة القانونية", href: "pages/library.html", icon: "library" },
+      { label: "النشر العلمي", href: "pages/publication-review.html", icon: "file" },
       { label: "الإشعارات", href: "pages/notifications.html", icon: "bell" },
       { label: "دليل المستخدم", href: "guide.html", icon: "file" },
     ] },
@@ -81,6 +82,7 @@ export const NAVIGATION = {
       { label: "المساعد الذكي", href: "pages/ai-assistant.html", icon: "sparkles" },
       { label: "المكتبة القانونية", href: "pages/library.html", icon: "library" },
       { label: "إدارة المكتبة", href: "pages/library-manage.html", icon: "settings" },
+      { label: "النشر العلمي", href: "pages/publication-review.html", icon: "file" },
     ] },
     { section: "الحساب", items: [
       { label: "حسابي", href: "pages/account.html", icon: "user" },
