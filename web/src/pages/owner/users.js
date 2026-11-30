@@ -11,6 +11,7 @@ let allUsers = [];
 let editingId = null;
 let busy = false;
 let suspendedOnly = false;
+let activeOnly = false;
 
 async function callRpc(name, args) {
   const { data, error } = await supabase.rpc(name, args);
@@ -361,8 +362,16 @@ function renderTable(users) {
 function applyFilters() {
   const role = $("ouRole").value;
   const q = $("ouSearch").value.trim().toLowerCase();
-  const activeOnly = $("ouActiveOnly").checked;
-  if (activeOnly) suspendedOnly = false;
+  const activeBtn = $("ouActiveOnly");
+  const suspendedBtn = $("ouSuspendedOnly");
+  if (activeBtn) {
+    activeBtn.classList.toggle("is-active", activeOnly);
+    activeBtn.setAttribute("aria-pressed", String(activeOnly));
+  }
+  if (suspendedBtn) {
+    suspendedBtn.classList.toggle("is-active", suspendedOnly);
+    suspendedBtn.setAttribute("aria-pressed", String(suspendedOnly));
+  }
   const filtered = allUsers.filter((user) => {
     if (role !== "all" && user.role !== role) return false;
     if (activeOnly && !user.is_active) return false;
@@ -446,19 +455,21 @@ boot({
   title: "المستخدمون",
   render: async () => {
     if ($("ouRefresh")) $("ouRefresh").innerHTML = `<span class="od-btn-spinner"></span> ${icon("refresh")} تحديث`;
-    ["ouRole", "ouSearch", "ouActiveOnly"].forEach((id) => {
+    ["ouRole", "ouSearch"].forEach((id) => {
       const el = $(id);
       if (!el) return;
-      const evt = (el.tagName === "INPUT" && el.type === "checkbox") ? "change" : (el.tagName === "SELECT" ? "change" : "input");
-      el.addEventListener(evt, applyFilters);
+      el.addEventListener(el.tagName === "SELECT" ? "change" : "input", applyFilters);
+    });
+    const activeBtn = $("ouActiveOnly");
+    if (activeBtn) activeBtn.addEventListener("click", () => {
+      activeOnly = !activeOnly;
+      if (activeOnly) suspendedOnly = false;
+      applyFilters();
     });
     const suspendedBtn = $("ouSuspendedOnly");
     if (suspendedBtn) suspendedBtn.addEventListener("click", () => {
       suspendedOnly = !suspendedOnly;
-      const activeOnly = $("ouActiveOnly");
-      if (activeOnly) activeOnly.checked = false;
-      suspendedBtn.classList.toggle("is-active", suspendedOnly);
-      suspendedBtn.textContent = suspendedOnly ? "عرض الكل" : "موقوفون فقط";
+      if (suspendedOnly) activeOnly = false;
       applyFilters();
     });
 
