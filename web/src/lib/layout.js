@@ -114,7 +114,11 @@ export function bindShell() {
   };
   const close = () => setOpen(false);
   close();
-  listen(window, "pageshow", close);
+  listen(window, "pageshow", (event) => {
+    close();
+    try { window.AlZainLoaders?.hide?.(); } catch {}
+    if (event?.persisted) document.body.classList.remove("sidebar-open");
+  });
   listen(menuBtn, "click", () => setOpen(!sidebar.classList.contains("open")));
   listen(overlay, "click", close);
   listen(document, "keydown", (e) => e.key === "Escape" && close());

@@ -322,28 +322,38 @@ function renderTable(users) {
   if (!users.length) {
     return `<div class="od-empty" role="status"><span class="od-empty-icon">${icon("users")}</span><h3>لا توجد نتائج</h3><p>جرّب تغيير التصفية أو البحث.</p></div>`;
   }
-  const rows = users.map((user) => `
+  const rows = users.map((user) => {
+    const active = !!user.is_active;
+    const statusCls = active ? "ou-badge--ok" : "ou-badge--off";
+    const statusText = active ? "نشط" : "معطل";
+    const roleCls = user.role === "student" ? "ou-badge--student" : user.role === "teacher" ? "ou-badge--teacher" : "ou-badge--assistant";
+    return `
     <tr>
-      <td>${esc(user.name || "—")}<br /><span class="od-link" dir="ltr">${esc(user.platform_id || "—")}</span></td>
-      <td dir="ltr">${esc(user.email || "—")}</td>
-      <td>${esc(roleLabel(user.role))}</td>
-      <td dir="ltr">${esc(user.university_id || "—")}</td>
-      <td>${user.is_active ? "✅ نشط" : "⛔ معطل"}</td>
-      <td>${esc(user.must_change_password ? "نعم" : "لا")}</td>
-      <td>${user.created_at ? fmtDateTime(user.created_at) : "—"}</td>
       <td>
-        <div class="od-btn-group">
+        <div class="ou-user-cell">
+          <strong class="ou-user-name">${esc(user.name || "—")}</strong>
+          <span class="ou-user-id" dir="ltr">${esc(user.platform_id || "—")}</span>
+        </div>
+      </td>
+      <td dir="ltr" class="ou-cell-ltr">${esc(user.email || "—")}</td>
+      <td><span class="ou-badge ${roleCls}">${esc(roleLabel(user.role))}</span></td>
+      <td dir="ltr" class="ou-cell-ltr">${esc(user.university_id || "—")}</td>
+      <td><span class="ou-badge ${statusCls}">${statusText}</span></td>
+      <td>${user.must_change_password ? '<span class="ou-badge ou-badge--warn">مطلوب</span>' : '<span class="ou-muted">لا</span>'}</td>
+      <td class="ou-date">${user.created_at ? fmtDateTime(user.created_at) : "—"}</td>
+      <td>
+        <div class="ou-actions">
           <button type="button" class="od-btn od-btn--small od-btn--ghost" data-action="edit" data-id="${user.id}" aria-label="تعديل ${esc(user.name || "")}">${icon("edit")} تعديل</button>
-          <button type="button" class="od-btn od-btn--small od-btn--ghost" data-action="toggle" data-id="${user.id}">${icon(user.is_active ? "eyeOff" : "eye")} ${user.is_active ? "تعطيل" : "تفعيل"}</button>
+          <button type="button" class="od-btn od-btn--small od-btn--ghost" data-action="toggle" data-id="${user.id}">${icon(active ? "eyeOff" : "eye")} ${active ? "تعطيل" : "تفعيل"}</button>
           ${user.auth_id ? "" : `<button type="button" class="od-btn od-btn--small od-btn--ghost" data-action="ensure" data-id="${user.id}">${icon("shield")} إنشاء دخول</button>`}
           <button type="button" class="od-btn od-btn--small od-btn--ghost" data-action="reset" data-id="${user.id}">${icon("key")} كلمة مرور</button>
           <button type="button" class="od-btn od-btn--small od-btn--danger" data-action="delete" data-id="${user.id}">${icon("trash")} حذف</button>
         </div>
       </td>
-    </tr>
-  `).join("");
-  return `<div class="od-table-wrap"><table class="od-table">
-    <thead><tr><th>الاسم والرمز</th><th>البريد</th><th>الدور</th><th>الرقم الجامعي</th><th>الحالة</th><th>تغيير كلمة المرور</th><th>تاريخ الإنشاء</th><th>إجراءات</th></tr></thead>
+    </tr>`;
+  }).join("");
+  return `<div class="od-table-wrap ou-table-wrap"><table class="od-table ou-table">
+    <thead><tr><th>المستخدم</th><th>البريد</th><th>الدور</th><th>الرقم الجامعي</th><th>الحالة</th><th>تغيير كلمة المرور</th><th>تاريخ الإنشاء</th><th>إجراءات</th></tr></thead>
     <tbody>${rows}</tbody>
   </table></div>`;
 }

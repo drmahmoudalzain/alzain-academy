@@ -27,21 +27,31 @@ function addStyles(doc, baseUrl) {
   const existing = [...document.querySelectorAll('link[rel="stylesheet"][href]')].map((link) =>
     new URL(link.href, location.href).href,
   );
+  const pending = [];
   doc.querySelectorAll('link[rel="stylesheet"][href]').forEach((link) => {
     const href = new URL(link.getAttribute("href"), baseUrl).href;
     if (existing.includes(href)) return;
     const node = document.createElement("link");
     node.rel = "stylesheet";
     node.href = href;
+    pending.push(
+      new Promise((resolve) => {
+        node.addEventListener("load", resolve, { once: true });
+        node.addEventListener("error", resolve, { once: true });
+        setTimeout(resolve, 1500);
+      }),
+    );
     document.head.appendChild(node);
     existing.push(href);
   });
+  return Promise.all(pending);
 }
 
 async function navigate(url, push, restoreScroll = 0) {
   let done = false;
   const href = `${url.pathname}${url.search}${url.hash}`;
   try {
+    try { window.AlZainLoaders?.hide?.(); } catch {}
     beginSoftNav();
     progress.start();
     const response = await fetch(`${url.pathname}${url.search}`, {
@@ -55,7 +65,7 @@ async function navigate(url, push, restoreScroll = 0) {
     if (!script) throw new Error("no page module in target HTML");
 
     const preset = target.getElementById("content")?.innerHTML || "";
-    addStyles(target, url);
+    await addStyles(target, url);
     if (push) {
       recordNavigation(href, window.scrollY);
       history.pushState({ soft: true }, "", href);
@@ -79,6 +89,7 @@ async function navigate(url, push, restoreScroll = 0) {
   } catch (err) {
     console.warn("soft navigation failed, falling back", err);
   } finally {
+    try { window.AlZainLoaders?.hide?.(); } catch {}
     progress.end();
     endSoftNav();
   }
