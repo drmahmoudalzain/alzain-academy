@@ -16,12 +16,12 @@
     <script src="../../js/splash.js" defer></script>
       <link rel="stylesheet" href="../../css/loaders.css" />
       <script src="../../js/loaders.js"></script>
-    <script type="module" crossorigin src="/alzain-academy/assets/pages-owner-users-CBhn53S5.js"></script>
+    <script type="module" crossorigin src="/alzain-academy/assets/pages-owner-users-ZxtS1S-W.js"></script>
     <link rel="modulepreload" crossorigin href="/alzain-academy/assets/modulepreload-polyfill-B5Qt9EMX.js">
     <link rel="modulepreload" crossorigin href="/alzain-academy/assets/base-CLcZMpw2.js">
     <link rel="modulepreload" crossorigin href="/alzain-academy/assets/identity-rules-o2LbfFOJ.js">
     <link rel="modulepreload" crossorigin href="/alzain-academy/assets/first-visit-BDQ6DJqx.js">
-    <link rel="modulepreload" crossorigin href="/alzain-academy/assets/portal-BF-bGY0Z.js">
+    <link rel="modulepreload" crossorigin href="/alzain-academy/assets/portal-YvBeRFhN.js">
     <link rel="modulepreload" crossorigin href="/alzain-academy/assets/owner-admin-CrXbJuL6.js">
   </head>
 <body class="portal">
@@ -54,15 +54,18 @@
           </div>
         </section>
 
-        <section class="od-panel" aria-labelledby="ouActionsTitle">
+        <section class="od-panel ou-panel" aria-labelledby="ouActionsTitle">
           <div class="od-panel-head">
-            <h2 class="od-section-title" id="ouActionsTitle">إجراءات</h2>
+            <div>
+              <h2 class="od-section-title" id="ouActionsTitle">إجراءات سريعة</h2>
+              <p class="ou-panel-sub">إنشاء حساب جديد أو تنفيذ عمليات إدارية على المستخدمين.</p>
+            </div>
             <button class="od-btn od-btn--primary od-btn--small" id="ouNewBtn" type="button">＋ إضافة مستخدم</button>
           </div>
           <div class="od-inline-msg" id="ouNotice" role="status" hidden></div>
         </section>
 
-        <section class="od-panel" id="ouFormPanel" aria-labelledby="ouFormTitle" hidden>
+        <section class="od-panel ou-panel ou-form-panel" id="ouFormPanel" aria-labelledby="ouFormTitle" hidden>
           <div class="od-panel-head">
             <h2 class="od-section-title" id="ouFormTitle">إضافة مستخدم</h2>
           </div>
@@ -145,28 +148,44 @@
           <div class="od-inline-msg" id="ouFormMsg" role="status" hidden></div>
         </section>
 
-        <section class="od-panel" aria-labelledby="ouFiltersTitle">
-          <h2 class="od-section-title" id="ouFiltersTitle">تصفية</h2>
-          <div class="od-controls" style="display:flex;gap:8px;flex-wrap:wrap;">
-            <select class="od-select" id="ouRole" aria-label="تصفية حسب الدور">
-              <option value="all">كل الأدوار</option>
-              <option value="teacher">أساتذة</option>
-              <option value="assistant">مساعدون</option>
-              <option value="student">طلاب</option>
-            </select>
-            <input class="od-input" id="ouSearch" type="search" placeholder="بحث بالاسم أو البريد..." autocomplete="off" />
-            <label class="od-check"><input type="checkbox" id="ouActiveOnly" /> نشطون فقط</label>
-            <button class="od-btn od-btn--ghost od-btn--small" id="ouSuspendedOnly" type="button">موقوفون فقط</button>
-            <button class="od-btn od-btn--ghost od-btn--small" id="ouRefresh"><span class="od-btn-spinner"></span> تحديث</button>
+        <section class="od-panel ou-panel" aria-labelledby="ouFiltersTitle">
+          <div class="od-panel-head">
+            <div>
+              <h2 class="od-section-title" id="ouFiltersTitle">تصفية وبحث</h2>
+              <p class="ou-panel-sub">ابحث وصَفِّ المستخدمين حسب الدور والحالة.</p>
+            </div>
+            <button class="od-btn od-btn--ghost od-btn--small" id="ouRefresh" type="button"><span class="od-btn-spinner"></span> تحديث</button>
+          </div>
+          <div class="ou-filters">
+            <label class="ou-filter-field">
+              <span>الدور</span>
+              <select class="od-select" id="ouRole" aria-label="تصفية حسب الدور">
+                <option value="all">كل الأدوار</option>
+                <option value="teacher">أساتذة</option>
+                <option value="assistant">مساعدون</option>
+                <option value="student">طلاب</option>
+              </select>
+            </label>
+            <label class="ou-filter-field ou-filter-field--search">
+              <span>بحث</span>
+              <input class="od-input" id="ouSearch" type="search" placeholder="الاسم، البريد، الرمز، الرقم الجامعي..." autocomplete="off" />
+            </label>
+            <div class="ou-filter-toggles" role="group" aria-label="خيارات الحالة">
+              <label class="od-check ou-check"><input type="checkbox" id="ouActiveOnly" /> نشطون فقط</label>
+              <button class="od-btn od-btn--ghost od-btn--small ou-toggle-btn" id="ouSuspendedOnly" type="button">موقوفون فقط</button>
+            </div>
           </div>
         </section>
 
-        <section class="od-panel" aria-labelledby="ouListTitle">
+        <section class="od-panel ou-panel" aria-labelledby="ouListTitle">
           <div class="od-panel-head">
-            <h2 class="od-section-title" id="ouListTitle">القائمة</h2>
-            <span class="od-link" id="ouCount">—</span>
+            <div>
+              <h2 class="od-section-title" id="ouListTitle">قائمة المستخدمين</h2>
+              <p class="ou-panel-sub">إدارة الحسابات، الصلاحيات، وكلمات المرور من مكان واحد.</p>
+            </div>
+            <span class="ou-count-badge" id="ouCount">—</span>
           </div>
-          <div id="ouTable" aria-live="polite"></div>
+          <div id="ouTable" class="ou-table-host" aria-live="polite"></div>
         </section>
       </div>
     </main>
