@@ -66,6 +66,36 @@ function courseLabel(c) {
   return `${c.code || ""} — ${c.title || ""} · ${trackLabel(c.track)}${level}`;
 }
 
+function summaryCard(label, value, icoName, tone) {
+  return `<div class="ui-stat ui-stat--${tone}">
+    <span class="ui-stat-icon">${icon(icoName)}</span>
+    <span class="ui-stat-body">
+      <span class="ui-stat-value">${fmtNum(value)}</span>
+      <span class="ui-stat-label">${esc(label)}</span>
+    </span>
+  </div>`;
+}
+
+function renderSummary() {
+  const active = allStudents.filter((student) => student.is_active).length;
+  const bachelor = allStudents.filter((student) => BACHELOR_TRACKS.includes(student.track)).length;
+  const registered = allStudents.filter((student) => {
+    const enrollments = enrollmentMap.get(student.id) || [];
+    return enrollments.some((enrollment) => enrollment.status === "active");
+  }).length;
+
+  $("ostSummary").innerHTML = [
+    summaryCard("إجمالي الطلاب", allStudents.length, "users", "navy"),
+    summaryCard("الحسابات النشطة", active, "checks", "ok"),
+    summaryCard("طلاب البكالوريوس", bachelor, "courses", "gold"),
+    summaryCard("مسجلون في مقررات", registered, "library", "navy"),
+  ].join("");
+
+  $("ostIntro").textContent = allStudents.length
+    ? `${fmtNum(allStudents.length)} طالباً: ${fmtNum(active)} حساب نشط، ${fmtNum(bachelor)} في البكالوريوس، و${fmtNum(registered)} مسجل في مقرر.`
+    : "إنشاء الطلاب وتسجيلهم في المقررات أو المسارات ونقلهم بينها.";
+}
+
 function showMessage(id, text, kind = "") {
   const el = $(id);
   if (!el) return;
@@ -194,12 +224,18 @@ async function loadCourses() {
 }
 
 function showTableError(message) {
-  $("ostTable").innerHTML = `<div class="od-empty" role="status"><span class="od-empty-icon">${icon("users")}</span><h3>تعذّر تحميل الطلاب</h3><p>${esc(message || "خطأ غير معروف")}</p></div>`;
+  $("ostSummary").innerHTML = "";
+  $("ostTable").innerHTML = `<div class="ui-empty" role="status"><span class="ui-empty-icon">${icon("users")}</span><h3>تعذّر تحميل الطلاب</h3><p>${esc(message || "خطأ غير معروف")}</p></div>`;
   $("ostCount").textContent = "—";
 }
 
 async function loadStudents() {
   const table = $("ostTable");
+  $("ostSummary").innerHTML = Array.from(
+    { length: 4 },
+    () => '<div class="od-skeleton ost-skeleton-stat" aria-hidden="true"></div>',
+  ).join("");
+  $("ostCount").textContent = "—";
   table.innerHTML = inlineLoader(
     "skeleton-cards",
     {},
@@ -228,6 +264,7 @@ async function loadStudents() {
     return;
   }
   syncStudentSelects();
+  renderSummary();
   renderTable();
 }
 
@@ -313,7 +350,7 @@ function renderTable() {
   const list = filterStudents(allStudents, filters);
   $("ostCount").textContent = `${fmtNum(list.length)} / ${fmtNum(allStudents.length)}`;
   if (!list.length) {
-    $("ostTable").innerHTML = `<div class="od-empty" role="status"><span class="od-empty-icon">${icon("users")}</span><h3>لا يوجد طلاب</h3><p>أنشئ طالباً جديداً أو غيّر التصفية.</p></div>`;
+    $("ostTable").innerHTML = `<div class="ui-empty" role="status"><span class="ui-empty-icon">${icon("users")}</span><h3>لا يوجد طلاب</h3><p>أنشئ طالباً جديداً أو غيّر التصفية.</p></div>`;
     return;
   }
 
@@ -321,15 +358,18 @@ function renderTable() {
     const enrollments = enrollmentMap.get(u.id) || [];
     const active = enrollments.filter((e) => e.status === "active").length;
     return `<tr>
-      <td><button type="button" class="ost-student-link" data-action="details" data-id="${u.id}">${esc(u.name || "—")}</button><br /><span class="od-link" dir="ltr">${esc(u.platform_id || "—")}</span></td>
-      <td dir="ltr">${esc(u.email || "—")}</td>
-      <td dir="ltr">${esc(u.university_id || "—")}</td>
-      <td>${esc(trackLabel(u.track))}</td>
-      <td>${u.level ? esc(String(u.level)) : "—"}</td>
-      <td>${u.is_active ? "✅" : "⛔"}</td>
-      <td>${active}/${enrollments.length}</td>
-      <td>
-        <div class="od-btn-group">
+      <td data-label="الطالب" data-primary>
+        <button type="button" class="ost-student-link" data-action="details" data-id="${u.id}">${esc(u.name || "—")}</button>
+        <span class="ost-student-id" dir="ltr">${esc(u.platform_id || "—")}</span>
+      </td>
+      <td data-label="البريد" dir="ltr" class="ost-ltr">${esc(u.email || "—")}</td>
+      <td data-label="الرقم الجامعي" dir="ltr" class="ost-ltr">${esc(u.university_id || "—")}</td>
+      <td data-label="المسار"><span class="ui-pill ui-pill--brand">${esc(trackLabel(u.track))}</span></td>
+      <td data-label="المستوى">${u.level ? esc(String(u.level)) : "—"}</td>
+      <td data-label="الحالة"><span class="ui-pill ${u.is_active ? "ui-pill--ok" : "ui-pill--danger"}">${u.is_active ? "نشط" : "موقوف"}</span></td>
+      <td data-label="التسجيلات"><span class="ost-enrollment-count">${active}/${enrollments.length}</span></td>
+      <td data-label="الإجراءات">
+        <div class="od-btn-group ost-actions">
           <button type="button" class="od-btn od-btn--small od-btn--ghost" data-action="details" data-id="${u.id}">${icon("user")} بيانات كاملة</button>
           ${!u.auth_id ? `<button type="button" class="od-btn od-btn--small od-btn--ghost" data-action="ensure" data-id="${u.id}">${icon("shield")} إنشاء دخول</button>` : ""}
           <button type="button" class="od-btn od-btn--small od-btn--ghost" data-action="level" data-id="${u.id}">${icon("grades")} المستوى ${u.level ? esc(String(u.level)) : "—"}</button>
@@ -342,8 +382,8 @@ function renderTable() {
       </td>
     </tr>`;
   }).join("");
-  $("ostTable").innerHTML = `<div class="od-table-wrap"><table class="od-table">
-    <thead><tr><th>الاسم والرمز</th><th>البريد</th><th>الرقم الجامعي</th><th>المسار</th><th>المستوى</th><th>الحالة</th><th>تسجيلات</th><th>إجراءات</th></tr></thead>
+  $("ostTable").innerHTML = `<div class="od-table-wrap ost-table-wrap"><table class="od-table ost-table">
+    <thead><tr><th>الطالب</th><th>البريد</th><th>الرقم الجامعي</th><th>المسار</th><th>المستوى</th><th>الحالة</th><th>التسجيلات</th><th>إجراءات</th></tr></thead>
     <tbody>${rows}</tbody>
   </table></div>`;
 }

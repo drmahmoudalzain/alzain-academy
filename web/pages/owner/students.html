@@ -63,17 +63,19 @@
   <div id="app">
     <main class="content" id="content">
       <div class="od-page">
-        <section class="od-hero" aria-labelledby="ostTitle">
+        <section class="ui-hero" aria-labelledby="ostTitle">
           <div class="od-hero-head">
             <div class="od-hero-body">
-              <span class="od-tag">بوابة المالك · إدارة الطلاب</span>
-              <h1 id="ostTitle">الطلاب</h1>
-              <p id="ostIntro">إنشاء الطلاب وتسجيلهم في المقررات أو المسارات ونقلهم بينها.</p>
+              <span class="ui-hero-tag">بوابة المالك · إدارة الطلاب</span>
+              <h1 class="ui-hero-title" id="ostTitle">الطلاب</h1>
+              <p class="ui-hero-text" id="ostIntro">إنشاء الطلاب وتسجيلهم في المقررات أو المسارات ونقلهم بينها.</p>
             </div>
           </div>
         </section>
 
-        <section class="od-panel" aria-labelledby="ostActionsTitle">
+        <section class="ost-summary" id="ostSummary" aria-live="polite" aria-label="ملخص الطلاب"></section>
+
+        <section class="ui-card" aria-labelledby="ostActionsTitle">
           <div class="od-panel-head">
             <h2 class="od-section-title" id="ostActionsTitle">إجراءات</h2>
             <div class="od-actions">
@@ -176,10 +178,13 @@
           </form>
         </section>
 
-        <section class="od-panel" aria-labelledby="ostListTitle">
+        <section class="ui-card" aria-labelledby="ostListTitle">
           <div class="od-panel-head">
-            <h2 class="od-section-title" id="ostListTitle">القائمة</h2>
-            <span class="od-link" id="ostCount">—</span>
+            <div>
+              <h2 class="od-section-title" id="ostListTitle">قائمة الطلاب</h2>
+              <p class="ui-card-sub">ابحث داخل التصفية الحالية أو انتقل بين المسارات والمستويات.</p>
+            </div>
+            <span class="ost-count-badge" id="ostCount">—</span>
           </div>
           <div class="ost-list-controls">
             <label class="ost-search" for="ostStudentSearch">

@@ -36,38 +36,76 @@
 
   <div id="app">
     <main class="content" id="content">
-      <div class="od-page">
-        <section class="od-hero" aria-labelledby="olTitle">
+      <div class="od-page od-lectures">
+        <section class="ui-hero" aria-labelledby="olTitle">
           <div class="od-hero-head">
             <div class="od-hero-body">
-              <span class="od-tag">بوابة المالك · إدارة المحاضرات</span>
-              <h1 id="olTitle">المحاضرات</h1>
-              <p id="olIntro">عرض وإضافة محاضرات المقررات.</p>
+              <span class="ui-hero-tag">بوابة المالك · إدارة المحاضرات</span>
+              <h1 class="ui-hero-title" id="olTitle">المحاضرات</h1>
+              <p class="ui-hero-text" id="olIntro">عرض وإضافة محاضرات المقررات.</p>
             </div>
           </div>
         </section>
-        <section class="od-panel" aria-labelledby="olFilterTitle">
-          <h2 class="od-section-title" id="olFilterTitle">تصفية</h2>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <input class="od-input" id="olSearch" type="search" placeholder="بحث عن محاضرة..." aria-label="بحث عن محاضرة" style="min-width:220px;" />
-            <select class="od-select" id="olCourse"><option value="">كل المقررات</option></select>
-            <select class="od-select" id="olType">
-              <option value="all">كل الأنواع</option>
-              <option value="direct">مباشر</option>
-              <option value="online">أونلاين</option>
-              <option value="recorded">مسجل</option>
-            </select>
-          </div>
-        </section>
-        <section class="od-panel" aria-labelledby="olListTitle">
+
+        <section class="ol-summary" id="olSummary" aria-live="polite" aria-label="ملخص المحاضرات"></section>
+
+        <section class="ui-card" aria-labelledby="olFilterTitle">
           <div class="od-panel-head">
-            <h2 class="od-section-title" id="olListTitle">القائمة</h2>
-            <button class="od-btn od-btn--primary" id="olNewBtn"><span class="od-btn-spinner"></span> إضافة محاضرة</button>
+            <div>
+              <h2 class="od-section-title" id="olFilterTitle">تصفية وبحث</h2>
+              <p class="ui-card-sub">صفِّ المحاضرات حسب المقرر والنوع وحالة التحضير.</p>
+            </div>
           </div>
-          <div id="olTable" aria-live="polite"></div>
+          <div class="ol-filters">
+            <label class="ui-field">
+              <span>بحث</span>
+              <input class="ui-input" id="olSearch" type="search" placeholder="عنوان المحاضرة أو المقرر..." aria-label="بحث عن محاضرة" autocomplete="off" />
+            </label>
+            <label class="ui-field">
+              <span>المقرر</span>
+              <select class="ui-select" id="olCourse"><option value="">كل المقررات</option></select>
+            </label>
+            <label class="ui-field">
+              <span>النوع</span>
+              <select class="ui-select" id="olType">
+                <option value="all">كل الأنواع</option>
+                <option value="direct">مباشر</option>
+                <option value="online">أونلاين</option>
+                <option value="recorded">مسجل</option>
+              </select>
+            </label>
+            <label class="ui-field">
+              <span>التحضير</span>
+              <select class="ui-select" id="olAttendance">
+                <option value="all">الكل</option>
+                <option value="open">مفتوح</option>
+                <option value="closed">مغلق</option>
+              </select>
+            </label>
+          </div>
         </section>
-        <section class="od-panel" id="olFormPanel" hidden aria-labelledby="olFormTitle">
-          <h2 class="od-section-title" id="olFormTitle">إضافة محاضرة</h2>
+
+        <section class="ui-card" aria-labelledby="olListTitle">
+          <div class="od-panel-head">
+            <div>
+              <h2 class="od-section-title" id="olListTitle">قائمة المحاضرات</h2>
+              <p class="ui-card-sub">إدارة المحاضرات المجدولة والمسجلة والتحضير المرتبط بها.</p>
+            </div>
+            <div class="ol-list-actions">
+              <span class="ol-count-badge" id="olCount">—</span>
+              <button class="od-btn od-btn--primary" id="olNewBtn" type="button"><span class="od-btn-spinner"></span> إضافة محاضرة</button>
+            </div>
+          </div>
+          <div id="olTable" class="ol-table-host" aria-live="polite"></div>
+        </section>
+
+        <section class="ui-card" id="olFormPanel" hidden aria-labelledby="olFormTitle">
+          <div class="od-panel-head">
+            <div>
+              <h2 class="od-section-title" id="olFormTitle">إضافة محاضرة</h2>
+              <p class="ui-card-sub">أضف بيانات المحاضرة وموعدها وطريقة بثها.</p>
+            </div>
+          </div>
           <form id="olForm" class="od-form">
             <div class="od-field"><label>المقرر</label><select name="course_id" id="olFormCourse" required></select></div>
             <div class="od-field"><label>العنوان</label><input name="title" required /></div>

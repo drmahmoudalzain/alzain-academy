@@ -43,11 +43,11 @@ boot({
       { label: "التسليمات", value: val("submissions")?.count },
     ];
     $("orStats").innerHTML = stats.map((s) => `
-      <div class="od-mini">
-        <span class="od-mini-icon">${icon("grades")}</span>
-        <span class="od-mini-body">
-          <span class="od-mini-value">${esc(s.value == null ? "—" : fmtNum(s.value))}</span>
-          <span class="od-mini-label">${esc(s.label)}</span>
+      <div class="ui-stat">
+        <span class="ui-stat-icon">${icon("grades")}</span>
+        <span class="ui-stat-body">
+          <span class="ui-stat-value">${esc(s.value == null ? "—" : fmtNum(s.value))}</span>
+          <span class="ui-stat-label">${esc(s.label)}</span>
         </span>
       </div>
     `).join("");
@@ -71,15 +71,14 @@ boot({
     const rows = courses.map((c) => {
       const o = enrMap.get(c.id) || { active: 0, total: 0 };
       return `<tr>
-        <td>${esc(c.code || "—")}</td>
-        <td>${esc(c.title || "—")}</td>
-        <td>${esc(tMap.get(c.teacher_id) || "—")}</td>
-        <td>${o.active}/${o.total}</td>
-        <td>${c.archived ? "أرشيف" : "نشط"}</td>
+        <td data-label="المقرر" data-primary><strong>${esc(c.title || "—")}</strong><br /><span class="od-link" dir="ltr">${esc(c.code || "—")}</span></td>
+        <td data-label="الأستاذ">${esc(tMap.get(c.teacher_id) || "—")}</td>
+        <td data-label="التسجيلات"><span class="ui-pill ui-pill--brand">${o.active}/${o.total}</span></td>
+        <td data-label="الحالة"><span class="ui-pill ${c.archived ? "ui-pill--muted" : "ui-pill--ok"}">${c.archived ? "أرشيف" : "نشط"}</span></td>
       </tr>`;
     }).join("");
-    $("orTable").innerHTML = `<div class="od-table-wrap"><table class="od-table">
-      <thead><tr><th>الرمز</th><th>المقرر</th><th>الأستاذ</th><th>تسجيلات (نشط/إجمالي)</th><th>الحالة</th></tr></thead>
+    $("orTable").innerHTML = `<div class="od-table-wrap"><table class="od-table od-table--cards">
+      <thead><tr><th>المقرر</th><th>الأستاذ</th><th>تسجيلات (نشط/إجمالي)</th><th>الحالة</th></tr></thead>
       <tbody>${rows}</tbody>
     </table></div>`;
   },

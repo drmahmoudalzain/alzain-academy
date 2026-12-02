@@ -92,15 +92,15 @@ function renderPeriods() {
       .map((semester) => `الفصل ${labelFor(TERM_LABEL, semester.term_no)}: ${semester.status === "open" ? "مفتوح" : "مغلق"}`)
       .join(" · ") || "—";
     return `<tr>
-      <td><strong>${esc(year.label || year.code || "—")}</strong><br /><span class="od-link" dir="ltr">${esc(year.code || "—")}</span></td>
-      <td>${esc(labelFor({ open: "مفتوح", closed: "مغلق", archived: "مؤرشف" }, year.status))}</td>
-      <td>${esc(terms)}</td>
-      <td>${year.closed_at ? esc(fmtDateTime(year.closed_at)) : "—"}</td>
+      <td data-label="العام" data-primary><strong>${esc(year.label || year.code || "—")}</strong><br /><span class="od-link" dir="ltr">${esc(year.code || "—")}</span></td>
+      <td data-label="الحالة"><span class="ui-pill ${year.status === "open" ? "ui-pill--ok" : "ui-pill--muted"}">${esc(labelFor({ open: "مفتوح", closed: "مغلق", archived: "مؤرشف" }, year.status))}</span></td>
+      <td data-label="الفصول">${esc(terms)}</td>
+      <td data-label="أُغلق في">${year.closed_at ? esc(fmtDateTime(year.closed_at)) : "—"}</td>
     </tr>`;
   }).join("");
   const target = policies.find((policy) => policy.key === "course_target_points")?.value;
   const pass = policies.find((policy) => policy.key === "course_pass_points")?.value;
-  $("oyPeriods").innerHTML = `<div class="od-table-wrap"><table class="od-table">
+  $("oyPeriods").innerHTML = `<div class="od-table-wrap"><table class="od-table od-table--cards">
     <thead><tr><th>العام</th><th>الحالة</th><th>الفصول</th><th>أُغلق في</th></tr></thead>
     <tbody>${rows}</tbody>
   </table></div>
@@ -202,19 +202,19 @@ function renderResults() {
     return;
   }
   const rows = results.map((result) => `<tr>
-    <td>${esc(result.student_name || "—")}<br /><span class="od-link" dir="ltr">${esc(result.platform_id || "—")}</span></td>
-    <td>${esc(result.course_code || "—")} — ${esc(result.course_title || "—")}</td>
-    <td>الفصل ${esc(labelFor(TERM_LABEL, result.term_no))}</td>
-    <td dir="ltr">${esc(String(result.points ?? "0"))}</td>
-    <td>${esc(labelFor(STATUS_LABEL, result.status))}</td>
-    <td>${result.teacher_recommendation ? esc(labelFor(STATUS_LABEL, result.teacher_recommendation)) : "—"}</td>
-    <td>${result.reason ? esc(result.reason) : "—"}</td>
-    <td><div class="od-btn-group">
+    <td data-label="الطالب" data-primary>${esc(result.student_name || "—")}<br /><span class="od-link" dir="ltr">${esc(result.platform_id || "—")}</span></td>
+    <td data-label="المقرر">${esc(result.course_code || "—")} — ${esc(result.course_title || "—")}</td>
+    <td data-label="الفصل">الفصل ${esc(labelFor(TERM_LABEL, result.term_no))}</td>
+    <td data-label="النقاط" dir="ltr">${esc(String(result.points ?? "0"))}</td>
+    <td data-label="الحالة"><span class="ui-pill ${result.status === "pass" ? "ui-pill--ok" : result.status === "fail" ? "ui-pill--danger" : "ui-pill--warn"}">${esc(labelFor(STATUS_LABEL, result.status))}</span></td>
+    <td data-label="توصية الأستاذ">${result.teacher_recommendation ? esc(labelFor(STATUS_LABEL, result.teacher_recommendation)) : "—"}</td>
+    <td data-label="السبب">${result.reason ? esc(result.reason) : "—"}</td>
+    <td data-label="القرار"><div class="od-btn-group">
       <button type="button" class="od-btn od-btn--small od-btn--ghost" data-action="result-decision" data-id="${result.id}" data-decision="pass">نجاح</button>
       <button type="button" class="od-btn od-btn--small od-btn--danger" data-action="result-decision" data-id="${result.id}" data-decision="fail">رسوب</button>
     </div></td>
   </tr>`).join("");
-  target.innerHTML = `<div class="od-table-wrap"><table class="od-table">
+  target.innerHTML = `<div class="od-table-wrap"><table class="od-table od-table--cards">
     <thead><tr><th>الطالب</th><th>المقرر</th><th>الفصل</th><th>النقاط</th><th>الحالة</th><th>توصية الأستاذ</th><th>السبب</th><th>القرار</th></tr></thead>
     <tbody>${rows}</tbody>
   </table></div>`;
@@ -243,18 +243,18 @@ function renderGraduation() {
     return;
   }
   const rows = candidates.map((candidate) => `<tr>
-    <td>${esc(candidate.name || "—")}<br /><span class="od-link" dir="ltr">${esc(candidate.platform_id || "—")}</span></td>
-    <td>${esc(trackLabel(candidate.track))}</td>
-    <td>${countText(candidate.results_count)}</td>
-    <td>${candidate.all_pass ? "ناجح في الكل" : "غير مستوفٍ"}</td>
-    <td>${candidate.decision ? esc(candidate.decision === "approve" ? "موافقة" : "رفض") : "—"}</td>
-    <td>${candidate.reason ? esc(candidate.reason) : "—"}</td>
-    <td><div class="od-btn-group">
+    <td data-label="الطالب" data-primary>${esc(candidate.name || "—")}<br /><span class="od-link" dir="ltr">${esc(candidate.platform_id || "—")}</span></td>
+    <td data-label="المسار"><span class="ui-pill ui-pill--brand">${esc(trackLabel(candidate.track))}</span></td>
+    <td data-label="النتائج">${countText(candidate.results_count)}</td>
+    <td data-label="الاستيفاء"><span class="ui-pill ${candidate.all_pass ? "ui-pill--ok" : "ui-pill--warn"}">${candidate.all_pass ? "ناجح في الكل" : "غير مستوفٍ"}</span></td>
+    <td data-label="القرار">${candidate.decision ? esc(candidate.decision === "approve" ? "موافقة" : "رفض") : "—"}</td>
+    <td data-label="السبب">${candidate.reason ? esc(candidate.reason) : "—"}</td>
+    <td data-label="إجراء"><div class="od-btn-group">
       <button type="button" class="od-btn od-btn--small od-btn--ghost" data-action="graduation-decision" data-id="${candidate.student_id}" data-decision="approve">موافقة</button>
       <button type="button" class="od-btn od-btn--small od-btn--danger" data-action="graduation-decision" data-id="${candidate.student_id}" data-decision="reject">رفض</button>
     </div></td>
   </tr>`).join("");
-  target.innerHTML = `<div class="od-table-wrap"><table class="od-table">
+  target.innerHTML = `<div class="od-table-wrap"><table class="od-table od-table--cards">
     <thead><tr><th>الطالب</th><th>المسار</th><th>النتائج</th><th>الاستيفاء</th><th>القرار</th><th>السبب</th><th>إجراء</th></tr></thead>
     <tbody>${rows}</tbody>
   </table></div>`;
@@ -289,13 +289,13 @@ async function loadStudents() {
   )).join("") || `<option value="">لا يوجد طلاب</option>`;
   if (students.some((student) => String(student.id) === previous)) $("oyArchiveStudent").value = previous;
   const rows = students.slice(0, 100).map((student) => `<tr>
-    <td>${esc(student.name || "—")}</td>
-    <td dir="ltr">${esc(student.platform_id || "—")}</td>
-    <td>${esc(trackLabel(student.track))}</td>
-    <td>${esc(labelFor(ACADEMIC_LABEL, student.academic_status))}</td>
+    <td data-label="الطالب" data-primary>${esc(student.name || "—")}</td>
+    <td data-label="الرمز" dir="ltr">${esc(student.platform_id || "—")}</td>
+    <td data-label="المسار"><span class="ui-pill ui-pill--brand">${esc(trackLabel(student.track))}</span></td>
+    <td data-label="الحالة الأكاديمية">${esc(labelFor(ACADEMIC_LABEL, student.academic_status))}</td>
   </tr>`).join("");
   $("oyArchiveList").innerHTML = rows
-    ? `<div class="od-table-wrap"><table class="od-table">
+    ? `<div class="od-table-wrap"><table class="od-table od-table--cards">
       <thead><tr><th>الطالب</th><th>الرمز</th><th>المسار</th><th>الحالة الأكاديمية</th></tr></thead><tbody>${rows}</tbody>
     </table></div>`
     : emptyState("لا يوجد طلاب", "تظهر هنا حالات الطلاب الأكاديمية.", "users");
