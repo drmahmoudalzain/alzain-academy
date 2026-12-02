@@ -1,4 +1,4 @@
-import { navFor } from "./navigation.js";
+import { navFor, tabsFor } from "./navigation.js";
 import { icon } from "./icons.js";
 import { esc } from "./fmt.js";
 import { signOut, homeOf } from "./auth.js";
@@ -34,8 +34,17 @@ export function renderShell({ portal, title, profile }) {
     })
     .join("");
 
+  const tabs = tabsFor(portal, profile);
+  const tabHtml = tabs
+    .map((item) => {
+      const href = p(item.href);
+      const active = current === href;
+      return `<a href="${href}" class="ui-shell-tab${active ? " is-active" : ""}"${active ? ' aria-current="page"' : ""}>${icon(item.icon)}<span>${esc(item.label)}</span></a>`;
+    })
+    .join("");
+
   return `
-  <div class="app" data-portal="${esc(portal)}">
+  <div class="app app--tabbar" data-portal="${esc(portal)}">
     <aside class="sidebar" id="sidebar">
       <div class="sidebar-brand">
         <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -70,6 +79,12 @@ export function renderShell({ portal, title, profile }) {
       ${profile?.is_preview ? `<div class="preview-banner" role="status" style="margin:12px 16px 0;padding:10px 14px;border-radius:10px;background:#fff8e1;border:1px solid #e6c65c;color:#6b4f00;font-size:13px;font-weight:700;text-align:center;">وضع المعاينة — هذه واجهة عرض فقط ولا تعرض بيانات حقيقية. <a href="${p("login.html?v=2")}" style="color:#0B2545;text-decoration:underline;margin-inline-start:8px;">العودة لتسجيل الدخول</a></div>` : ""}
       <main class="content" id="content"></main>
     </div>
+    <nav class="ui-shell-tabbar" aria-label="التنقل السريع">
+      <div class="ui-shell-tabbar-inner" style="--ui-tab-count:${tabs.length + 1}">
+        ${tabHtml}
+        <button type="button" class="ui-shell-tab" id="tabMoreBtn" aria-label="كل القوائم" aria-expanded="false">${icon("more")}<span>المزيد</span></button>
+      </div>
+    </nav>
   </div>`;
 }
 
@@ -79,9 +94,10 @@ export function shellPortal() {
 }
 
 export function syncActiveNav(path = location.pathname) {
-  document.querySelectorAll(".sidebar-nav a").forEach((a) => {
+  document.querySelectorAll(".sidebar-nav a, .ui-shell-tabbar a").forEach((a) => {
     const active = a.getAttribute("href") === path;
     a.classList.toggle("active", active);
+    if (a.classList.contains("ui-shell-tab")) a.classList.toggle("is-active", active);
     if (active) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   });
@@ -110,6 +126,7 @@ export function bindShell() {
     sidebar.classList.toggle("open", open);
     overlay?.classList.toggle("is-open", open);
     menuBtn?.setAttribute("aria-expanded", String(open));
+    document.getElementById("tabMoreBtn")?.setAttribute("aria-expanded", String(open));
     document.body.classList.toggle("sidebar-open", open);
   };
   const close = () => setOpen(false);
@@ -122,7 +139,8 @@ export function bindShell() {
   listen(menuBtn, "click", () => setOpen(!sidebar.classList.contains("open")));
   listen(overlay, "click", close);
   listen(document, "keydown", (e) => e.key === "Escape" && close());
-  document.querySelectorAll(".sidebar-nav a").forEach((a) => listen(a, "click", close));
+  document.querySelectorAll(".sidebar-nav a, .ui-shell-tabbar a").forEach((a) => listen(a, "click", close));
+  listen(document.getElementById("tabMoreBtn"), "click", () => setOpen(true));
   const backBtn = document.getElementById("backBtn");
   let goingBack = false;
   listen(backBtn, "click", () => {

@@ -36,23 +36,50 @@
 
   <div id="app">
     <main class="content" id="content">
-      <div class="od-page">
+      <div class="od-page od-staff">
         <section class="od-hero" aria-labelledby="osTitle">
           <div class="od-hero-head">
             <div class="od-hero-body">
-              <span class="od-tag">بوابة المالك · إدارة الموظفين</span>
+              <span class="od-tag">بوابة المالك · إدارة الفريق</span>
               <h1 id="osTitle">الموظفون</h1>
-              <p id="osIntro">الأساتذة والمساعدون الإداريون.</p>
+              <p id="osIntro">الأساتذة والمساعدون الإداريون في المنصة.</p>
             </div>
           </div>
         </section>
+
+        <section class="os-summary" id="osSummary" aria-live="polite" aria-label="ملخص فريق العمل"></section>
+
+        <section class="od-panel" aria-labelledby="osFiltersTitle">
+          <div class="od-panel-head">
+            <div>
+              <h2 class="od-section-title" id="osFiltersTitle">تصفية وبحث</h2>
+              <p class="od-panel-sub">ابحث عن عضو من الفريق أو صفِّ النتائج حسب الدور والحالة.</p>
+            </div>
+            <button class="od-btn od-btn--ghost od-btn--small" id="osRefresh" type="button"><span class="od-btn-spinner"></span> تحديث</button>
+          </div>
+          <div class="os-filters">
+            <label class="os-filter-field">
+              <span>بحث</span>
+              <input class="od-input" id="osSearch" type="search" placeholder="الاسم أو البريد أو رمز المنصة..." autocomplete="off" />
+            </label>
+            <div class="os-role-tabs" id="osRoleTabs" role="group" aria-label="تصفية حسب الدور">
+              <button type="button" class="os-role-tab is-active" data-role="all" aria-pressed="true">الكل</button>
+              <button type="button" class="os-role-tab" data-role="teacher" aria-pressed="false">الأساتذة</button>
+              <button type="button" class="os-role-tab" data-role="assistant" aria-pressed="false">المساعدون</button>
+            </div>
+            <label class="od-check os-active-check"><input type="checkbox" id="osActiveOnly" /> نشطون فقط</label>
+          </div>
+        </section>
+
         <section class="od-panel" aria-labelledby="osListTitle">
           <div class="od-panel-head">
-            <h2 class="od-section-title" id="osListTitle">القائمة</h2>
-            <span class="od-link" id="osCount">—</span>
-            <button class="od-btn od-btn--ghost od-btn--small" id="osRefresh"><span class="od-btn-spinner"></span> تحديث</button>
+            <div>
+              <h2 class="od-section-title" id="osListTitle">قائمة الفريق</h2>
+              <p class="od-panel-sub">الأساتذة والمساعدون الإداريون المسجلون في المنصة.</p>
+            </div>
+            <span class="os-count-badge" id="osCount">—</span>
           </div>
-          <div id="osTable" aria-live="polite"></div>
+          <div id="osTable" class="os-table-host" aria-live="polite"></div>
         </section>
       </div>
     </main>

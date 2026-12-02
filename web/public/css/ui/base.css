@@ -1,0 +1,41 @@
+/* Shared base helpers: no aggressive reset, only the rules every screen needs. */
+.ui-container {
+  width: 100%;
+  max-width: var(--ui-max-width);
+  margin-inline: auto;
+}
+
+.ui-sr-only {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0 0 0 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+.ui-mobile-only { display: none !important; }
+.ui-desktop-only { display: initial; }
+
+@media (max-width: 900px) {
+  .ui-mobile-only { display: initial !important; }
+  .ui-desktop-only { display: none !important; }
+}
+
+:where(.ui-btn, .ui-tab, .ui-input, .ui-select, .ui-shell-tab) {
+  touch-action: manipulation;
+}
+
+:where(.ui-btn, .ui-tab, .ui-shell-tab, .ui-input, .ui-select, a.ui-card):focus-visible {
+  outline: 3px solid rgba(212, 160, 23, .45);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(.ui-btn, .ui-tab, .ui-shell-tab, .ui-card, .ui-stat) {
+    transition-duration: .01ms !important;
+  }
+}

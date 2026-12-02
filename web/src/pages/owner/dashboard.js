@@ -16,11 +16,37 @@ const STATS = [
 ];
 
 const ACTIONS = [
-  { label: "إضافة مستخدم", ico: "plus", href: "pages/owner/users.html?new=1" },
-  { label: "إنشاء مقرر", ico: "courses", href: "pages/owner/courses.html?new=1" },
-  { label: "التقرير الشامل", ico: "grades", href: "pages/owner/report.html" },
-  { label: "دليل المستخدم", ico: "file", href: "guide.html" },
-  { label: "الإعدادات", ico: "settings", href: "pages/owner/settings.html" },
+  {
+    label: "إضافة مستخدم",
+    desc: "إنشاء حساب طالب أو أستاذ جديد",
+    ico: "plus",
+    href: "pages/owner/users.html?new=1",
+  },
+  {
+    label: "إنشاء مقرر",
+    desc: "بدء مقرر جديد وربطه بالمسار",
+    ico: "courses",
+    href: "pages/owner/courses.html?new=1",
+  },
+  {
+    label: "التقرير الشامل",
+    desc: "مراجعة أرقام المنصة ونتائجها",
+    ico: "grades",
+    href: "pages/owner/report.html",
+  },
+  {
+    label: "دليل المستخدم",
+    desc: "طريقة الاستخدام وإدارة البوابات",
+    ico: "file",
+    href: "guide.html",
+  },
+  {
+    label: "الإعدادات",
+    desc: "الصلاحيات والتفضيلات العامة",
+    ico: "settings",
+    href: "pages/owner/settings.html",
+    wide: true,
+  },
 ];
 
 function skeleton(kind, count) {
@@ -54,27 +80,30 @@ async function recentNotifications() {
 function statHtml(item, value) {
   const display = value === null ? "—" : fmtNum(value);
   const aria = `${item.label}: ${value === null ? "بيانات غير متاحة" : display}`;
-  return `<a class="od-stat" href="${esc(p(item.href))}" aria-label="${esc(aria)}">
-    <span class="od-stat-icon">${icon(item.ico)}</span>
-    <span class="od-stat-value">${esc(display)}</span>
-    <span class="od-stat-label">${esc(item.label)}</span>
+  return `<a class="ui-hero-stat" href="${esc(p(item.href))}" aria-label="${esc(aria)}">
+    <span class="ui-stat-icon">${icon(item.ico)}</span>
+    <span class="ui-stat-value">${esc(display)}</span>
+    <span class="ui-stat-label">${esc(item.label)}</span>
   </a>`;
 }
 
 function miniHtml(label, value, ico) {
-  return `<div class="od-mini">
-    <span class="od-mini-icon">${icon(ico)}</span>
-    <span class="od-mini-body">
-      <span class="od-mini-value">${esc(value === null ? "—" : fmtNum(value))}</span>
-      <span class="od-mini-label">${esc(label)}</span>
+  return `<div class="ui-stat">
+    <span class="ui-stat-icon">${icon(ico)}</span>
+    <span class="ui-stat-body">
+      <span class="ui-stat-value">${esc(value === null ? "—" : fmtNum(value))}</span>
+      <span class="ui-stat-label">${esc(label)}</span>
     </span>
   </div>`;
 }
 
 function actionHtml(item) {
-  return `<a class="od-action" href="${esc(p(item.href))}">
+  return `<a class="od-action${item.wide ? " od-action--wide" : ""}" href="${esc(p(item.href))}">
     <span class="od-action-icon">${icon(item.ico)}</span>
-    <span class="od-action-label">${esc(item.label)}</span>
+    <span class="od-action-body">
+      <span class="od-action-label">${esc(item.label)}</span>
+      ${item.desc ? `<span class="od-action-desc">${esc(item.desc)}</span>` : ""}
+    </span>
   </a>`;
 }
 

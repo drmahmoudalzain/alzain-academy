@@ -90,6 +90,45 @@ export const NAVIGATION = {
   ],
 };
 
+const TAB_ITEMS = {
+  student: [
+    { label: "الرئيسية", href: "pages/student/dashboard.html", icon: "home" },
+    { label: "مقرراتي", href: "pages/student/courses.html", icon: "courses" },
+    { label: "المحاضرات", href: "pages/student/lectures.html", icon: "lectures" },
+  ],
+  teacher: [
+    { label: "لوحتي", href: "pages/teacher/dashboard.html", icon: "home" },
+    { label: "المحاضرات", href: "pages/teacher/lectures.html", icon: "lectures" },
+    { label: "المقررات", href: "pages/teacher/courses.html", icon: "courses" },
+    { label: "الطلاب", href: "pages/teacher/students.html", icon: "users" },
+  ],
+  assistant: [
+    { label: "لوحتي", href: "pages/assistant/dashboard.html", icon: "home" },
+    { label: "الطلاب", href: "pages/assistant/students.html", icon: "users" },
+    { label: "المكتبة", href: "pages/library.html", icon: "library" },
+    { label: "الإشعارات", href: "pages/notifications.html", icon: "bell" },
+  ],
+  owner: [
+    { label: "الرئيسية", href: "pages/owner/dashboard.html", icon: "home" },
+    { label: "المستخدمون", href: "pages/owner/users.html", icon: "users" },
+    { label: "المقررات", href: "pages/owner/courses.html", icon: "courses" },
+    { label: "المحاضرات", href: "pages/owner/lectures.html", icon: "lectures" },
+  ],
+};
+
+export function tabsFor(portalKey, profile) {
+  const tabs = [...(TAB_ITEMS[portalKey] || [])];
+  if (portalKey === "student") {
+    const tool = assessmentOf(profile?.track);
+    tabs.push(
+      tool === "assignment"
+        ? { label: "واجباتي", href: "pages/student/assignments.html", icon: "assignments" }
+        : { label: "اختباراتي", href: "pages/student/exams.html", icon: "exams" },
+    );
+  }
+  return tabs;
+}
+
 export function navFor(portalKey, profile) {
   let nav = NAVIGATION[portalKey] || [];
   if (portalKey === "student") {

@@ -330,25 +330,25 @@ function renderTable(users) {
     const roleCls = user.role === "student" ? "ou-badge--student" : user.role === "teacher" ? "ou-badge--teacher" : "ou-badge--assistant";
     return `
     <tr>
-      <td>
+      <td data-label="المستخدم">
         <div class="ou-user-cell">
           <strong class="ou-user-name">${esc(user.name || "—")}</strong>
           <span class="ou-user-id" dir="ltr">${esc(user.platform_id || "—")}</span>
         </div>
       </td>
-      <td dir="ltr" class="ou-cell-ltr">${esc(user.email || "—")}</td>
-      <td><span class="ou-badge ${roleCls}">${esc(roleLabel(user.role))}</span></td>
-      <td dir="ltr" class="ou-cell-ltr">${esc(user.university_id || "—")}</td>
-      <td><span class="ou-badge ${statusCls}">${statusText}</span></td>
-      <td>${user.must_change_password ? '<span class="ou-badge ou-badge--warn">مطلوب</span>' : '<span class="ou-muted">لا</span>'}</td>
-      <td class="ou-date">${user.created_at ? fmtDateTime(user.created_at) : "—"}</td>
-      <td>
+      <td data-label="البريد" dir="ltr" class="ou-cell-ltr">${esc(user.email || "—")}</td>
+      <td data-label="الدور"><span class="ou-badge ${roleCls}">${esc(roleLabel(user.role))}</span></td>
+      <td data-label="الرقم الجامعي" dir="ltr" class="ou-cell-ltr">${esc(user.university_id || "—")}</td>
+      <td data-label="الحالة"><span class="ou-badge ${statusCls}">${statusText}</span></td>
+      <td data-label="تغيير كلمة المرور">${user.must_change_password ? '<span class="ou-badge ou-badge--warn">مطلوب</span>' : '<span class="ou-muted">لا</span>'}</td>
+      <td data-label="تاريخ الإنشاء" class="ou-date">${user.created_at ? fmtDateTime(user.created_at) : "—"}</td>
+      <td data-label="الإجراءات">
         <div class="ou-actions">
           <button type="button" class="od-btn od-btn--small od-btn--ghost" data-action="edit" data-id="${user.id}" aria-label="تعديل ${esc(user.name || "")}">${icon("edit")} تعديل</button>
-          <button type="button" class="od-btn od-btn--small od-btn--ghost" data-action="toggle" data-id="${user.id}">${icon(active ? "eyeOff" : "eye")} ${active ? "تعطيل" : "تفعيل"}</button>
-          ${user.auth_id ? "" : `<button type="button" class="od-btn od-btn--small od-btn--ghost" data-action="ensure" data-id="${user.id}">${icon("shield")} إنشاء دخول</button>`}
-          <button type="button" class="od-btn od-btn--small od-btn--ghost" data-action="reset" data-id="${user.id}">${icon("key")} كلمة مرور</button>
-          <button type="button" class="od-btn od-btn--small od-btn--danger" data-action="delete" data-id="${user.id}">${icon("trash")} حذف</button>
+          <button type="button" class="od-btn od-btn--small od-btn--ghost" data-action="toggle" data-id="${user.id}" aria-label="${active ? "تعطيل" : "تفعيل"} ${esc(user.name || "")}">${icon(active ? "eyeOff" : "eye")} ${active ? "تعطيل" : "تفعيل"}</button>
+          ${user.auth_id ? "" : `<button type="button" class="od-btn od-btn--small od-btn--ghost" data-action="ensure" data-id="${user.id}" aria-label="إنشاء دخول ${esc(user.name || "")}">${icon("shield")} إنشاء دخول</button>`}
+          <button type="button" class="od-btn od-btn--small od-btn--ghost" data-action="reset" data-id="${user.id}" aria-label="إعادة تعيين كلمة مرور ${esc(user.name || "")}">${icon("key")} كلمة مرور</button>
+          <button type="button" class="od-btn od-btn--small od-btn--danger" data-action="delete" data-id="${user.id}" aria-label="حذف ${esc(user.name || "")}">${icon("trash")} حذف</button>
         </div>
       </td>
     </tr>`;

@@ -10,8 +10,50 @@ let allCourses = [];
 let teachers = [];
 let searchQuery = "";
 
+const TRACK_LABEL = {
+  bachelor: "مشترك",
+  bachelor_m: "بكالوريوس · ذكور",
+  bachelor_f: "بكالوريوس · إناث",
+  equiv: "معادل",
+  external: "خارجي",
+  grad: "دراسات عليا",
+};
+
+function emptyState(title, text, icoName = "courses") {
+  return `<div class="ui-empty" role="status">
+    <span class="ui-empty-icon">${icon(icoName)}</span>
+    <h3>${esc(title)}</h3>
+    <p>${esc(text)}</p>
+  </div>`;
+}
+
+function summaryCard(label, value, icoName, tone) {
+  return `<div class="ui-stat ui-stat--${tone}">
+    <span class="ui-stat-icon">${icon(icoName)}</span>
+    <span class="ui-stat-body">
+      <span class="ui-stat-value">${fmtNum(value)}</span>
+      <span class="ui-stat-label">${esc(label)}</span>
+    </span>
+  </div>`;
+}
+
+function renderSummary() {
+  const active = allCourses.filter((course) => !course.archived).length;
+  const archived = allCourses.filter((course) => course.archived).length;
+  $("ocSummary").innerHTML = [
+    summaryCard("إجمالي المقررات", allCourses.length, "courses", "navy"),
+    summaryCard("المقررات النشطة", active, "checks", "ok"),
+    summaryCard("المؤرشفة", archived, "archive", "gold"),
+    summaryCard("الأساتذة", teachers.length, "users", "navy"),
+  ].join("");
+  $("ocIntro").textContent = allCourses.length
+    ? `${fmtNum(allCourses.length)} مقرراً في المنصة: ${fmtNum(active)} نشطاً و${fmtNum(archived)} في الأرشيف.`
+    : "إنشاء وتعديل المقررات وإسناد الأساتذة.";
+}
+
 function showTableError(target, message, iconName) {
-  target.innerHTML = `<div class="od-empty" role="status"><span class="od-empty-icon">${icon(iconName)}</span><h3>تعذّر تحميل البيانات</h3><p>${esc(message || "خطأ غير معروف")}</p></div>`;
+  $("ocSummary").innerHTML = "";
+  target.innerHTML = emptyState("تعذّر تحميل البيانات", message || "خطأ غير معروف", iconName);
 }
 
 async function loadTeachers() {
@@ -187,25 +229,31 @@ function renderCourses() {
     }
     return true;
   });
+  $("ocCount").textContent = `${fmtNum(list.length)} / ${fmtNum(allCourses.length)}`;
   if (!list.length) {
-    $("ocTable").innerHTML = `<div class="od-empty" role="status"><span class="od-empty-icon">${icon("courses")}</span><h3>لا توجد مقررات</h3><p>أنشئ مقرراً جديداً.</p></div>`;
+    $("ocTable").innerHTML = emptyState("لا توجد مقررات", "جرّب تغيير البحث أو عرض المقررات المؤرشفة.");
     return;
   }
   const teacherMap = new Map(teachers.map((t) => [t.id, t.name]));
   const courseMap = new Map(allCourses.map((c) => [c.id, c]));
   const rows = list.map((c) => {
     const parent = c.parent_course_id ? courseMap.get(c.parent_course_id) : null;
+    const track = TRACK_LABEL[c.track] || c.track || "—";
     return `
     <tr>
-      <td>${esc(c.code || "—")}</td>
-      <td>${esc(c.title || "—")}</td>
-      <td>${esc(parent?.code || "—")}</td>
-      <td>${esc(teacherMap.get(c.teacher_id) || "—")}</td>
-      <td>${esc(c.track || "—")}</td>
-      <td>${c.level || "—"}</td>
-      <td>${c.archived ? "أرشيف" : "نشط"}</td>
-      <td>
-        <div class="od-btn-group">
+      <td data-label="المقرر" data-primary>
+        <div class="oc-course">
+          <strong>${esc(c.title || "—")}</strong>
+          <span class="oc-course-code" dir="ltr">${esc(c.code || "—")}</span>
+        </div>
+      </td>
+      <td data-label="الأصل">${esc(parent?.code || "—")}</td>
+      <td data-label="الأستاذ">${esc(teacherMap.get(c.teacher_id) || "—")}</td>
+      <td data-label="المسار"><span class="ui-pill ui-pill--brand">${esc(track)}</span></td>
+      <td data-label="المستوى">${c.level || "—"}</td>
+      <td data-label="الحالة"><span class="ui-pill ${c.archived ? "ui-pill--muted" : "ui-pill--ok"}">${c.archived ? "أرشيف" : "نشط"}</span></td>
+      <td data-label="الإجراءات">
+        <div class="od-btn-group oc-actions">
           <button class="od-btn od-btn--small ${c.archived ? "od-btn--ghost" : "od-btn--danger"}" data-action="archive" data-id="${c.id}" data-archived="${c.archived}">${icon(c.archived ? "refresh" : "archive")} ${c.archived ? "استعادة" : "أرشفة"}</button>
           <button class="od-btn od-btn--small od-btn--ghost" data-action="edit" data-id="${c.id}">${icon("edit")} تعديل</button>
           <button class="od-btn od-btn--small" data-action="exam" data-id="${c.id}">${icon("exams")} اختبار</button>
@@ -216,8 +264,8 @@ function renderCourses() {
     </tr>
   `;
   }).join("");
-  $("ocTable").innerHTML = `<div class="od-table-wrap"><table class="od-table">
-    <thead><tr><th>الرمز</th><th>العنوان</th><th>الأصل</th><th>الأستاذ</th><th>المسار</th><th>المستوى</th><th>الحالة</th><th>إجراءات</th></tr></thead>
+  $("ocTable").innerHTML = `<div class="od-table-wrap oc-table-wrap"><table class="od-table oc-table">
+    <thead><tr><th>المقرر</th><th>الأصل</th><th>الأستاذ</th><th>المسار</th><th>المستوى</th><th>الحالة</th><th>إجراءات</th></tr></thead>
     <tbody>${rows}</tbody>
   </table></div>`;
 
@@ -242,6 +290,11 @@ function renderCourses() {
 
 async function reload() {
   const target = $("ocTable");
+  $("ocSummary").innerHTML = Array.from(
+    { length: 4 },
+    () => '<div class="od-skeleton oc-skeleton-stat" aria-hidden="true"></div>',
+  ).join("");
+  $("ocCount").textContent = "—";
   target.innerHTML = `<div class="od-skeleton od-skeleton-row" aria-hidden="true"></div>`.repeat(5);
   try {
     const { data, error } = await supabase.from("courses").select("id, teacher_id, title, code, description, color, track, level, archived, parent_course_id, attendance_weight, exams_weight, assignments_weight").order("title");
@@ -254,6 +307,7 @@ async function reload() {
     showTableError(target, error?.message || String(error), "courses");
     return;
   }
+  renderSummary();
   renderCourses();
 }
 
@@ -262,7 +316,7 @@ boot({
   title: "المقررات",
   render: async () => {
     if ($("ocSubmitBtn")) $("ocSubmitBtn").innerHTML = `<span class="od-btn-spinner"></span>${icon("check")} حفظ`;
-    $("ocActions").innerHTML = `<button class="od-btn od-btn--primary" id="ocNewBtn" type="button">${icon("plus")} إنشاء مقرر</button>`;
+    $("ocActions").innerHTML = `<button class="ui-btn ui-btn--primary" id="ocNewBtn" type="button">${icon("plus")} إنشاء مقرر</button>`;
     $("ocNewBtn").addEventListener("click", () => {
       $("ocForm").reset();
       delete $("ocForm").dataset.editId;

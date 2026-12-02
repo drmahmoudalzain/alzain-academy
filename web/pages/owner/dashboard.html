@@ -38,13 +38,13 @@
 
   <div id="app">
     <main class="content" id="content">
-      <div class="od-page">
-        <section class="od-hero" aria-labelledby="odGreeting">
+      <div class="od-page od-dashboard">
+        <section class="ui-hero" aria-labelledby="odGreeting">
           <div class="od-hero-head">
             <div class="od-hero-body">
-              <span class="od-tag">بوابة المالك · إدارة البوابات الأربع</span>
-              <h1 id="odGreeting">جارٍ تحميل لوحة التحكم…</h1>
-              <p id="odIntro">نعرض إحصاءات المنصة من بياناتها الحالية.</p>
+              <span class="ui-hero-tag">بوابة المالك · إدارة البوابات الأربع</span>
+              <h1 class="ui-hero-title" id="odGreeting">جارٍ تحميل لوحة التحكم…</h1>
+              <p class="ui-hero-text" id="odIntro">نعرض إحصاءات المنصة من بياناتها الحالية.</p>
             </div>
             <div class="od-hero-art" aria-hidden="true">
               <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -54,20 +54,29 @@
               </svg>
             </div>
           </div>
-          <div class="od-stats" id="odStats" aria-live="polite" aria-label="إحصاءات المنصة"></div>
+          <div class="od-stats-head" aria-hidden="true">
+            <span>نظرة سريعة</span>
+            <span>مؤشرات المنصة الحالية</span>
+          </div>
+          <div class="ui-hero-stats" id="odStats" aria-live="polite" aria-label="إحصاءات المنصة"></div>
         </section>
 
         <div class="od-columns">
           <div class="od-main-column">
             <section class="od-secondary" id="odSecondary" aria-live="polite" aria-label="مؤشرات إضافية"></section>
 
-            <section class="od-panel" aria-labelledby="odActionsTitle">
-              <h2 class="od-section-title" id="odActionsTitle">إجراءات سريعة</h2>
+            <section class="ui-card od-quick-panel" aria-labelledby="odActionsTitle">
+              <div class="od-panel-head">
+                <div>
+                  <h2 class="od-section-title" id="odActionsTitle">إجراءات سريعة</h2>
+                  <p class="ui-card-sub">اختصارات للمهام اليومية في المنصة.</p>
+                </div>
+              </div>
               <div class="od-actions" id="odActions"></div>
             </section>
           </div>
 
-          <section class="od-panel od-activity-panel" aria-labelledby="odActivityTitle">
+          <section class="ui-card od-activity-panel" aria-labelledby="odActivityTitle">
             <div class="od-panel-head">
               <h2 class="od-section-title" id="odActivityTitle">آخر النشاطات</h2>
               <a class="od-link" id="odAllNotifications" href="/pages/notifications.html">كل الإشعارات</a>
