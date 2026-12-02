@@ -878,3 +878,185 @@
 @media (max-width: 380px) {
   .oc-summary { gap: 6px; }
 }
+
+
+/* === Lectures page: summary, filters, mobile cards === */
+.od-lectures { gap: 12px; }
+.ol-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.ol-skeleton-stat { height: 70px; border-radius: 14px; }
+.ol-list-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ol-count-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 74px;
+  padding: 7px 12px;
+  border: 1px solid var(--border, #E3E9F0);
+  border-radius: 999px;
+  background: var(--bg-subtle, #F5F7FA);
+  color: var(--text-primary, #0B2545);
+  font-size: .78rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.ol-filters { display: grid; gap: 10px; }
+.ol-table-host { min-width: 0; }
+.ol-table-wrap { width: 100%; overflow: auto; border: 1px solid var(--border, #E3E9F0); border-radius: 14px; background: var(--bg-surface, #fff); }
+.ol-table { width: 100%; min-width: 900px; margin: 0; border-collapse: separate; border-spacing: 0; }
+.ol-table th { position: sticky; top: 0; z-index: 1; background: #F8FAFC; box-shadow: inset 0 -1px 0 var(--border, #E3E9F0); color: var(--text-secondary, #5B6B7F); font-size: .74rem; font-weight: 800; white-space: nowrap; }
+.ol-table td { background: #fff; font-size: .8rem; vertical-align: middle; }
+.ol-table tbody tr:hover td { background: #FBFDFF; }
+.ol-lecture { display: flex; flex-direction: column; gap: 3px; min-width: 210px; }
+.ol-lecture strong { color: var(--navy, #0B2545); font-size: .86rem; line-height: 1.45; }
+.ol-lecture-course { color: var(--text-muted, #64748B); font-size: .72rem; line-height: 1.5; overflow-wrap: anywhere; }
+.ol-actions { display: flex; gap: 6px; min-width: 100px; }
+.ol-actions .od-btn { margin: 0 !important; min-height: 34px; padding: 6px 10px; font-size: .72rem; border-radius: 9px; box-shadow: none; }
+.ol-actions .od-btn svg { width: 14px; height: 14px; }
+
+@media (min-width: 600px) {
+  .ol-summary { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  .ol-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 900px) {
+  .ol-filters { grid-template-columns: minmax(240px, 1.4fr) repeat(3, minmax(150px, 1fr)); align-items: end; }
+}
+@media (max-width: 760px) {
+  .ol-table-wrap { overflow: visible; border: 0; border-radius: 0; background: transparent; }
+  .ol-table { display: block; min-width: 0; border-collapse: separate; border-spacing: 0; white-space: normal; }
+  .ol-table thead { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  .ol-table tbody { display: grid; gap: 10px; }
+  .ol-table tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; padding: 14px; border: 1px solid var(--border, #E3E9F0); border-radius: 15px; background: var(--bg-surface, #fff); box-shadow: 0 5px 18px rgba(11, 37, 69, .06); }
+  .ol-table td { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 0; border: 0; background: transparent; white-space: normal; font-size: .78rem; }
+  .ol-table td::before { content: attr(data-label); color: #7A8797; font-size: .64rem; font-weight: 700; letter-spacing: .01em; }
+  .ol-table td[data-primary] { grid-column: 1 / -1; padding-bottom: 9px; border-bottom: 1px solid #EEF2F7; }
+  .ol-table td[data-primary]::before { display: none; }
+  .ol-table td:last-child { grid-column: 1 / -1; padding-top: 3px; }
+  .ol-table tbody tr:hover td { background: transparent; }
+  .ol-lecture { min-width: 0; }
+  .ol-lecture strong { font-size: .94rem; }
+  .ol-actions { display: grid; grid-template-columns: 1fr; min-width: 0; }
+  .ol-actions .od-btn { width: 100%; min-height: 42px; padding: 8px 10px; font-size: .74rem; }
+}
+@media (max-width: 380px) {
+  .ol-summary { gap: 6px; }
+  .ol-list-actions { width: 100%; }
+  .ol-list-actions .od-btn { flex: 1; }
+}
+
+
+/* === Students page: summary and mobile roster cards === */
+.ost-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.ost-skeleton-stat { height: 70px; border-radius: 14px; }
+.ost-count-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 74px;
+  padding: 7px 12px;
+  border: 1px solid var(--border, #E3E9F0);
+  border-radius: 999px;
+  background: var(--bg-subtle, #F5F7FA);
+  color: var(--text-primary, #0B2545);
+  font-size: .78rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.ost-table-wrap { width: 100%; overflow: auto; border: 1px solid var(--border, #E3E9F0); border-radius: 14px; background: var(--bg-surface, #fff); }
+.ost-table { width: 100%; min-width: 1120px; margin: 0; border-collapse: separate; border-spacing: 0; }
+.ost-table th { position: sticky; top: 0; z-index: 1; background: #F8FAFC; box-shadow: inset 0 -1px 0 var(--border, #E3E9F0); color: var(--text-secondary, #5B6B7F); font-size: .74rem; font-weight: 800; white-space: nowrap; }
+.ost-table td { background: #fff; font-size: .8rem; vertical-align: middle; }
+.ost-table tbody tr:hover td { background: #FBFDFF; }
+.ost-student-id { display: inline-block; width: fit-content; margin-top: 3px; padding: 2px 8px; border-radius: 999px; background: #F1F5F9; color: #475569; font-size: .72rem; font-weight: 700; letter-spacing: .02em; }
+.ost-ltr { color: #334155; font-size: .76rem; white-space: nowrap; }
+.ost-enrollment-count { display: inline-flex; align-items: center; justify-content: center; min-width: 38px; padding: 3px 9px; border-radius: 999px; background: #EEF4FF; color: #1D4ED8; font-size: .72rem; font-weight: 800; }
+.ost-actions { display: flex; flex-wrap: wrap; gap: 6px; min-width: 360px; }
+.ost-actions .od-btn { margin: 0 !important; min-height: 34px; padding: 6px 10px; font-size: .72rem; border-radius: 9px; box-shadow: none; }
+.ost-actions .od-btn svg { width: 14px; height: 14px; }
+
+@media (min-width: 600px) {
+  .ost-summary { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+}
+@media (max-width: 760px) {
+  .ost-table-wrap { overflow: visible; border: 0; border-radius: 0; background: transparent; }
+  .ost-table { display: block; min-width: 0; border-collapse: separate; border-spacing: 0; white-space: normal; }
+  .ost-table thead { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  .ost-table tbody { display: grid; gap: 10px; }
+  .ost-table tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; padding: 14px; border: 1px solid var(--border, #E3E9F0); border-radius: 15px; background: var(--bg-surface, #fff); box-shadow: 0 5px 18px rgba(11, 37, 69, .06); }
+  .ost-table td { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 0; border: 0; background: transparent; white-space: normal; font-size: .78rem; }
+  .ost-table td::before { content: attr(data-label); color: #7A8797; font-size: .64rem; font-weight: 700; letter-spacing: .01em; }
+  .ost-table td[data-primary] { grid-column: 1 / -1; padding-bottom: 9px; border-bottom: 1px solid #EEF2F7; }
+  .ost-table td[data-primary]::before { display: none; }
+  .ost-table td:nth-child(2) { grid-column: 1 / -1; }
+  .ost-table td:last-child { grid-column: 1 / -1; padding-top: 3px; }
+  .ost-table tbody tr:hover td { background: transparent; }
+  .ost-student-link { font-size: .94rem; text-align: start; }
+  .ost-ltr { font-size: .76rem; overflow-wrap: anywhere; }
+  .ost-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; min-width: 0; }
+  .ost-actions .od-btn { width: 100%; min-height: 40px; padding: 7px 8px; font-size: .72rem; }
+  .ost-actions .od-btn svg { width: 15px; height: 15px; }
+  .ost-details dl { grid-template-columns: 1fr; }
+}
+@media (max-width: 380px) {
+  .ost-summary { gap: 6px; }
+}
+
+
+/* === Generic responsive owner table: cards on phones === */
+@media (max-width: 760px) {
+  .od-table--cards {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    border-collapse: separate;
+    border-spacing: 0;
+    white-space: normal;
+  }
+  .od-table--cards thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  .od-table--cards tbody { display: grid; gap: 10px; }
+  .od-table--cards tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 12px;
+    padding: 14px;
+    border: 1px solid var(--border, #E3E9F0);
+    border-radius: 15px;
+    background: var(--bg-surface, #fff);
+    box-shadow: 0 5px 18px rgba(11, 37, 69, .06);
+  }
+  .od-table--cards td {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    white-space: normal;
+    font-size: .78rem;
+    overflow-wrap: anywhere;
+  }
+  .od-table--cards td::before {
+    content: attr(data-label);
+    color: #7A8797;
+    font-size: .64rem;
+    font-weight: 700;
+    letter-spacing: .01em;
+  }
+  .od-table--cards td[data-primary] {
+    grid-column: 1 / -1;
+    padding-bottom: 9px;
+    border-bottom: 1px solid #EEF2F7;
+  }
+  .od-table--cards td[data-primary]::before { display: none; }
+  .od-table--cards tbody tr:hover td { background: transparent; }
+}

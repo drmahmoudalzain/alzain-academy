@@ -16,7 +16,7 @@
     <script src="../../js/splash.js" defer></script>
       <link rel="stylesheet" href="../../css/loaders.css" />
       <script src="../../js/loaders.js"></script>
-    <script type="module" crossorigin src="/alzain-academy/assets/pages-owner-report-BJPoXT1E.js"></script>
+    <script type="module" crossorigin src="/alzain-academy/assets/pages-owner-report-Db6LhrSK.js"></script>
     <link rel="modulepreload" crossorigin href="/alzain-academy/assets/modulepreload-polyfill-B5Qt9EMX.js">
     <link rel="modulepreload" crossorigin href="/alzain-academy/assets/base-CLcZMpw2.js">
     <link rel="modulepreload" crossorigin href="/alzain-academy/assets/identity-rules-o2LbfFOJ.js">
@@ -43,19 +43,24 @@
 
   <div id="app">
     <main class="content" id="content">
-      <div class="od-page">
-        <section class="od-hero" aria-labelledby="orTitle">
+      <div class="od-page od-report">
+        <section class="ui-hero" aria-labelledby="orTitle">
           <div class="od-hero-head">
             <div class="od-hero-body">
-              <span class="od-tag">بوابة المالك · التقرير الشامل</span>
-              <h1 id="orTitle">التقرير الشامل</h1>
-              <p id="orIntro">إحصاءات وتوزيعات المنصة.</p>
+              <span class="ui-hero-tag">بوابة المالك · التقرير الشامل</span>
+              <h1 class="ui-hero-title" id="orTitle">التقرير الشامل</h1>
+              <p class="ui-hero-text" id="orIntro">إحصاءات وتوزيعات المنصة.</p>
             </div>
           </div>
         </section>
-        <section class="od-stats" id="orStats" aria-live="polite"></section>
-        <section class="od-panel" aria-labelledby="orBreakdownTitle">
-          <h2 class="od-section-title" id="orBreakdownTitle">تفصيل حسب المقرر</h2>
+        <section class="ui-stat-grid" id="orStats" aria-live="polite" aria-label="إحصاءات المنصة"></section>
+        <section class="ui-card" aria-labelledby="orBreakdownTitle">
+          <div class="od-panel-head">
+            <div>
+              <h2 class="od-section-title" id="orBreakdownTitle">تفصيل حسب المقرر</h2>
+              <p class="ui-card-sub">التسجيلات النشطة مقابل إجمالي التسجيلات لكل مقرر.</p>
+            </div>
+          </div>
           <div id="orTable" aria-live="polite"></div>
         </section>
       </div>
