@@ -1,0 +1,76 @@
+@import "tailwindcss";
+
+:root {
+  --az-navy: #0b2545;
+  --az-navy-mid: #123a63;
+  --az-navy-deep: #06172e;
+  --az-gold: #d4a017;
+  --az-gold-light: #e8bc3a;
+  --az-bg: #f1f4f8;
+  --az-surface: #ffffff;
+  --az-subtle: #f8fafc;
+  --az-ink: #0b2545;
+  --az-muted: #5b6b7f;
+  --az-line: #e3e9f0;
+  --az-ok: #17663a;
+  --az-warn: #8a6500;
+  --az-danger: #b00020;
+  --az-radius-sm: 10px;
+  --az-radius-md: 14px;
+  --az-radius-lg: 18px;
+  --az-radius-xl: 22px;
+  --az-shadow-sm: 0 4px 16px -6px rgba(11, 37, 69, 0.1);
+  --az-shadow-md: 0 10px 28px -12px rgba(11, 37, 69, 0.18);
+  --az-shadow-lg: 0 24px 48px -20px rgba(11, 37, 69, 0.28);
+}
+
+@theme inline {
+  --color-az-navy: var(--az-navy);
+  --color-az-navy-mid: var(--az-navy-mid);
+  --color-az-navy-deep: var(--az-navy-deep);
+  --color-az-gold: var(--az-gold);
+  --color-az-gold-light: var(--az-gold-light);
+  --color-az-bg: var(--az-bg);
+  --color-az-surface: var(--az-surface);
+  --color-az-subtle: var(--az-subtle);
+  --color-az-ink: var(--az-ink);
+  --color-az-muted: var(--az-muted);
+  --color-az-line: var(--az-line);
+  --color-az-ok: var(--az-ok);
+  --color-az-warn: var(--az-warn);
+  --color-az-danger: var(--az-danger);
+  --font-sans: var(--font-plex-arabic), var(--font-inter), "Segoe UI", system-ui, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--az-bg);
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-plex-arabic), var(--font-inter), "Segoe UI", system-ui, sans-serif;
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid rgba(212, 160, 23, 0.45);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--az-gold);
+  color: var(--az-navy-deep);
+}
