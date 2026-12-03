@@ -12,6 +12,7 @@ type AppShellProps = {
   nav: NavSection[];
   backHref?: string;
   actions?: ReactNode;
+  notificationCount?: number;
   children: ReactNode;
 };
 
@@ -22,6 +23,7 @@ export function AppShell({
   nav,
   backHref,
   actions,
+  notificationCount,
   children,
 }: AppShellProps) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -79,6 +81,7 @@ export function AppShell({
             actions={actions}
             menuOpen={menuOpen}
             onMenuClick={() => setMenuOpen(true)}
+            notificationCount={notificationCount}
           />
           <main id="main-content" className="flex-1 px-4 py-5 sm:px-6 lg:px-8">
             {children}
