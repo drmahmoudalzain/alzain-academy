@@ -3,6 +3,15 @@
 > تُنقل المهمة إلى هنا فقط بعد التحقق.  
 > لا تحذف المهام القديمة.
 
+## UI-004 — Tabs وبحث
+
+- **تاريخ الإنجاز:** 2026-12-03
+- **الفرع:** `feat/UI-004-tabs-search`
+- **Commit/PR:** سيُضاف بعد إنشاء PR.
+- **الوصف:** إضافة `Tabs`/`TabsList`/`TabsTrigger`/`TabsContent` مع `role="tablist"` و`aria-selected` و`aria-controls`، وتنقل بالأسهم وHome/End يراعي RTL، و`SearchInput` متجاوب بأيقونة بحث، واستخراج `controlBase` لمشاركة أنماط الحقول.
+- **التحقق:** نجح `npm run check` (`eslint` + `next build`)، وتأكد وجود 3 تبويبات ولوحة نشطة وحقل `type="search"` في `out/dashboard/index.html`.
+- **ملاحظات:** لا منطق تصفية أو جلب بيانات؛ المكوّنات للعرض حتى مهام القوائم.
+
 ## UI-003 — نماذج وحقول
 
 - **تاريخ الإنجاز:** 2026-12-03

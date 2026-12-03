@@ -5,12 +5,16 @@ import type {
 } from "react";
 import { cn } from "@/lib/cn";
 
-const control =
-  "w-full rounded-az-sm border border-az-line bg-az-surface px-3 text-sm text-az-ink transition-colors placeholder:text-az-muted/70 hover:border-az-line-strong focus:border-az-gold disabled:cursor-not-allowed disabled:bg-az-subtle disabled:opacity-60 aria-invalid:border-az-danger";
+export const controlBase =
+  "w-full rounded-az-sm border border-az-line bg-az-surface text-sm text-az-ink transition-colors placeholder:text-az-muted/70 hover:border-az-line-strong focus:border-az-gold disabled:cursor-not-allowed disabled:bg-az-subtle disabled:opacity-60 aria-invalid:border-az-danger";
 
 export function Input({ className, type = "text", ...props }: InputHTMLAttributes<HTMLInputElement>) {
   return (
-    <input type={type} className={cn(control, "min-h-10", className)} {...props} />
+    <input
+      type={type}
+      className={cn(controlBase, "min-h-10 px-3", className)}
+      {...props}
+    />
   );
 }
 
@@ -20,7 +24,7 @@ export function Select({
   ...props
 }: SelectHTMLAttributes<HTMLSelectElement>) {
   return (
-    <select className={cn(control, "min-h-10 pe-8", className)} {...props}>
+    <select className={cn(controlBase, "min-h-10 pe-8 ps-3", className)} {...props}>
       {children}
     </select>
   );
@@ -34,7 +38,7 @@ export function Textarea({
   return (
     <textarea
       rows={rows}
-      className={cn(control, "resize-y py-2 leading-6", className)}
+      className={cn(controlBase, "resize-y px-3 py-2 leading-6", className)}
       {...props}
     />
   );

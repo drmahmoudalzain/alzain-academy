@@ -14,7 +14,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
 import { Input, Select, Textarea } from "@/components/ui/input";
 import { Pill } from "@/components/ui/pill";
+import { SearchInput } from "@/components/ui/search-input";
 import { StatCard, StatGrid } from "@/components/ui/stat-card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 const nav: NavSection[] = [
   {
@@ -169,6 +171,55 @@ export default function DashboardPlaceholder() {
               </Button>
             </div>
           </div>
+        </CardContent>
+      </Card>
+
+      <Card className="mt-4">
+        <CardHeader>
+          <div>
+            <CardTitle>تبويبات وبحث</CardTitle>
+            <p className="mt-1 text-[11px] text-az-muted">
+              تبويبات أفقية مع تنقل بلوحة المفاتيح، وبحث متجاوب.
+            </p>
+          </div>
+          <Pill tone="navy">UI-004</Pill>
+        </CardHeader>
+        <CardContent className="pt-1">
+          <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <SearchInput
+              placeholder="ابحث عن طالب أو مقرر…"
+              wrapperClassName="sm:max-w-xs"
+            />
+            <Button variant="outline" size="sm">
+              تصفية
+            </Button>
+          </div>
+
+          <Tabs defaultValue="overview">
+            <TabsList aria-label="أقسام المعاينة">
+              <TabsTrigger value="overview">نظرة عامة</TabsTrigger>
+              <TabsTrigger value="students">الطلاب</TabsTrigger>
+              <TabsTrigger value="courses">المقررات</TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="overview">
+              <p className="text-sm leading-7 text-az-muted">
+                لوحة تبويبات جاهزة للاستخدام في صفحات المقررات والنتائج
+                والإعدادات، مع دعم RTL وحالات التركيز.
+              </p>
+            </TabsContent>
+            <TabsContent value="students">
+              <p className="text-sm leading-7 text-az-muted">
+                محتوى تبويب الطلاب. سيُربط بقائمة الطلاب الفعلية في مهام
+                الإدارة.
+              </p>
+            </TabsContent>
+            <TabsContent value="courses">
+              <p className="text-sm leading-7 text-az-muted">
+                محتوى تبويب المقررات. سيُربط ببيانات المقررات لاحقًا.
+              </p>
+            </TabsContent>
+          </Tabs>
         </CardContent>
       </Card>
     </AppShell>

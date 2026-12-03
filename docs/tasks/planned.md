@@ -11,7 +11,6 @@
 |---|---|---|---|---|
 | ENV-001 | إعداد Supabase الحالي: `.env.local` + client + أنواع أساسية | 20 | — | الاتصال بقاعدة الأكاديمية الحالية يعمل، ولا يوجد service_role |
 | UX-001 | جرد واجهات ومكونات منصة الزين | 30 | — | ملف `docs/03-PLATFORM-UI-MAP.md` يحتوي الصفحات والمكونات |
-| UI-004 | Tabs وبحث | 20 | THEME-001 | Tabs أفقية وبحث متجاوب |
 | UI-005 | جداول تتحول لبطاقات على الجوال | 30 | UI-002 | Desktop table + Mobile cards |
 | UI-006 | Empty/Skeleton/Modal | 30 | UI-002 | حالات موحدة وقابلة لإعادة الاستخدام |
 | ROUTE-001 | خريطة المسارات وحراسة البوابات | 25 | ENV-001 | owner/teacher/assistant/student لكل منها layout |
