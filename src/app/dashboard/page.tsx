@@ -2,6 +2,7 @@ import {
   BookOpen,
   Download,
   FileBarChart,
+  Inbox,
   LayoutDashboard,
   Plus,
   Users,
@@ -12,12 +13,15 @@ import type { NavSection } from "@/components/layout/nav";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Input, Select, Textarea } from "@/components/ui/input";
 import { Pill, type PillTone } from "@/components/ui/pill";
 import { ResponsiveTable, type TableColumn } from "@/components/ui/responsive-table";
 import { SearchInput } from "@/components/ui/search-input";
+import { SkeletonGroup, SkeletonStatCard, SkeletonTable } from "@/components/ui/skeleton";
 import { StatCard, StatGrid } from "@/components/ui/stat-card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ModalDemo } from "./modal-demo";
 
 type DemoCourse = {
   id: string;
@@ -282,6 +286,39 @@ export default function DashboardPlaceholder() {
             rows={demoCourses}
             getRowKey={(row) => row.id}
           />
+        </CardContent>
+      </Card>
+
+      <Card className="mt-4">
+        <CardHeader>
+          <div>
+            <CardTitle>الحالات الموحدة</CardTitle>
+            <p className="mt-1 text-[11px] text-az-muted">
+              Empty / Skeleton / Modal موحّدة وقابلة لإعادة الاستخدام.
+            </p>
+          </div>
+          <Pill tone="info">UI-006</Pill>
+        </CardHeader>
+        <CardContent className="space-y-4 pt-1">
+          <ModalDemo />
+
+          <div className="grid gap-3 md:grid-cols-2">
+            <EmptyState
+              icon={Inbox}
+              title="لا توجد عناصر بعد"
+              description="عند إضافة بيانات ستظهر هنا."
+              action={
+                <Button size="sm" variant="outline">
+                  إضافة عنصر
+                </Button>
+              }
+            />
+
+            <SkeletonGroup className="grid gap-3">
+              <SkeletonStatCard />
+              <SkeletonTable rows={2} />
+            </SkeletonGroup>
+          </div>
         </CardContent>
       </Card>
     </AppShell>

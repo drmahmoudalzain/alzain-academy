@@ -3,6 +3,15 @@
 > تُنقل المهمة إلى هنا فقط بعد التحقق.  
 > لا تحذف المهام القديمة.
 
+## UI-006 — Empty/Skeleton/Modal
+
+- **تاريخ الإنجاز:** 2026-12-03
+- **الفرع:** `feat/UI-006-empty-skeleton-modal`
+- **Commit/PR:** سيُضاف بعد إنشاء PR.
+- **الوصف:** إضافة `EmptyState`, `Skeleton`, `SkeletonGroup`, `SkeletonStatCard`, `SkeletonCard`, `SkeletonTable`, و`Modal` متاحة (`role="dialog"`, `aria-modal`, مصيدة تركيز، استعادة التركيز، قفل تمرير، إغلاق بـEscape والخلفية، portal، أحجام)، ومعاينة في `/dashboard`.
+- **التحقق:** نجح `npm run check` (`eslint` + `next build`)، وتأكد وجود حالة الفراغ والهياكل التحميل ومشغّل المودال في المخرجات النهائية.
+- **ملاحظات:** أُصلح استدعاء `setState` داخل effect باستخدام `useSyncExternalStore` لكشف الـclient لتلبية قاعدة `react-hooks/set-state-in-effect`.
+
 ## UI-005 — جداول تتحول لبطاقات على الجوال
 
 - **تاريخ الإنجاز:** 2026-12-03
