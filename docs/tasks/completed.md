@@ -7,7 +7,7 @@
 
 - **تاريخ الإنجاز:** 2026-12-03
 - **الفرع:** `feat/SHELL-004-bottom-nav`
-- **Commit/PR:** سيُضاف بعد إنشاء PR.
+- **Commit/PR:** `cfb16bb` — https://github.com/drmahmoudalzain/alzain-academy/pull/7
 - **الوصف:** إضافة `BottomNav` للجوال بأربع وجهات من تنقل البوابة + زر «المزيد» يفتح الدرج الجانبي، مع حالة نشطة عبر `usePathname` وتطبيع المسار، ودعم safe area، ومساحة سفلية للمحتوى.
 - **التحقق:** نجح `npm run check` (`eslint` + `next build`)، وتأكد وجود شريط «تنقل الجوال» و«المزيد» وحالة `aria-current="page"` في `out/dashboard/index.html`.
 - **ملاحظات:** الوجهات الثلاث بلا مسارات بعد تظهر معطّلة حتى تنشئها ROUTE-001، لتفادي روابط 404.
