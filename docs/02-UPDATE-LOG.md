@@ -49,6 +49,8 @@
 - إضافة GitHub Actions:
   - Preview تلقائي لكل Pull Request إلى `next`.
   - Production يدوي فقط.
+- إعداد Service Account وسر GitHub باسم `FIREBASE_SERVICE_ACCOUNT_ALZAIN_DIGITAL_PLATFORM`.
+- اختبار Production workflow بنجاح (run 47040666111).
 - توثيق النشر في `docs/03-DEPLOYMENT.md`.
 - إلزام المساعدين بفرع مستقل وPR، ومنع تعديل Workflows أو Secrets.
 - السماح للمساعد بالنشر إلى Firebase بعد نجاح `npm run check`.
