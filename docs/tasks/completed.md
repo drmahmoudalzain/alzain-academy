@@ -7,7 +7,7 @@
 
 - **تاريخ الإنجاز:** 2026-12-03
 - **الفرع:** `feat/THEME-001-design-tokens`
-- **Commit/PR:** سيُضاف بعد إنشاء PR.
+- **Commit/PR:** `4ef66d0` — https://github.com/drmahmoudalzain/alzain-academy/pull/3
 - **الوصف:** توحيد ألوان وخطوط وأحجام زوايا وظلال الأكاديمية في `src/app/globals.css` عبر `@theme inline`، وإضافة ألوان الحالة وألوان البوابات، واستخدام التوكنز في `layout.tsx` و`dashboard/page.tsx` للتأكد من توليد utilities.
 - **التحقق:** نجح `npm run check` (`eslint` + `next build`)، وتأكد توليد `rounded-az-md` و`shadow-az-sm` و`bg-az-bg` و`text-az-ink` و`rounded-az-xl` في CSS النهائي.
 - **ملاحظات:** الهوية المعتمدة كحلي/ذهبي محفوظة، والخطوط هي Inter + IBM Plex Sans Arabic. لم تُعدّل إعدادات Firebase أو `.env` أو الأرشيف.
