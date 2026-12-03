@@ -13,10 +13,52 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
 import { Input, Select, Textarea } from "@/components/ui/input";
-import { Pill } from "@/components/ui/pill";
+import { Pill, type PillTone } from "@/components/ui/pill";
+import { ResponsiveTable, type TableColumn } from "@/components/ui/responsive-table";
 import { SearchInput } from "@/components/ui/search-input";
 import { StatCard, StatGrid } from "@/components/ui/stat-card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+
+type DemoCourse = {
+  id: string;
+  title: string;
+  code: string;
+  owner: string;
+  status: "نشط" | "معلّق" | "مؤرشف";
+};
+
+const demoCourses: DemoCourse[] = [
+  { id: "1", title: "أصول الفقه", code: "LAW-101", owner: "فريق المقررات", status: "نشط" },
+  { id: "2", title: "القانون المدني", code: "LAW-201", owner: "فريق المقررات", status: "معلّق" },
+  { id: "3", title: "مناهج البحث", code: "LAW-301", owner: "فريق المقررات", status: "مؤرشف" },
+];
+
+const statusTone: Record<DemoCourse["status"], PillTone> = {
+  نشط: "success",
+  معلّق: "warning",
+  مؤرشف: "danger",
+};
+
+const demoColumns: TableColumn<DemoCourse>[] = [
+  { header: "المقرر", primary: true, cell: (row) => row.title },
+  {
+    header: "الرمز",
+    cell: (row) => (
+      <span dir="ltr" className="font-mono text-xs">
+        {row.code}
+      </span>
+    ),
+  },
+  { header: "المسؤول", cell: (row) => row.owner },
+  {
+    header: "الحالة",
+    cell: (row) => (
+      <Pill tone={statusTone[row.status]} dot>
+        {row.status}
+      </Pill>
+    ),
+  },
+];
 
 const nav: NavSection[] = [
   {
@@ -220,6 +262,26 @@ export default function DashboardPlaceholder() {
               </p>
             </TabsContent>
           </Tabs>
+        </CardContent>
+      </Card>
+
+      <Card className="mt-4">
+        <CardHeader>
+          <div>
+            <CardTitle>جدول متجاوب</CardTitle>
+            <p className="mt-1 text-[11px] text-az-muted">
+              جدول على الديسكتوب، وبطاقات على الجوال. البيانات معاينة فقط.
+            </p>
+          </div>
+          <Pill tone="gold">UI-005</Pill>
+        </CardHeader>
+        <CardContent className="pt-1">
+          <ResponsiveTable
+            caption="معاينة جدول المقررات"
+            columns={demoColumns}
+            rows={demoCourses}
+            getRowKey={(row) => row.id}
+          />
         </CardContent>
       </Card>
     </AppShell>
