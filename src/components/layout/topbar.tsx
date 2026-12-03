@@ -1,0 +1,37 @@
+import { ArrowRight } from "lucide-react";
+import Link from "next/link";
+import type { ReactNode } from "react";
+
+type TopbarProps = {
+  title: string;
+  subtitle?: string;
+  backHref?: string;
+  actions?: ReactNode;
+};
+
+export function Topbar({ title, subtitle, backHref, actions }: TopbarProps) {
+  return (
+    <header className="sticky top-0 z-10 border-b border-az-line bg-az-surface/95 backdrop-blur">
+      <div className="flex min-h-16 items-center gap-3 px-4 sm:px-6 lg:px-8">
+        {backHref ? (
+          <Link
+            href={backHref}
+            aria-label="رجوع"
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-az-sm border border-az-line text-az-muted transition-colors hover:bg-az-subtle hover:text-az-ink"
+          >
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+        ) : null}
+
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-base font-bold text-az-ink">{title}</h1>
+          {subtitle ? (
+            <p className="truncate text-xs text-az-muted">{subtitle}</p>
+          ) : null}
+        </div>
+
+        {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
+      </div>
+    </header>
+  );
+}
