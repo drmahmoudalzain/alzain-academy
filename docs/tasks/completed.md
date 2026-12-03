@@ -7,7 +7,7 @@
 
 - **تاريخ الإنجاز:** 2026-12-03
 - **الفرع:** `feat/UI-001-buttons-pills`
-- **Commit/PR:** سيُضاف بعد إنشاء PR.
+- **Commit/PR:** `43c28be` — https://github.com/drmahmoudalzain/alzain-academy/pull/8
 - **الوصف:** إضافة `Button` بستة variants (`primary`, `gold`, `outline`, `ghost`, `danger`, `success`) وأربعة أحجام، و`Pill` بسبعة ألوان وحجمين ونقطة حالة، مع دالة `cn` مشتركة ومعاينة في `/dashboard`.
 - **التحقق:** نجح `npm run check` (`eslint` + `next build`)، وتأكد توليد أنماط الـvariants المستخدمة في CSS النهائي.
 - **ملاحظات:** كل الألوان من توكنز THEME-001، والتخطيط يعتمد `gap` والخصائص المنطقية ليعمل RTL.
