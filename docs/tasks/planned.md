@@ -11,7 +11,6 @@
 |---|---|---|---|---|
 | ENV-001 | إعداد Supabase الحالي: `.env.local` + client + أنواع أساسية | 20 | — | الاتصال بقاعدة الأكاديمية الحالية يعمل، ولا يوجد service_role |
 | UX-001 | جرد واجهات ومكونات منصة الزين | 30 | — | ملف `docs/03-PLATFORM-UI-MAP.md` يحتوي الصفحات والمكونات |
-| SHELL-001 | إنشاء App Shell في App Router | 30 | THEME-001 | layout أساسي يحوي sidebar/topbar/content |
 | SHELL-002 | Sidebar وتفعيل العنصر النشط | 25 | SHELL-001 | يعمل على الديسكتوب والجوال |
 | SHELL-003 | Topbar والعنوان والرجوع والإشعارات | 20 | SHELL-001 | يعمل على كل الصفحات |
 | SHELL-004 | Bottom Navigation للجوال | 25 | SHELL-001 | 4 وجهات + المزيد، وحالة نشطة صحيحة |
