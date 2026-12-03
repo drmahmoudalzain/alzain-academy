@@ -15,7 +15,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Work only on one task from `docs/tasks/planned.md`, and only after moving it to `docs/tasks/in-progress.md`.
 - Never add or edit tasks in `planned.md`. If a new task is needed, write a proposal in `docs/tasks/proposals.md` and stop.
 - Never change task priorities, classifications, or acceptance criteria.
-- Never edit these owner-controlled files without an explicit task: `docs/00-ASSISTANT-HANDOFF.md`, `docs/01-FEATURE-GAP.md`, `docs/02-UPDATE-LOG.md`, `docs/tasks/planned.md`, `docs/tasks/proposals.md`, `.firebaserc`, `firebase.json`, `.env`, `next.config.ts`, `package.json`.
+- Never edit these owner-controlled files without an explicit task: `docs/00-ASSISTANT-HANDOFF.md`, `docs/01-FEATURE-GAP.md`, `docs/02-UPDATE-LOG.md`, `docs/03-DEPLOYMENT.md`, `docs/tasks/planned.md`, `docs/tasks/proposals.md`, `.github/workflows/**`, `.firebaserc`, `firebase.json`, `.env`, `next.config.ts`, `package.json`.
 - The current academy Supabase database is the only backend. Do not create staging databases or copy platform data.
 - Run `npm run lint` and `npm run build` for code verification. Do not run manual/live acceptance tests; the owner handles them.
 - Do not deploy to Firebase or merge to `main` without owner approval.

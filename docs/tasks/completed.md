@@ -41,6 +41,22 @@
 - **التحقق:** نجح `firebase deploy --only hosting:academy`، والموقع يعرض الصفحة الرئيسية.
 - **ملاحظات:** المساعد لا يعدّل إعدادات Firebase ولا ينشر دون موافقة المالك.
 
+## INF-006 — GitHub Actions Preview
+
+- **تاريخ الإنجاز:** 2026-12-03
+- **الفرع:** `next`
+- **الوصف:** إضافة `.github/workflows/firebase-preview.yml` لإنشاء Firebase Preview URL لكل Pull Request إلى `next`.
+- **التحقق:** تم إنشاء الملف ومراجعة الإعدادات.
+- **ملاحظات:** يحتاج Secret باسم `FIREBASE_SERVICE_ACCOUNT_ALZAIN_DIGITAL_PLATFORM`.
+
+## INF-007 — GitHub Actions Production
+
+- **تاريخ الإنجاز:** 2026-12-03
+- **الفرع:** `next`
+- **الوصف:** إضافة `.github/workflows/firebase-production.yml` للنشر اليدوي فقط بعد تأكيد `deploy`.
+- **التحقق:** تم إنشاء الملف ومراجعة الإعدادات.
+- **ملاحظات:** لا يوجد نشر تلقائي عند الدفع إلى `next`.
+
 ## INF-004 — الأساس البصري
 
 - **تاريخ الإنجاز:** 2026-12-03

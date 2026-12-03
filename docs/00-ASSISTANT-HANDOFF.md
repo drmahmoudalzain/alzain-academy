@@ -77,8 +77,10 @@ npm install
    - تاريخ الإنجاز.
    - رابط commit أو PR.
    - دليل التحقق البرمجي.
-9. افتح Pull Request أو ادفع إلى الفرع المتفق عليه.
-10. لا تدمج إلى `main` دون مراجعة.
+9. اعمل على فرع مستقل `feat/...` أو `fix/...` ثم افتح Pull Request إلى `next`.
+10. لا تدفع مباشرة إلى `next` ولا إلى `main`.
+11. إنشاء Preview تلقائي يتم عبر GitHub Actions؛ لا تنشر أنت إلى Firebase.
+12. لا تدمج إلى `main` دون مراجعة.
 
 ## 5. قواعد منع الالتباس
 
@@ -130,6 +132,7 @@ D:\Projects\alzain-academy-archive
 
 - تصنيف الميزات: `docs/01-FEATURE-GAP.md`
 - سجل التحديثات: `docs/02-UPDATE-LOG.md`
+- النشر وGitHub Actions: `docs/03-DEPLOYMENT.md`
 - خطة المهام: `docs/tasks/planned.md`
 - المهام الجارية: `docs/tasks/in-progress.md`
 - المكتملة: `docs/tasks/completed.md`

@@ -45,3 +45,8 @@
 - قفل ملفات المهام والإعدادات على المالك.
 - إضافة `docs/tasks/proposals.md` لمقترحات المساعدين فقط.
 - تجهيز Firebase Site ونشره على https://alzain-academy.web.app.
+- إضافة GitHub Actions:
+  - Preview تلقائي لكل Pull Request إلى `next`.
+  - Production يدوي فقط.
+- توثيق النشر في `docs/03-DEPLOYMENT.md`.
+- إلزام المساعدين بفرع مستقل وPR، ومنع تعديل Workflows أو النشر.
