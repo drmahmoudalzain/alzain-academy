@@ -7,7 +7,7 @@
 
 - **تاريخ الإنجاز:** 2026-12-03
 - **الفرع:** `feat/UI-006-empty-skeleton-modal`
-- **Commit/PR:** سيُضاف بعد إنشاء PR.
+- **Commit/PR:** `574910e` — https://github.com/drmahmoudalzain/alzain-academy/pull/13
 - **الوصف:** إضافة `EmptyState`, `Skeleton`, `SkeletonGroup`, `SkeletonStatCard`, `SkeletonCard`, `SkeletonTable`, و`Modal` متاحة (`role="dialog"`, `aria-modal`, مصيدة تركيز، استعادة التركيز، قفل تمرير، إغلاق بـEscape والخلفية، portal، أحجام)، ومعاينة في `/dashboard`.
 - **التحقق:** نجح `npm run check` (`eslint` + `next build`)، وتأكد وجود حالة الفراغ والهياكل التحميل ومشغّل المودال في المخرجات النهائية.
 - **ملاحظات:** أُصلح استدعاء `setState` داخل effect باستخدام `useSyncExternalStore` لكشف الـclient لتلبية قاعدة `react-hooks/set-state-in-effect`.
