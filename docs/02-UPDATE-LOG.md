@@ -22,7 +22,8 @@
 
 ### الأرشيف
 - نسخ المشروع القديم إلى `alzain-academy-archive-2026-12-03`.
-- الأرشيف مأخوذ من آخر `origin/main` عند commit `c43f90a`.
+- الأرشيف مأخوذ من `origin/main` عند commit `c43f90a`.
+- أُضيف لاحقًا على `main` commit `eda060c` لملف CI فقط.
 - استثناء `node_modules` و`dist`.
 - استثناء `تصور الاكاديمية.docx` من الأرشيف.
 
