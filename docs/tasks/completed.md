@@ -7,7 +7,7 @@
 
 - **تاريخ الإنجاز:** 2026-12-03
 - **الفرع:** `feat/SHELL-002-sidebar`
-- **Commit/PR:** سيُضاف بعد إنشاء PR.
+- **Commit/PR:** `8557300` — https://github.com/drmahmoudalzain/alzain-academy/pull/5
 - **الوصف:** تفعيل حالة العنصر النشط عبر `usePathname` مع تطبيع الشرطة الأخيرة، وإضافة درج جانبي للجوال مع غطاء وإغلاق بـEscape وقفل تمرير الصفحة وإدارة تركيز أساسية.
 - **التحقق:** نجح `npm run check` (`eslint` + `next build`)، وتأكد وجود `aria-current="page"` وحالة التفعيل والدرج في `out/dashboard/index.html`.
 - **ملاحظات:** تفاصيل Topbar في SHELL-003، والتنقل السفلي في SHELL-004.
