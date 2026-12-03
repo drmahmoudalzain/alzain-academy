@@ -7,7 +7,7 @@
 
 - **تاريخ الإنجاز:** 2026-12-03
 - **الفرع:** `feat/SHELL-003-topbar`
-- **Commit/PR:** سيُضاف بعد إنشاء PR.
+- **Commit/PR:** `02263f3` — https://github.com/drmahmoudalzain/alzain-academy/pull/6
 - **الوصف:** إكمال Topbar بزر رجوع يعتمد تاريخ المتصفح مع مسار بديل، وزر إشعارات مع عدّاد غير مقروء وفقاعة حالة فراغ تُغلق بالنقر خارجها أو بـEscape، مع `aria-haspopup` و`aria-expanded`.
 - **التحقق:** نجح `npm run check` (`eslint` + `next build`)، وتأكد وجود عناصر الرجوع والإشعارات وخصائص الوصولية في `out/dashboard/index.html`.
 - **ملاحظات:** Topbar جزء من `AppShell`، فتظهر تلقائيًا في كل صفحة تستخدمه. التنقل السفلي في SHELL-004.
