@@ -3,6 +3,51 @@
 > تُنقل المهمة إلى هنا فقط بعد التحقق.  
 > لا تحذف المهام القديمة.
 
+## SHELL-004 — Bottom Navigation للجوال
+
+- **تاريخ الإنجاز:** 2026-12-03
+- **الفرع:** `feat/SHELL-004-bottom-nav`
+- **Commit/PR:** `cfb16bb` — https://github.com/drmahmoudalzain/alzain-academy/pull/7
+- **الوصف:** إضافة `BottomNav` للجوال بأربع وجهات من تنقل البوابة + زر «المزيد» يفتح الدرج الجانبي، مع حالة نشطة عبر `usePathname` وتطبيع المسار، ودعم safe area، ومساحة سفلية للمحتوى.
+- **التحقق:** نجح `npm run check` (`eslint` + `next build`)، وتأكد وجود شريط «تنقل الجوال» و«المزيد» وحالة `aria-current="page"` في `out/dashboard/index.html`.
+- **ملاحظات:** الوجهات الثلاث بلا مسارات بعد تظهر معطّلة حتى تنشئها ROUTE-001، لتفادي روابط 404.
+
+## SHELL-003 — Topbar والعنوان والرجوع والإشعارات
+
+- **تاريخ الإنجاز:** 2026-12-03
+- **الفرع:** `feat/SHELL-003-topbar`
+- **Commit/PR:** `02263f3` — https://github.com/drmahmoudalzain/alzain-academy/pull/6
+- **الوصف:** إكمال Topbar بزر رجوع يعتمد تاريخ المتصفح مع مسار بديل، وزر إشعارات مع عدّاد غير مقروء وفقاعة حالة فراغ تُغلق بالنقر خارجها أو بـEscape، مع `aria-haspopup` و`aria-expanded`.
+- **التحقق:** نجح `npm run check` (`eslint` + `next build`)، وتأكد وجود عناصر الرجوع والإشعارات وخصائص الوصولية في `out/dashboard/index.html`.
+- **ملاحظات:** Topbar جزء من `AppShell`، فتظهر تلقائيًا في كل صفحة تستخدمه. التنقل السفلي في SHELL-004.
+
+## SHELL-002 — Sidebar وتفعيل العنصر النشط
+
+- **تاريخ الإنجاز:** 2026-12-03
+- **الفرع:** `feat/SHELL-002-sidebar`
+- **Commit/PR:** `8557300` — https://github.com/drmahmoudalzain/alzain-academy/pull/5
+- **الوصف:** تفعيل حالة العنصر النشط عبر `usePathname` مع تطبيع الشرطة الأخيرة، وإضافة درج جانبي للجوال مع غطاء وإغلاق بـEscape وقفل تمرير الصفحة وإدارة تركيز أساسية.
+- **التحقق:** نجح `npm run check` (`eslint` + `next build`)، وتأكد وجود `aria-current="page"` وحالة التفعيل والدرج في `out/dashboard/index.html`.
+- **ملاحظات:** تفاصيل Topbar في SHELL-003، والتنقل السفلي في SHELL-004.
+
+## SHELL-001 — إنشاء App Shell في App Router
+
+- **تاريخ الإنجاز:** 2026-12-03
+- **الفرع:** `feat/SHELL-001-app-shell`
+- **Commit/PR:** `7a89d3a` — https://github.com/drmahmoudalzain/alzain-academy/pull/4
+- **الوصف:** إنشاء مكونات `src/components/layout` (`AppShell`, `Sidebar`, `Topbar`، وأنواع التنقل)، وربط `/dashboard` بالهيكل الجديد بدل الترويسة المؤقتة.
+- **التحقق:** نجح `npm run check` (`eslint` + `next build`)، وتأكد ظهور التنقل الرئيسي والهيكل في `out/dashboard/index.html`.
+- **ملاحظات:** الهيكل أساسي فقط؛ تفعيل العنصر النشط وفتح القائمة على الجوال في SHELL-002، وتفاصيل Topbar في SHELL-003، والتنقل السفلي في SHELL-004.
+
+## THEME-001 — توحيد tokens الأكاديمية في Tailwind v4
+
+- **تاريخ الإنجاز:** 2026-12-03
+- **الفرع:** `feat/THEME-001-design-tokens`
+- **Commit/PR:** `4ef66d0` — https://github.com/drmahmoudalzain/alzain-academy/pull/3
+- **الوصف:** توحيد ألوان وخطوط وأحجام زوايا وظلال الأكاديمية في `src/app/globals.css` عبر `@theme inline`، وإضافة ألوان الحالة وألوان البوابات، واستخدام التوكنز في `layout.tsx` و`dashboard/page.tsx` للتأكد من توليد utilities.
+- **التحقق:** نجح `npm run check` (`eslint` + `next build`)، وتأكد توليد `rounded-az-md` و`shadow-az-sm` و`bg-az-bg` و`text-az-ink` و`rounded-az-xl` في CSS النهائي.
+- **ملاحظات:** الهوية المعتمدة كحلي/ذهبي محفوظة، والخطوط هي Inter + IBM Plex Sans Arabic. لم تُعدّل إعدادات Firebase أو `.env` أو الأرشيف.
+
 ## INF-001 — إنشاء مشروع Next.js
 
 - **تاريخ الإنجاز:** 2026-12-03
