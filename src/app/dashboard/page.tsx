@@ -10,6 +10,9 @@ import {
 import { AppShell } from "@/components/layout/app-shell";
 import type { NavSection } from "@/components/layout/nav";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Field } from "@/components/ui/field";
+import { Input, Select, Textarea } from "@/components/ui/input";
 import { Pill } from "@/components/ui/pill";
 import { StatCard, StatGrid } from "@/components/ui/stat-card";
 
@@ -102,6 +105,72 @@ export default function DashboardPlaceholder() {
           </Pill>
         </div>
       </section>
+
+      <Card className="mt-4">
+        <CardHeader>
+          <div>
+            <CardTitle>حقول النماذج</CardTitle>
+            <p className="mt-1 text-[11px] text-az-muted">
+              معاينة الحقل الافتراضي والمساعدة وحالة الخطأ.
+            </p>
+          </div>
+          <Pill tone="info">UI-003</Pill>
+        </CardHeader>
+        <CardContent className="pt-1">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field
+              id="demo-course"
+              label="اسم المقرر"
+              hint="يظهر للطلاب في قائمة المقررات."
+              required
+            >
+              <Input
+                id="demo-course"
+                placeholder="مثال: أصول الفقه"
+                aria-describedby="demo-course-hint"
+              />
+            </Field>
+
+            <Field id="demo-portal" label="البوابة" hint="اختر البوابة التي ينتمي إليها الحساب.">
+              <Select
+                id="demo-portal"
+                defaultValue="owner"
+                aria-describedby="demo-portal-hint"
+              >
+                <option value="owner">المالك</option>
+                <option value="teacher">الأستاذ</option>
+                <option value="assistant">المساعد الإداري</option>
+                <option value="student">الطالب</option>
+              </Select>
+            </Field>
+
+            <Field id="demo-code" label="رمز المقرر" error="الرمز مطلوب ولا يقبل الفراغ.">
+              <Input
+                id="demo-code"
+                placeholder="LAW-101"
+                aria-invalid="true"
+                aria-describedby="demo-code-error"
+              />
+            </Field>
+
+            <Field id="demo-notes" label="ملاحظات" hint="اختياري.">
+              <Textarea
+                id="demo-notes"
+                placeholder="ملاحظات إضافية عن المقرر…"
+                aria-describedby="demo-notes-hint"
+              />
+            </Field>
+
+            <div className="flex flex-wrap gap-2 sm:col-span-2">
+              <Button>حفظ</Button>
+              <Button variant="outline">إلغاء</Button>
+              <Button variant="ghost" disabled>
+                غير متاح
+              </Button>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
     </AppShell>
   );
 }
