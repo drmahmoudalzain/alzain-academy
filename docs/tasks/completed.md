@@ -7,7 +7,7 @@
 
 - **تاريخ الإنجاز:** 2026-12-03
 - **الفرع:** `feat/UI-002-cards-stats`
-- **Commit/PR:** سيُضاف بعد إنشاء PR.
+- **Commit/PR:** `0eb331a` — https://github.com/drmahmoudalzain/alzain-academy/pull/9
 - **الوصف:** إضافة `Card` وأجزائها (`CardHeader`, `CardTitle`, `CardDescription`, `CardContent`, `CardFooter`)، و`StatCard` بستة ألوان وأيقونة وفرق اختياري، و`StatGrid` بشبكة `sm:grid-cols-2 lg:grid-cols-4`، واستبدال بطاقات `/dashboard` بها.
 - **التحقق:** نجح `npm run check` (`eslint` + `next build`)، وتأكد وجود شبكة الإحصاءات وأنماط الألوان في المخرجات النهائية.
 - **ملاحظات:** القيم تبقى «—» إلى حين ربط البيانات، دون أرقام وهمية.
