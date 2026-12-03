@@ -1,8 +1,17 @@
-import { Download, LayoutDashboard, Plus } from "lucide-react";
+import {
+  BookOpen,
+  Download,
+  FileBarChart,
+  LayoutDashboard,
+  Plus,
+  Users,
+  Video,
+} from "lucide-react";
 import { AppShell } from "@/components/layout/app-shell";
 import type { NavSection } from "@/components/layout/nav";
 import { Button } from "@/components/ui/button";
 import { Pill } from "@/components/ui/pill";
+import { StatCard, StatGrid } from "@/components/ui/stat-card";
 
 const nav: NavSection[] = [
   {
@@ -41,17 +50,12 @@ export default function DashboardPlaceholder() {
         </p>
       </section>
 
-      <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {["الطلاب", "المقررات", "المحاضرات", "التقارير"].map((label) => (
-          <div
-            key={label}
-            className="rounded-az-md border border-az-line bg-az-surface p-4 shadow-az-sm"
-          >
-            <p className="text-xs font-semibold text-az-muted">{label}</p>
-            <p className="mt-2 text-2xl font-bold text-az-ink">—</p>
-          </div>
-        ))}
-      </div>
+      <StatGrid className="mt-4">
+        <StatCard label="الطلاب" value="—" icon={Users} tone="navy" />
+        <StatCard label="المقررات" value="—" icon={BookOpen} tone="gold" />
+        <StatCard label="المحاضرات" value="—" icon={Video} tone="info" />
+        <StatCard label="التقارير" value="—" icon={FileBarChart} tone="success" />
+      </StatGrid>
 
       <section className="mt-4 rounded-az-md border border-az-line bg-az-surface p-4 shadow-az-sm">
         <div className="flex flex-wrap items-center justify-between gap-2">
