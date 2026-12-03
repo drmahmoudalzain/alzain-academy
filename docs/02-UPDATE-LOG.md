@@ -21,7 +21,8 @@
 - إضافة سكربتات `check` و`deploy` و`preview`.
 
 ### الأرشيف
-- نسخ المشروع القديم إلى `alzain-academy-archive`.
+- نسخ المشروع القديم إلى `alzain-academy-archive-2026-12-03`.
+- الأرشيف مأخوذ من آخر `origin/main` عند commit `c43f90a`.
 - استثناء `node_modules` و`dist`.
 - استثناء `تصور الاكاديمية.docx` من الأرشيف.
 
@@ -49,4 +50,5 @@
   - Preview تلقائي لكل Pull Request إلى `next`.
   - Production يدوي فقط.
 - توثيق النشر في `docs/03-DEPLOYMENT.md`.
-- إلزام المساعدين بفرع مستقل وPR، ومنع تعديل Workflows أو النشر.
+- إلزام المساعدين بفرع مستقل وPR، ومنع تعديل Workflows أو Secrets.
+- السماح للمساعد بالنشر إلى Firebase بعد نجاح `npm run check`.

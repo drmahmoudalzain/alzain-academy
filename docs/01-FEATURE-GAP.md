@@ -21,7 +21,7 @@
 - لا نسخ لبيانات منصة الزين.
 - نقل الميزات عبر migrations وRPCs وEdge Functions.
 - الهوية البصرية: كحلي/ذهبي، RTL، mobile-first.
-- المشروع القديم محفوظ في `alzain-academy-archive`.
+- المشروع القديم محفوظ في `alzain-academy-archive-2026-12-03`.
 
 ## 3. مصفوفة الفجوة
 

@@ -18,5 +18,6 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Never edit these owner-controlled files without an explicit task: `docs/00-ASSISTANT-HANDOFF.md`, `docs/01-FEATURE-GAP.md`, `docs/02-UPDATE-LOG.md`, `docs/03-DEPLOYMENT.md`, `docs/tasks/planned.md`, `docs/tasks/proposals.md`, `.github/workflows/**`, `.firebaserc`, `firebase.json`, `.env`, `next.config.ts`, `package.json`.
 - The current academy Supabase database is the only backend. Do not create staging databases or copy platform data.
 - Run `npm run lint` and `npm run build` for code verification. Do not run manual/live acceptance tests; the owner handles them.
-- Do not deploy to Firebase or merge to `main` without owner approval.
+- You may deploy to Firebase after `npm run check` passes. Report the preview/live URL after deployment.
+- Do not merge to `main` without owner approval.
 - Keep tasks within 10–30 minutes. If a task is larger, stop and request a split.
