@@ -42,3 +42,6 @@
 - الاكتفاء بالتحقق البرمجي: `npm run lint` و`npm run build`.
 - تقسيم المهام إلى وحدات 10–30 دقيقة.
 - إضافة ENV-001 وUX-001 وROUTE-001 وDEP-001.
+- قفل ملفات المهام والإعدادات على المالك.
+- إضافة `docs/tasks/proposals.md` لمقترحات المساعدين فقط.
+- تجهيز Firebase Site ونشره على https://alzain-academy.web.app.
