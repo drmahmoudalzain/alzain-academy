@@ -7,7 +7,7 @@
 
 - **تاريخ الإنجاز:** 2026-12-03
 - **الفرع:** `feat/SHELL-001-app-shell`
-- **Commit/PR:** سيُضاف بعد إنشاء PR.
+- **Commit/PR:** `7a89d3a` — https://github.com/drmahmoudalzain/alzain-academy/pull/4
 - **الوصف:** إنشاء مكونات `src/components/layout` (`AppShell`, `Sidebar`, `Topbar`، وأنواع التنقل)، وربط `/dashboard` بالهيكل الجديد بدل الترويسة المؤقتة.
 - **التحقق:** نجح `npm run check` (`eslint` + `next build`)، وتأكد ظهور التنقل الرئيسي والهيكل في `out/dashboard/index.html`.
 - **ملاحظات:** الهيكل أساسي فقط؛ تفعيل العنصر النشط وفتح القائمة على الجوال في SHELL-002، وتفاصيل Topbar في SHELL-003، والتنقل السفلي في SHELL-004.
