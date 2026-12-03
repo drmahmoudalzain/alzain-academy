@@ -30,8 +30,14 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
+# env files (only public client config is committed)
 .env*
+!.env
+!.env.example
+.env.local
+
+# firebase cache
+.firebase/
 
 # vercel
 .vercel

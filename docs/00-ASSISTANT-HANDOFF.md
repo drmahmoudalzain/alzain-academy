@@ -31,10 +31,15 @@
 4. لا ننسخ بيانات منصة الزين الرقمية إلى الأكاديمية.
 5. ننقل الميزات والأنماط الأمنية عبر migrations وRPCs وEdge Functions.
 6. Firebase للاستضافة فقط، وليس قاعدة بيانات.
+   - المشروع: `alzain-digital-platform`
+   - الموقع: `alzain-academy`
+   - الرابط: https://alzain-academy.web.app
+   - Target: `academy`
 7. لا نضع `service_role` أو أي مفتاح سري في الواجهة.
 8. لا نشر إلى الإنتاج إلا بموافقة المالك.
 9. الهوية البصرية: كحلي/ذهبي، RTL، mobile-first.
 10. أي تعديل على قاعدة البيانات يكون عبر migration فقط.
+11. إعدادات Firebase والبيئة مملوكة للمالك؛ لا يعدّلها المساعد.
 
 ## 3. قبل أن تبدأ
 
@@ -80,6 +85,8 @@ npm install
 - لا تعمل على أكثر من مهمة في نفس الوقت.
 - لا تكرر مهمة موجودة في `in-progress.md`.
 - لا تعدّل تعريف المهمة أو معايير القبول لتسهيل إنجازها.
+- **ممنوع إضافة مهمة إلى `planned.md` أو تعديلها.** أي مهمة جديدة تُكتب في `docs/tasks/proposals.md` فقط.
+- لا تنفّذ أي مهمة من `proposals.md` قبل أن يعتمدها المالك وينقلها إلى `planned.md`.
 - لا تنشئ ميزة غير موجودة في المهام.
 - لا تلمس `alzain-academy-archive`.
 - لا تنقل بيانات من منصة الزين.
@@ -112,9 +119,12 @@ D:\Projects\alzain-academy-archive
 ### 2026-12-03
 - إنشاء مشروع Next.js الجديد.
 - تفعيل static export وFirebase config.
+- إنشاء Firebase Site باسم `alzain-academy` ونشره على:
+  https://alzain-academy.web.app
 - أرشفة المشروع القديم.
-- اعتماد Supabase كخادم خلفي.
+- اعتماد Supabase الحالي كخادم خلفي.
 - إنشاء ملفات التوثيق وإدارة المهام.
+- إضافة ملف المقترحات `docs/tasks/proposals.md`.
 
 ## 8. روابط داخلية
 
@@ -123,6 +133,7 @@ D:\Projects\alzain-academy-archive
 - خطة المهام: `docs/tasks/planned.md`
 - المهام الجارية: `docs/tasks/in-progress.md`
 - المكتملة: `docs/tasks/completed.md`
+- مقترحات المهام: `docs/tasks/proposals.md`
 - تعليمات المهام: `docs/tasks/README.md`
 
 ## 9. قاعدة ذهبية

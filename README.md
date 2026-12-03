@@ -4,8 +4,10 @@
 
 - الفرع الرسمي الجديد: `next`
 - الفرع القديم: `main`
+- Firebase: https://alzain-academy.web.app
 - دليل المساعدين: `docs/00-ASSISTANT-HANDOFF.md`
 - تصنيف الميزات: `docs/01-FEATURE-GAP.md`
+- المهام: `docs/tasks/README.md`
 
 ## Stack
 

@@ -14,7 +14,11 @@
 ### النشر
 - تفعيل `output: "export"`.
 - إعداد `firebase.json` لمجلد `out`.
-- تأجيل اختيار Firebase Site النهائي.
+- إنشاء Firebase Site باسم `alzain-academy` داخل مشروع `alzain-digital-platform`.
+- ربط Target `academy` في `.firebaserc`.
+- نشر نسخة المعاينة بنجاح:
+  https://alzain-academy.web.app
+- إضافة سكربتات `check` و`deploy` و`preview`.
 
 ### الأرشيف
 - نسخ المشروع القديم إلى `alzain-academy-archive`.

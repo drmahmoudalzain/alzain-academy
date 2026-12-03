@@ -1,0 +1,12 @@
+{
+  "projects": {
+    "default": "alzain-digital-platform"
+  },
+  "targets": {
+    "alzain-digital-platform": {
+      "hosting": {
+        "academy": ["alzain-academy"]
+      }
+    }
+  }
+}

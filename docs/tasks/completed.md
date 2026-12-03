@@ -22,7 +22,16 @@
 - **تاريخ الإنجاز:** 2026-12-03
 - **الوصف:** تفعيل `output: "export"` و`trailingSlash` و`images.unoptimized`، وإنشاء `firebase.json` لمجلد `out`.
 - **التحقق:** نجح `npm run build` وتم إنشاء `out/`.
-- **ملاحظات:** اختيار Firebase Site النهائي بانتظار المالك.
+- **ملاحظات:** تم ربط الموقع النهائي في INF-005.
+
+## INF-005 — تجهيز Firebase Site ونشر المعاينة
+
+- **تاريخ الإنجاز:** 2026-12-03
+- **الفرع:** `next`
+- **الوصف:** إنشاء موقع `alzain-academy` داخل مشروع `alzain-digital-platform`، وربط Target `academy`، ونشر نسخة المعاينة.
+- **الرابط:** https://alzain-academy.web.app
+- **التحقق:** نجح `firebase deploy --only hosting:academy`، والموقع يعرض الصفحة الرئيسية.
+- **ملاحظات:** المساعد لا يعدّل إعدادات Firebase ولا ينشر دون موافقة المالك.
 
 ## INF-004 — الأساس البصري
 
