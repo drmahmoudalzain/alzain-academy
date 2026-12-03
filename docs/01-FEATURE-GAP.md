@@ -16,7 +16,8 @@
 
 - الواجهة الجديدة: Next.js 16.4.6 + React 19 + TypeScript + Tailwind v4.
 - الاستضافة: Firebase Hosting مع `output: "export"`.
-- الخادم الخلفي: Supabase الحالي للأكاديمية.
+- الخادم الخلفي: Supabase الحالي للأكاديمية نفسه.
+- لا Staging ولا نسخ لقاعدة الإنتاج؛ التطوير على نفس قاعدة البيانات الحالية.
 - لا نسخ لبيانات منصة الزين.
 - نقل الميزات عبر migrations وRPCs وEdge Functions.
 - الهوية البصرية: كحلي/ذهبي، RTL، mobile-first.
