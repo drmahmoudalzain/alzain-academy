@@ -5,7 +5,7 @@ export default function DashboardPlaceholder() {
   return (
     <main className="min-h-dvh bg-az-bg px-4 py-6 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-5xl">
-        <header className="flex items-center justify-between gap-4 rounded-2xl border border-az-line bg-az-surface px-4 py-3 shadow-sm">
+        <header className="flex items-center justify-between gap-4 rounded-az-md border border-az-line bg-az-surface px-4 py-3 shadow-az-sm">
           <div className="flex items-center gap-3">
             <span className="grid h-10 w-10 place-items-center rounded-xl bg-az-navy text-az-gold-light">
               <Scale className="h-5 w-5" />
@@ -24,7 +24,7 @@ export default function DashboardPlaceholder() {
           </Link>
         </header>
 
-        <section className="mt-5 rounded-[24px] bg-[linear-gradient(135deg,var(--az-navy-deep),var(--az-navy-mid))] p-6 text-white shadow-lg sm:p-8">
+        <section className="mt-5 rounded-az-xl bg-[linear-gradient(135deg,var(--az-navy-deep),var(--az-navy-mid))] p-6 text-white shadow-lg sm:p-8">
           <span className="inline-flex items-center gap-2 rounded-full border border-az-gold/35 bg-az-gold/10 px-3 py-1 text-xs font-semibold text-az-gold-light">
             <LayoutDashboard className="h-3.5 w-3.5" />
             لوحة المالك
