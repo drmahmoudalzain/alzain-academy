@@ -7,7 +7,7 @@
 
 - **تاريخ الإنجاز:** 2026-12-03
 - **الفرع:** `feat/UI-004-tabs-search`
-- **Commit/PR:** سيُضاف بعد إنشاء PR.
+- **Commit/PR:** `117375a` — https://github.com/drmahmoudalzain/alzain-academy/pull/11
 - **الوصف:** إضافة `Tabs`/`TabsList`/`TabsTrigger`/`TabsContent` مع `role="tablist"` و`aria-selected` و`aria-controls`، وتنقل بالأسهم وHome/End يراعي RTL، و`SearchInput` متجاوب بأيقونة بحث، واستخراج `controlBase` لمشاركة أنماط الحقول.
 - **التحقق:** نجح `npm run check` (`eslint` + `next build`)، وتأكد وجود 3 تبويبات ولوحة نشطة وحقل `type="search"` في `out/dashboard/index.html`.
 - **ملاحظات:** لا منطق تصفية أو جلب بيانات؛ المكوّنات للعرض حتى مهام القوائم.
