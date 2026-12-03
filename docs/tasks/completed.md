@@ -7,7 +7,7 @@
 
 - **تاريخ الإنجاز:** 2026-12-03
 - **الفرع:** `feat/UI-005-responsive-table`
-- **Commit/PR:** سيُضاف بعد إنشاء PR.
+- **Commit/PR:** `954b730` — https://github.com/drmahmoudalzain/alzain-academy/pull/12
 - **الوصف:** إضافة `ResponsiveTable` يرسم البيانات مرة واحدة كجدول (`md:block`, `scope="col"`, `caption`) وكبطاقات على الجوال (`md:hidden`, `dl`/`dt`/`dd`)، مع `primary`, `hideOnCard`, وحالة فراغ، ومعاينة في `/dashboard`.
 - **التحقق:** نجح `npm run check` (`eslint` + `next build`)، وتأكد وجود الجدول والبطاقات والوصف والحقول في المخرجات النهائية.
 - **ملاحظات:** بيانات المعاينة للعرض فقط؛ حالة الفراغ الكاملة في UI-006.
