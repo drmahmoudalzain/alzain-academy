@@ -12,7 +12,7 @@
 
 ## قواعد إلزامية
 
-1. `git pull origin main` قبل أي عمل.
+1. `git pull origin next` قبل أي عمل.
 2. اقرأ `docs/00-ASSISTANT-HANDOFF.md` و`docs/01-FEATURE-GAP.md`.
 3. اختر مهمة واحدة فقط من `planned.md`.
 4. انقلها إلى `in-progress.md` قبل البدء.

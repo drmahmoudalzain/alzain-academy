@@ -3,7 +3,10 @@
 > اقرأ هذا الملف قبل أي عمل.  
 > آخر تحديث: 2026-12-03  
 > المشروع الجديد: `alzain-academy-next`  
-> الأرشيف: `alzain-academy-archive`
+> الأرشيف: `alzain-academy-archive`  
+> المستودع: `https://github.com/drmahmoudalzain/alzain-academy`  
+> الفرع الرسمي الجديد: `next`  
+> الفرع القديم/المنشور: `main`
 
 ## 1. الهدف
 
@@ -38,7 +41,7 @@
 نفّذ دائمًا:
 
 ```bash
-git pull origin main
+git pull origin next
 npm install
 ```
 
