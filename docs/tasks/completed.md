@@ -3,6 +3,96 @@
 > تُنقل المهمة إلى هنا فقط بعد التحقق.  
 > لا تحذف المهام القديمة.
 
+## UI-005 — جداول تتحول لبطاقات على الجوال
+
+- **تاريخ الإنجاز:** 2026-12-03
+- **الفرع:** `feat/UI-005-responsive-table`
+- **Commit/PR:** `954b730` — https://github.com/drmahmoudalzain/alzain-academy/pull/12
+- **الوصف:** إضافة `ResponsiveTable` يرسم البيانات مرة واحدة كجدول (`md:block`, `scope="col"`, `caption`) وكبطاقات على الجوال (`md:hidden`, `dl`/`dt`/`dd`)، مع `primary`, `hideOnCard`, وحالة فراغ، ومعاينة في `/dashboard`.
+- **التحقق:** نجح `npm run check` (`eslint` + `next build`)، وتأكد وجود الجدول والبطاقات والوصف والحقول في المخرجات النهائية.
+- **ملاحظات:** بيانات المعاينة للعرض فقط؛ حالة الفراغ الكاملة في UI-006.
+
+## UI-004 — Tabs وبحث
+
+- **تاريخ الإنجاز:** 2026-12-03
+- **الفرع:** `feat/UI-004-tabs-search`
+- **Commit/PR:** `117375a` — https://github.com/drmahmoudalzain/alzain-academy/pull/11
+- **الوصف:** إضافة `Tabs`/`TabsList`/`TabsTrigger`/`TabsContent` مع `role="tablist"` و`aria-selected` و`aria-controls`، وتنقل بالأسهم وHome/End يراعي RTL، و`SearchInput` متجاوب بأيقونة بحث، واستخراج `controlBase` لمشاركة أنماط الحقول.
+- **التحقق:** نجح `npm run check` (`eslint` + `next build`)، وتأكد وجود 3 تبويبات ولوحة نشطة وحقل `type="search"` في `out/dashboard/index.html`.
+- **ملاحظات:** لا منطق تصفية أو جلب بيانات؛ المكوّنات للعرض حتى مهام القوائم.
+
+## UI-003 — نماذج وحقول
+
+- **تاريخ الإنجاز:** 2026-12-03
+- **الفرع:** `feat/UI-003-form-fields`
+- **Commit/PR:** `f6a0171` — https://github.com/drmahmoudalzain/alzain-academy/pull/10
+- **الوصف:** إضافة `Input` و`Select` و`Textarea` بتنسيق موحّد (تركيز ذهبي، حالة خطأ عبر `aria-invalid`، حالة تعطيل)، و`Field` بتسمية اختيارية ومساعدة أو خطأ مع ربط `aria-describedby`، ونموذج معاينة في `/dashboard`.
+- **التحقق:** نجح `npm run check` (`eslint` + `next build`)، وتأكد وجود الحقول و`aria-invalid` وروابط الوصف في المخرجات النهائية.
+- **ملاحظات:** لا يوجد منطق إرسال أو تحقق فعلي؛ الحقول للعرض حتى مهام النماذج.
+
+## UI-002 — بطاقات وإحصاءات
+
+- **تاريخ الإنجاز:** 2026-12-03
+- **الفرع:** `feat/UI-002-cards-stats`
+- **Commit/PR:** `0eb331a` — https://github.com/drmahmoudalzain/alzain-academy/pull/9
+- **الوصف:** إضافة `Card` وأجزائها (`CardHeader`, `CardTitle`, `CardDescription`, `CardContent`, `CardFooter`)، و`StatCard` بستة ألوان وأيقونة وفرق اختياري، و`StatGrid` بشبكة `sm:grid-cols-2 lg:grid-cols-4`، واستبدال بطاقات `/dashboard` بها.
+- **التحقق:** نجح `npm run check` (`eslint` + `next build`)، وتأكد وجود شبكة الإحصاءات وأنماط الألوان في المخرجات النهائية.
+- **ملاحظات:** القيم تبقى «—» إلى حين ربط البيانات، دون أرقام وهمية.
+
+## UI-001 — أزرار وPills
+
+- **تاريخ الإنجاز:** 2026-12-03
+- **الفرع:** `feat/UI-001-buttons-pills`
+- **Commit/PR:** `43c28be` — https://github.com/drmahmoudalzain/alzain-academy/pull/8
+- **الوصف:** إضافة `Button` بستة variants (`primary`, `gold`, `outline`, `ghost`, `danger`, `success`) وأربعة أحجام، و`Pill` بسبعة ألوان وحجمين ونقطة حالة، مع دالة `cn` مشتركة ومعاينة في `/dashboard`.
+- **التحقق:** نجح `npm run check` (`eslint` + `next build`)، وتأكد توليد أنماط الـvariants المستخدمة في CSS النهائي.
+- **ملاحظات:** كل الألوان من توكنز THEME-001، والتخطيط يعتمد `gap` والخصائص المنطقية ليعمل RTL.
+
+## SHELL-004 — Bottom Navigation للجوال
+
+- **تاريخ الإنجاز:** 2026-12-03
+- **الفرع:** `feat/SHELL-004-bottom-nav`
+- **Commit/PR:** `cfb16bb` — https://github.com/drmahmoudalzain/alzain-academy/pull/7
+- **الوصف:** إضافة `BottomNav` للجوال بأربع وجهات من تنقل البوابة + زر «المزيد» يفتح الدرج الجانبي، مع حالة نشطة عبر `usePathname` وتطبيع المسار، ودعم safe area، ومساحة سفلية للمحتوى.
+- **التحقق:** نجح `npm run check` (`eslint` + `next build`)، وتأكد وجود شريط «تنقل الجوال» و«المزيد» وحالة `aria-current="page"` في `out/dashboard/index.html`.
+- **ملاحظات:** الوجهات الثلاث بلا مسارات بعد تظهر معطّلة حتى تنشئها ROUTE-001، لتفادي روابط 404.
+
+## SHELL-003 — Topbar والعنوان والرجوع والإشعارات
+
+- **تاريخ الإنجاز:** 2026-12-03
+- **الفرع:** `feat/SHELL-003-topbar`
+- **Commit/PR:** `02263f3` — https://github.com/drmahmoudalzain/alzain-academy/pull/6
+- **الوصف:** إكمال Topbar بزر رجوع يعتمد تاريخ المتصفح مع مسار بديل، وزر إشعارات مع عدّاد غير مقروء وفقاعة حالة فراغ تُغلق بالنقر خارجها أو بـEscape، مع `aria-haspopup` و`aria-expanded`.
+- **التحقق:** نجح `npm run check` (`eslint` + `next build`)، وتأكد وجود عناصر الرجوع والإشعارات وخصائص الوصولية في `out/dashboard/index.html`.
+- **ملاحظات:** Topbar جزء من `AppShell`، فتظهر تلقائيًا في كل صفحة تستخدمه. التنقل السفلي في SHELL-004.
+
+## SHELL-002 — Sidebar وتفعيل العنصر النشط
+
+- **تاريخ الإنجاز:** 2026-12-03
+- **الفرع:** `feat/SHELL-002-sidebar`
+- **Commit/PR:** `8557300` — https://github.com/drmahmoudalzain/alzain-academy/pull/5
+- **الوصف:** تفعيل حالة العنصر النشط عبر `usePathname` مع تطبيع الشرطة الأخيرة، وإضافة درج جانبي للجوال مع غطاء وإغلاق بـEscape وقفل تمرير الصفحة وإدارة تركيز أساسية.
+- **التحقق:** نجح `npm run check` (`eslint` + `next build`)، وتأكد وجود `aria-current="page"` وحالة التفعيل والدرج في `out/dashboard/index.html`.
+- **ملاحظات:** تفاصيل Topbar في SHELL-003، والتنقل السفلي في SHELL-004.
+
+## SHELL-001 — إنشاء App Shell في App Router
+
+- **تاريخ الإنجاز:** 2026-12-03
+- **الفرع:** `feat/SHELL-001-app-shell`
+- **Commit/PR:** `7a89d3a` — https://github.com/drmahmoudalzain/alzain-academy/pull/4
+- **الوصف:** إنشاء مكونات `src/components/layout` (`AppShell`, `Sidebar`, `Topbar`، وأنواع التنقل)، وربط `/dashboard` بالهيكل الجديد بدل الترويسة المؤقتة.
+- **التحقق:** نجح `npm run check` (`eslint` + `next build`)، وتأكد ظهور التنقل الرئيسي والهيكل في `out/dashboard/index.html`.
+- **ملاحظات:** الهيكل أساسي فقط؛ تفعيل العنصر النشط وفتح القائمة على الجوال في SHELL-002، وتفاصيل Topbar في SHELL-003، والتنقل السفلي في SHELL-004.
+
+## THEME-001 — توحيد tokens الأكاديمية في Tailwind v4
+
+- **تاريخ الإنجاز:** 2026-12-03
+- **الفرع:** `feat/THEME-001-design-tokens`
+- **Commit/PR:** `4ef66d0` — https://github.com/drmahmoudalzain/alzain-academy/pull/3
+- **الوصف:** توحيد ألوان وخطوط وأحجام زوايا وظلال الأكاديمية في `src/app/globals.css` عبر `@theme inline`، وإضافة ألوان الحالة وألوان البوابات، واستخدام التوكنز في `layout.tsx` و`dashboard/page.tsx` للتأكد من توليد utilities.
+- **التحقق:** نجح `npm run check` (`eslint` + `next build`)، وتأكد توليد `rounded-az-md` و`shadow-az-sm` و`bg-az-bg` و`text-az-ink` و`rounded-az-xl` في CSS النهائي.
+- **ملاحظات:** الهوية المعتمدة كحلي/ذهبي محفوظة، والخطوط هي Inter + IBM Plex Sans Arabic. لم تُعدّل إعدادات Firebase أو `.env` أو الأرشيف.
+
 ## INF-001 — إنشاء مشروع Next.js
 
 - **تاريخ الإنجاز:** 2026-12-03

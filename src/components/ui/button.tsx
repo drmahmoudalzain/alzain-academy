@@ -1,0 +1,65 @@
+import type { ButtonHTMLAttributes } from "react";
+import { cn } from "@/lib/cn";
+
+export type ButtonVariant =
+  | "primary"
+  | "gold"
+  | "outline"
+  | "ghost"
+  | "danger"
+  | "success";
+
+export type ButtonSize = "sm" | "md" | "lg" | "icon";
+
+const base =
+  "inline-flex items-center justify-center gap-2 rounded-az-sm font-semibold transition-colors disabled:pointer-events-none disabled:opacity-50";
+
+const variants: Record<ButtonVariant, string> = {
+  primary: "bg-az-navy text-white hover:bg-az-navy-mid",
+  gold: "bg-az-gold text-az-navy-deep hover:bg-az-gold-light",
+  outline:
+    "border border-az-line bg-az-surface text-az-ink hover:border-az-line-strong hover:bg-az-subtle",
+  ghost: "text-az-ink hover:bg-az-subtle",
+  danger: "bg-az-danger text-white hover:opacity-90",
+  success: "bg-az-ok text-white hover:opacity-90",
+};
+
+const sizes: Record<ButtonSize, string> = {
+  sm: "min-h-8 px-3 text-xs",
+  md: "min-h-10 px-4 text-sm",
+  lg: "min-h-12 px-5 text-base",
+  icon: "h-9 w-9 p-0",
+};
+
+type ButtonClassOptions = {
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  fullWidth?: boolean;
+};
+
+export function buttonClass({
+  variant = "primary",
+  size = "md",
+  fullWidth = false,
+}: ButtonClassOptions = {}) {
+  return cn(base, variants[variant], sizes[size], fullWidth && "w-full");
+}
+
+type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & ButtonClassOptions;
+
+export function Button({
+  variant = "primary",
+  size = "md",
+  fullWidth = false,
+  type = "button",
+  className,
+  ...props
+}: ButtonProps) {
+  return (
+    <button
+      type={type}
+      className={cn(buttonClass({ variant, size, fullWidth }), className)}
+      {...props}
+    />
+  );
+}
