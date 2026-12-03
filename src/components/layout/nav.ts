@@ -15,3 +15,7 @@ export type NavSection = {
   title: string;
   items: NavItem[];
 };
+
+export function normalizePath(path: string) {
+  return path.replace(/\/+$/, "") || "/";
+}

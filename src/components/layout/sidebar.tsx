@@ -1,27 +1,11 @@
 "use client";
 
-import {
-  BookOpen,
-  FileBarChart,
-  LayoutDashboard,
-  Scale,
-  Users,
-  Video,
-  X,
-  type LucideIcon,
-} from "lucide-react";
+import { Scale, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, type RefObject } from "react";
-import type { NavIcon, NavSection } from "./nav";
-
-const ICONS: Record<NavIcon, LucideIcon> = {
-  home: LayoutDashboard,
-  users: Users,
-  courses: BookOpen,
-  lectures: Video,
-  reports: FileBarChart,
-};
+import { normalizePath, type NavSection } from "./nav";
+import { NAV_ICONS } from "./nav-icons";
 
 type SidebarPanelProps = {
   portalLabel: string;
@@ -38,8 +22,7 @@ function SidebarPanel({
   onClose,
   closeButtonRef,
 }: SidebarPanelProps) {
-  const rawPathname = usePathname();
-  const pathname = rawPathname.replace(/\/+$/, "") || "/";
+  const pathname = normalizePath(usePathname());
 
   return (
     <>
@@ -72,8 +55,8 @@ function SidebarPanel({
             </p>
             <ul className="space-y-0.5">
               {section.items.map((item) => {
-                const Icon = ICONS[item.icon];
-                const href = item.href?.replace(/\/+$/, "") || "/";
+                const Icon = NAV_ICONS[item.icon];
+                const href = normalizePath(item.href ?? "/");
                 const active = item.href ? href === pathname : false;
                 const content = (
                   <>

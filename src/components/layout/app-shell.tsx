@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { BottomNav } from "./bottom-nav";
 import type { NavSection } from "./nav";
 import { Sidebar } from "./sidebar";
 import { Topbar } from "./topbar";
@@ -56,6 +57,8 @@ export function AppShell({
     };
   }, [menuOpen, closeMenu]);
 
+  const bottomItems = nav.flatMap((section) => section.items).slice(0, 4);
+
   return (
     <div className="min-h-dvh bg-az-bg">
       <a
@@ -83,11 +86,20 @@ export function AppShell({
             onMenuClick={() => setMenuOpen(true)}
             notificationCount={notificationCount}
           />
-          <main id="main-content" className="flex-1 px-4 py-5 sm:px-6 lg:px-8">
+          <main
+            id="main-content"
+            className="flex-1 px-4 pb-24 pt-5 sm:px-6 lg:px-8 lg:pb-8"
+          >
             {children}
           </main>
         </div>
       </div>
+
+      <BottomNav
+        items={bottomItems}
+        menuOpen={menuOpen}
+        onMore={() => setMenuOpen(true)}
+      />
     </div>
   );
 }
