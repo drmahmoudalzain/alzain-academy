@@ -1,4 +1,4 @@
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Menu } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -7,12 +7,33 @@ type TopbarProps = {
   subtitle?: string;
   backHref?: string;
   actions?: ReactNode;
+  menuOpen: boolean;
+  onMenuClick: () => void;
 };
 
-export function Topbar({ title, subtitle, backHref, actions }: TopbarProps) {
+export function Topbar({
+  title,
+  subtitle,
+  backHref,
+  actions,
+  menuOpen,
+  onMenuClick,
+}: TopbarProps) {
   return (
     <header className="sticky top-0 z-10 border-b border-az-line bg-az-surface/95 backdrop-blur">
       <div className="flex min-h-16 items-center gap-3 px-4 sm:px-6 lg:px-8">
+        <button
+          type="button"
+          id="shell-menu-button"
+          onClick={onMenuClick}
+          aria-label="فتح القائمة"
+          aria-expanded={menuOpen}
+          aria-controls="app-sidebar-mobile"
+          className="grid h-9 w-9 shrink-0 place-items-center rounded-az-sm border border-az-line text-az-muted transition-colors hover:bg-az-subtle hover:text-az-ink lg:hidden"
+        >
+          <Menu className="h-5 w-5" />
+        </button>
+
         {backHref ? (
           <Link
             href={backHref}

@@ -1,4 +1,6 @@
-import type { ReactNode } from "react";
+"use client";
+
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import type { NavSection } from "./nav";
 import { Sidebar } from "./sidebar";
 import { Topbar } from "./topbar";
@@ -22,6 +24,36 @@ export function AppShell({
   actions,
   children,
 }: AppShellProps) {
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  const closeMenu = useCallback(() => {
+    setMenuOpen(false);
+    requestAnimationFrame(() => {
+      document.getElementById("shell-menu-button")?.focus();
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!menuOpen) {
+      return;
+    }
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        closeMenu();
+      }
+    };
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.addEventListener("keydown", onKeyDown);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [menuOpen, closeMenu]);
+
   return (
     <div className="min-h-dvh bg-az-bg">
       <a
@@ -32,10 +64,22 @@ export function AppShell({
       </a>
 
       <div className="mx-auto flex w-full max-w-[1440px]">
-        <Sidebar portalLabel={portalLabel} nav={nav} />
+        <Sidebar
+          portalLabel={portalLabel}
+          nav={nav}
+          open={menuOpen}
+          onClose={closeMenu}
+        />
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <Topbar title={title} subtitle={subtitle} backHref={backHref} actions={actions} />
+          <Topbar
+            title={title}
+            subtitle={subtitle}
+            backHref={backHref}
+            actions={actions}
+            menuOpen={menuOpen}
+            onMenuClick={() => setMenuOpen(true)}
+          />
           <main id="main-content" className="flex-1 px-4 py-5 sm:px-6 lg:px-8">
             {children}
           </main>

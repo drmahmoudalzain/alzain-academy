@@ -1,27 +1,19 @@
-import {
-  BookOpen,
-  FileBarChart,
-  LayoutDashboard,
-  Users,
-  Video,
-} from "lucide-react";
+import { LayoutDashboard } from "lucide-react";
 import { AppShell } from "@/components/layout/app-shell";
 import type { NavSection } from "@/components/layout/nav";
 
 const nav: NavSection[] = [
   {
     title: "الرئيسية",
-    items: [
-      { label: "لوحة التحكم", icon: LayoutDashboard, href: "/dashboard" },
-    ],
+    items: [{ label: "لوحة التحكم", icon: "home", href: "/dashboard" }],
   },
   {
     title: "إدارة الأكاديمية",
     items: [
-      { label: "الطلاب", icon: Users },
-      { label: "المقررات", icon: BookOpen },
-      { label: "المحاضرات", icon: Video },
-      { label: "التقارير", icon: FileBarChart },
+      { label: "الطلاب", icon: "users" },
+      { label: "المقررات", icon: "courses" },
+      { label: "المحاضرات", icon: "lectures" },
+      { label: "التقارير", icon: "reports" },
     ],
   },
 ];

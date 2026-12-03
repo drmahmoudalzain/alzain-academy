@@ -1,8 +1,13 @@
-import type { LucideIcon } from "lucide-react";
+export type NavIcon =
+  | "home"
+  | "users"
+  | "courses"
+  | "lectures"
+  | "reports";
 
 export type NavItem = {
   label: string;
-  icon: LucideIcon;
+  icon: NavIcon;
   href?: string;
 };
 
