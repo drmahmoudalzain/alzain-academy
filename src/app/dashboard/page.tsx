@@ -1,6 +1,8 @@
-import { LayoutDashboard } from "lucide-react";
+import { Download, LayoutDashboard, Plus } from "lucide-react";
 import { AppShell } from "@/components/layout/app-shell";
 import type { NavSection } from "@/components/layout/nav";
+import { Button } from "@/components/ui/button";
+import { Pill } from "@/components/ui/pill";
 
 const nav: NavSection[] = [
   {
@@ -50,6 +52,52 @@ export default function DashboardPlaceholder() {
           </div>
         ))}
       </div>
+
+      <section className="mt-4 rounded-az-md border border-az-line bg-az-surface p-4 shadow-az-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-bold text-az-ink">معاينة المكوّنات</h2>
+          <Pill tone="gold" dot>
+            أزرار وPills
+          </Pill>
+        </div>
+
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <Button>
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            إضافة طالب
+          </Button>
+          <Button variant="gold">
+            <Download className="h-4 w-4" aria-hidden="true" />
+            تصدير
+          </Button>
+          <Button variant="outline">تعديل</Button>
+          <Button variant="ghost">إلغاء</Button>
+          <Button variant="danger">حذف</Button>
+          <Button variant="success">اعتماد</Button>
+          <Button disabled>معطّل</Button>
+        </div>
+
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <Pill>افتراضي</Pill>
+          <Pill tone="navy">كحلي</Pill>
+          <Pill tone="gold" dot>
+            ذهبي
+          </Pill>
+          <Pill tone="success" dot>
+            نشط
+          </Pill>
+          <Pill tone="warning" dot>
+            معلّق
+          </Pill>
+          <Pill tone="danger" dot>
+            موقوف
+          </Pill>
+          <Pill tone="info">جديد</Pill>
+          <Pill tone="gold" size="md">
+            بوابة المالك
+          </Pill>
+        </div>
+      </section>
     </AppShell>
   );
 }
