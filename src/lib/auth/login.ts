@@ -55,23 +55,44 @@ export function loginErrorMessage(error: unknown): string {
   return LOGIN_ERROR_MESSAGES[value] ?? GENERIC_LOGIN_ERROR;
 }
 
+/** يقبل وجهة داخلية آمنة فقط بعد الدخول، ويرفض الروابط الخارجية. */
+export function safeNextPath(value: string | null): string | null {
+  const path = String(value ?? "").trim();
+  if (!path.startsWith("/")) return null;
+  if (path.startsWith("//") || path.includes("\\")) return null;
+  if (path === "/login" || path.startsWith("/login?") || path === "/login/") {
+    return null;
+  }
+  return path;
+}
+
 /**
  * بوابة المستخدم: المالك هو أستاذ برمز يبدأ بـAD حسب قواعد المنصة،
  * مع دعم الدور الصريح owner احتياطًا.
  */
+export type AuthPortalKey = "owner" | "teacher" | "assistant" | "student";
+
+export function portalKeyFor(
+  role?: string | null,
+  platformId?: string | null,
+): AuthPortalKey | null {
+  const normalizedRole = String(role ?? "").trim().toLowerCase();
+  const normalizedId = String(platformId ?? "").trim().toUpperCase();
+
+  if (normalizedRole === "owner") return "owner";
+  if (normalizedRole === "teacher") {
+    return normalizedId.startsWith("AD") ? "owner" : "teacher";
+  }
+  if (normalizedRole === "assistant") return "assistant";
+  if (normalizedRole === "student") return "student";
+
+  return null;
+}
+
 export function portalHome(
   role?: string | null,
   platformId?: string | null,
 ): string {
-  const normalizedRole = String(role ?? "").trim().toLowerCase();
-  const normalizedId = String(platformId ?? "").trim().toUpperCase();
-
-  if (normalizedRole === "owner") return "/owner";
-  if (normalizedRole === "teacher") {
-    return normalizedId.startsWith("AD") ? "/owner" : "/teacher";
-  }
-  if (normalizedRole === "assistant") return "/assistant";
-  if (normalizedRole === "student") return "/student";
-
-  return "/dashboard";
+  const key = portalKeyFor(role, platformId);
+  return key ? `/${key}` : "/dashboard";
 }

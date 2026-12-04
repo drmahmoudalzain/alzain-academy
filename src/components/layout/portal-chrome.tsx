@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import { RequireAuth } from "@/components/auth/require-auth";
 import { PORTALS, type PortalKey } from "@/lib/portals";
 import { AppShell } from "./app-shell";
 import { normalizePath } from "./nav";
@@ -24,14 +25,16 @@ export function PortalChrome({ portal, children }: PortalChromeProps) {
     .find((item) => item.href && normalizePath(item.href) === pathname);
 
   return (
-    <AppShell
-      title={activeItem?.label ?? config.title}
-      subtitle={config.label}
-      portalLabel={config.label}
-      nav={config.nav}
-      backHref="/"
-    >
-      {children}
-    </AppShell>
+    <RequireAuth portal={portal}>
+      <AppShell
+        title={activeItem?.label ?? config.title}
+        subtitle={config.label}
+        portalLabel={config.label}
+        nav={config.nav}
+        backHref="/"
+      >
+        {children}
+      </AppShell>
+    </RequireAuth>
   );
 }

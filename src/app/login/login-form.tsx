@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import {
   AlertCircle,
   ArrowRight,
@@ -19,7 +19,9 @@ import {
   loginErrorMessage,
   loginIdentifierError,
   portalHome,
+  safeNextPath,
 } from "@/lib/auth/login";
+import { useAuth } from "@/lib/auth/session";
 import { getSupabaseClient } from "@/lib/supabase";
 import { supabaseEnv } from "@/lib/supabase/env";
 
@@ -34,6 +36,8 @@ type LoginResponse = {
 
 export function LoginForm() {
   const router = useRouter();
+  const { status, profile } = useAuth();
+  const submittedRef = useRef(false);
   const identifierId = useId();
   const passwordId = useId();
   const identifierHelpId = useId();
@@ -51,6 +55,14 @@ export function LoginForm() {
 
   const showMessage = (kind: MessageKind, text: string) =>
     setMessage({ kind, text });
+
+  // جلسة قائمة أصلًا: لا داعي لعرض النموذج مرة أخرى.
+  useEffect(() => {
+    if (submittedRef.current || status !== "authenticated" || !profile) {
+      return;
+    }
+    router.replace(portalHome(profile.role, profile.platform_id));
+  }, [status, profile, router]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -70,6 +82,7 @@ export function LoginForm() {
     }
 
     setBusy(true);
+    submittedRef.current = true;
     showMessage("info", "جارٍ الدخول…");
 
     try {
@@ -122,13 +135,14 @@ export function LoginForm() {
       const authPlatformId = userData.user?.user_metadata?.platform_id;
 
       showMessage("success", "تم الدخول. جارٍ التحويل…");
-      router.replace(
+      const destination =
+        safeNextPath(new URLSearchParams(window.location.search).get("next")) ??
         portalHome(
           profile?.role ?? (typeof authRole === "string" ? authRole : null),
           profile?.platform_id ??
             (typeof authPlatformId === "string" ? authPlatformId : null),
-        ),
-      );
+        );
+      router.replace(destination);
     } catch {
       showMessage("error", "تعذّر الاتصال بالخادم. حاول مرة أخرى.");
       setBusy(false);

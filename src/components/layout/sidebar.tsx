@@ -1,9 +1,12 @@
 "use client";
 
-import { Scale, X } from "lucide-react";
+import { Loader2, LogIn, LogOut, Scale, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
+import { portalKeyFor } from "@/lib/auth/login";
+import { useAuth } from "@/lib/auth/session";
+import { PORTALS } from "@/lib/portals";
 import { normalizePath, type NavSection } from "./nav";
 import { NAV_ICONS } from "./nav-icons";
 
@@ -23,6 +26,37 @@ function SidebarPanel({
   closeButtonRef,
 }: SidebarPanelProps) {
   const pathname = normalizePath(usePathname());
+  const { status, user, profile, signOut } = useAuth();
+  const [signingOut, setSigningOut] = useState(false);
+
+  const role =
+    profile?.role ??
+    (typeof user?.app_metadata?.role === "string"
+      ? user.app_metadata.role
+      : null);
+  const platformId =
+    profile?.platform_id ??
+    (typeof user?.user_metadata?.platform_id === "string"
+      ? user.user_metadata.platform_id
+      : null);
+  const accountPortal = portalKeyFor(role, platformId);
+  const roleLabel = accountPortal ? PORTALS[accountPortal].label : "مستخدم الأكاديمية";
+  const displayName =
+    profile?.name ??
+    (typeof user?.user_metadata?.full_name === "string"
+      ? user.user_metadata.full_name
+      : "مستخدم الأكاديمية");
+  const initial = displayName.trim().charAt(0) || "م";
+
+  async function handleSignOut() {
+    if (signingOut) return;
+    setSigningOut(true);
+    try {
+      await signOut();
+    } catch {
+      setSigningOut(false);
+    }
+  }
 
   return (
     <>
@@ -98,9 +132,55 @@ function SidebarPanel({
         ))}
       </nav>
 
-      <div className="border-t border-az-line px-4 py-3">
-        <p className="text-xs font-semibold text-az-ink">وضع المعاينة</p>
-        <p className="text-[11px] text-az-muted">نسخة الواجهة الجديدة</p>
+      <div className="border-t border-az-line px-3 py-3">
+        {status === "authenticated" ? (
+          <>
+            <div className="flex items-center gap-2.5 px-1">
+              <span
+                aria-hidden="true"
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-az-navy text-xs font-bold text-az-gold-light"
+              >
+                {initial}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-xs font-semibold text-az-ink">
+                  {displayName}
+                </p>
+                <p className="truncate text-[11px] text-az-muted">{roleLabel}</p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleSignOut}
+              disabled={signingOut}
+              aria-busy={signingOut}
+              className="mt-2.5 flex min-h-9 w-full items-center justify-center gap-2 rounded-az-sm border border-az-line px-3 text-xs font-semibold text-az-muted transition-colors hover:border-az-danger/40 hover:bg-az-danger-bg hover:text-az-danger disabled:opacity-60"
+            >
+              {signingOut ? (
+                <Loader2
+                  className="h-3.5 w-3.5 animate-spin"
+                  aria-hidden="true"
+                />
+              ) : (
+                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              {signingOut ? "جارٍ الخروج…" : "تسجيل الخروج"}
+            </button>
+          </>
+        ) : status === "loading" ? (
+          <p className="px-1 text-[11px] text-az-muted">
+            جارٍ التحقق من الجلسة…
+          </p>
+        ) : (
+          <Link
+            href="/login"
+            className="flex min-h-9 w-full items-center justify-center gap-2 rounded-az-sm bg-az-navy px-3 text-xs font-semibold text-white transition-colors hover:bg-az-navy-mid"
+          >
+            <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
+            تسجيل الدخول
+          </Link>
+        )}
       </div>
     </>
   );
