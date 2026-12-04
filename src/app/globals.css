@@ -1,76 +1,161 @@
 @import "tailwindcss";
 
 :root {
+  /* Brand */
   --az-navy: #0b2545;
   --az-navy-mid: #123a63;
   --az-navy-deep: #06172e;
   --az-gold: #d4a017;
   --az-gold-light: #e8bc3a;
+  --az-gold-dark: #b5870f;
+
+  /* Surfaces and text */
   --az-bg: #f1f4f8;
   --az-surface: #ffffff;
   --az-subtle: #f8fafc;
   --az-ink: #0b2545;
   --az-muted: #5b6b7f;
   --az-line: #e3e9f0;
+  --az-line-strong: #cbd5e1;
+
+  /* Status */
   --az-ok: #17663a;
+  --az-ok-bg: #ecfdf5;
   --az-warn: #8a6500;
+  --az-warn-bg: #fffbeb;
   --az-danger: #b00020;
+  --az-danger-bg: #fef2f2;
+  --az-info: #1b4a7a;
+  --az-info-bg: #eff6ff;
+
+  /* Portal accents */
+  --az-owner: #b5870f;
+  --az-teacher: #1b4a7a;
+  --az-assistant: #3e6d63;
+  --az-student: #17663a;
+
+  /* Radius */
   --az-radius-sm: 10px;
   --az-radius-md: 14px;
   --az-radius-lg: 18px;
   --az-radius-xl: 22px;
+
+  /* Shadows */
   --az-shadow-sm: 0 4px 16px -6px rgba(11, 37, 69, 0.1);
   --az-shadow-md: 0 10px 28px -12px rgba(11, 37, 69, 0.18);
   --az-shadow-lg: 0 24px 48px -20px rgba(11, 37, 69, 0.28);
+
+  /* Focus */
+  --az-ring: rgba(212, 160, 23, 0.45);
+  --az-ring-offset: 2px;
 }
 
 @theme inline {
+  /* Colors */
   --color-az-navy: var(--az-navy);
   --color-az-navy-mid: var(--az-navy-mid);
   --color-az-navy-deep: var(--az-navy-deep);
   --color-az-gold: var(--az-gold);
   --color-az-gold-light: var(--az-gold-light);
+  --color-az-gold-dark: var(--az-gold-dark);
   --color-az-bg: var(--az-bg);
   --color-az-surface: var(--az-surface);
   --color-az-subtle: var(--az-subtle);
   --color-az-ink: var(--az-ink);
   --color-az-muted: var(--az-muted);
   --color-az-line: var(--az-line);
+  --color-az-line-strong: var(--az-line-strong);
   --color-az-ok: var(--az-ok);
+  --color-az-ok-bg: var(--az-ok-bg);
   --color-az-warn: var(--az-warn);
+  --color-az-warn-bg: var(--az-warn-bg);
   --color-az-danger: var(--az-danger);
+  --color-az-danger-bg: var(--az-danger-bg);
+  --color-az-info: var(--az-info);
+  --color-az-info-bg: var(--az-info-bg);
+  --color-az-owner: var(--az-owner);
+  --color-az-teacher: var(--az-teacher);
+  --color-az-assistant: var(--az-assistant);
+  --color-az-student: var(--az-student);
+
+  /* Typography */
   --font-sans: var(--font-plex-arabic), var(--font-inter), "Segoe UI", system-ui, sans-serif;
+  --font-display: var(--font-plex-arabic), var(--font-inter), "Segoe UI", system-ui, sans-serif;
+  --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+
+  /* Radius */
+  --radius-az-sm: var(--az-radius-sm);
+  --radius-az-md: var(--az-radius-md);
+  --radius-az-lg: var(--az-radius-lg);
+  --radius-az-xl: var(--az-radius-xl);
+
+  /* Shadows */
+  --shadow-az-sm: var(--az-shadow-sm);
+  --shadow-az-md: var(--az-shadow-md);
+  --shadow-az-lg: var(--az-shadow-lg);
 }
 
-* {
-  box-sizing: border-box;
-}
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
 
-html {
-  background: var(--az-bg);
-}
+  html {
+    background: var(--az-bg);
+    color-scheme: light;
+  }
 
-body {
-  margin: 0;
-  font-family: var(--font-plex-arabic), var(--font-inter), "Segoe UI", system-ui, sans-serif;
-  line-height: 1.7;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
+  body {
+    margin: 0;
+    direction: rtl;
+    text-align: start;
+    font-family: var(--font-plex-arabic), var(--font-inter), "Segoe UI", system-ui, sans-serif;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
 
-button,
-input,
-select,
-textarea {
-  font: inherit;
-}
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
 
-:focus-visible {
-  outline: 3px solid rgba(212, 160, 23, 0.45);
-  outline-offset: 2px;
-}
+  p {
+    text-wrap: pretty;
+  }
 
-::selection {
-  background: var(--az-gold);
-  color: var(--az-navy-deep);
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--az-ring);
+    outline-offset: var(--az-ring-offset);
+  }
+
+  ::selection {
+    background: var(--az-gold);
+    color: var(--az-navy-deep);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
 }
