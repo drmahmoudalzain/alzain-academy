@@ -19,6 +19,26 @@ export type OwnerCourse = {
   parent_code: string | null;
 };
 
+export type CourseTeacher = {
+  id: number;
+  name: string;
+};
+
+export async function fetchCourseTeachers(): Promise<CourseTeacher[]> {
+  const { data, error } = await getSupabaseClient()
+    .from("users")
+    .select("id, name")
+    .eq("role", "teacher")
+    .eq("is_active", true)
+    .order("name");
+
+  if (error) {
+    throw new Error("تعذّر تحميل الأساتذة.");
+  }
+
+  return data ?? [];
+}
+
 export async function fetchOwnerCourses(): Promise<OwnerCourse[]> {
   const supabase = getSupabaseClient();
 

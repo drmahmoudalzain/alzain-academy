@@ -3,6 +3,8 @@
 import {
   Archive,
   Loader2,
+  Pencil,
+  Plus,
   RefreshCw,
   RotateCcw,
   WifiOff,
@@ -27,6 +29,7 @@ import {
 } from "@/lib/owner/courses";
 import { formatCount } from "@/lib/owner/format";
 import { useOwnerCourses } from "@/lib/owner/use-owner-courses";
+import { CourseFormModal } from "./course-form";
 
 const TRACK_LABELS: Record<string, string> = {
   bachelor: "بكالوريوس مشترك",
@@ -113,6 +116,8 @@ export function CoursesList() {
   const [pending, setPending] = useState<OwnerCourse | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
+  const [editing, setEditing] = useState<OwnerCourse | null>(null);
 
   const busy = busyId !== null;
   const loading = status === "loading";
@@ -168,26 +173,50 @@ export function CoursesList() {
     }
   }
 
+  function handleCourseSaved(message: string) {
+    setFormOpen(false);
+    setEditing(null);
+    setNotice({ kind: "success", text: message });
+    void refresh();
+  }
+
   const columns: TableColumn<OwnerCourse>[] = [
     ...BASE_COLUMNS,
     {
       header: "إجراء",
       cell: (course) => (
-        <Button
-          size="sm"
-          variant={course.archived ? "ghost" : "danger"}
-          disabled={busy}
-          onClick={() => setPending(course)}
-          aria-label={`${course.archived ? "استرجاع" : "أرشفة"} مقرر ${course.title}`}
-          className="whitespace-nowrap"
-        >
-          {course.archived ? (
-            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-          ) : (
-            <Archive className="h-3.5 w-3.5" aria-hidden="true" />
-          )}
-          {course.archived ? "استرجاع" : "أرشفة"}
-        </Button>
+        <div className="flex flex-wrap items-center justify-end gap-1.5">
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={busy}
+            onClick={() => {
+              setEditing(course);
+              setFormOpen(true);
+            }}
+            aria-label={`تعديل مقرر ${course.title}`}
+            className="whitespace-nowrap"
+          >
+            <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+            تعديل
+          </Button>
+
+          <Button
+            size="sm"
+            variant={course.archived ? "ghost" : "danger"}
+            disabled={busy}
+            onClick={() => setPending(course)}
+            aria-label={`${course.archived ? "استرجاع" : "أرشفة"} مقرر ${course.title}`}
+            className="whitespace-nowrap"
+          >
+            {course.archived ? (
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+            ) : (
+              <Archive className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
+            {course.archived ? "استرجاع" : "أرشفة"}
+          </Button>
+        </div>
       ),
     },
   ];
@@ -203,15 +232,34 @@ export function CoursesList() {
         </div>
 
         {status === "ready" ? (
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Pill tone="success" size="sm" dot>
               نشطة: {formatCount(activeCount)}
             </Pill>
             <Pill tone="neutral" size="sm" dot>
               مؤرشفة: {formatCount(archivedCount)}
             </Pill>
+            <Button
+              onClick={() => {
+                setEditing(null);
+                setFormOpen(true);
+              }}
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              إضافة مقرر
+            </Button>
           </div>
-        ) : null}
+        ) : (
+          <Button
+            onClick={() => {
+              setEditing(null);
+              setFormOpen(true);
+            }}
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            إضافة مقرر
+          </Button>
+        )}
       </div>
 
       <Card>
@@ -323,6 +371,18 @@ export function CoursesList() {
           </div>
         </CardContent>
       </Card>
+
+      {formOpen ? (
+        <CourseFormModal
+          course={editing}
+          courses={courses}
+          onClose={() => {
+            setFormOpen(false);
+            setEditing(null);
+          }}
+          onSaved={handleCourseSaved}
+        />
+      ) : null}
 
       <Modal
         open={pending !== null}
