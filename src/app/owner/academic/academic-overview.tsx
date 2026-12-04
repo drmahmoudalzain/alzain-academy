@@ -29,6 +29,7 @@ import type {
 import { formatCount, formatDate } from "@/lib/owner/format";
 import { useAcademicOverview } from "@/lib/owner/use-academic-overview";
 import { CourseResults } from "./course-results";
+import { GraduationArchive } from "./graduation-archive";
 
 const TERM_LABELS: Record<number, string> = { 1: "الأول", 2: "الثاني" };
 
@@ -113,7 +114,7 @@ function buildColumns(
 }
 
 export function AcademicOverviewPage() {
-  const { status, data, refresh } = useAcademicOverview();
+  const { status, data, refresh, reload } = useAcademicOverview();
   const loading = status === "loading";
   const openYear = data?.years.find((year) => year.status === "open") ?? null;
   const openSemesters =
@@ -287,6 +288,11 @@ export function AcademicOverviewPage() {
             years={data?.years ?? []}
             semesters={data?.semesters ?? []}
             openYearId={data?.openYearId ?? null}
+          />
+
+          <GraduationArchive
+            openYearId={data?.openYearId ?? null}
+            onChanged={() => void reload()}
           />
         </>
       )}

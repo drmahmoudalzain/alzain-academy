@@ -31,6 +31,147 @@ export type ClosePreview = {
   graduationReady: number | null;
 };
 
+export type GraduationCandidate = {
+  student_id: number;
+  name: string;
+  platform_id: string | null;
+  track: string | null;
+  level: number | null;
+  academic_status: string;
+  results_count: number;
+  all_pass: boolean;
+  decision: string | null;
+  reason: string | null;
+};
+
+export type AcademicStudent = {
+  id: number;
+  name: string;
+  platform_id: string | null;
+  academic_status: string;
+  track: string | null;
+  level: number | null;
+};
+
+function resultList(data: unknown): unknown[] {
+  const raw = data as {
+    ok?: boolean;
+    error?: string;
+    data?: unknown;
+  } | null;
+
+  if (raw?.ok === false) {
+    throw new Error(String(raw.error || "تعذّر تحميل البيانات."));
+  }
+
+  if (Array.isArray(raw?.data)) return raw.data;
+  if (Array.isArray(raw)) return raw;
+  return [];
+}
+
+export async function fetchGraduationCandidates(
+  yearId: number,
+): Promise<GraduationCandidate[]> {
+  const { data, error } = await getSupabaseClient().rpc(
+    "academic_owner_list_graduation_candidates",
+    { p_year_id: yearId },
+  );
+
+  if (error) {
+    throw new Error("تعذّر تحميل مرشحي التخرج.");
+  }
+
+  return resultList(data).map((item) => {
+    const row = item as Record<string, unknown>;
+    return {
+      student_id: Number(row.student_id),
+      name: String(row.name ?? ""),
+      platform_id: textOrNull(row.platform_id),
+      track: textOrNull(row.track),
+      level: row.level === null ? null : Number(row.level),
+      academic_status: String(row.academic_status ?? "active"),
+      results_count: Number(row.results_count ?? 0),
+      all_pass: row.all_pass === true,
+      decision: textOrNull(row.decision),
+      reason: textOrNull(row.reason),
+    };
+  });
+}
+
+export async function decideGraduation(
+  studentId: number,
+  yearId: number,
+  decision: "approve" | "reject",
+  reason: string,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const { data, error } = await getSupabaseClient().rpc(
+    "academic_owner_decide_graduation",
+    {
+      p_student_id: studentId,
+      p_year_id: yearId,
+      p_decision: decision,
+      p_reason: reason,
+    },
+  );
+
+  if (error) {
+    return { ok: false, error: "تعذّر حفظ قرار التخرج. حاول مرة أخرى." };
+  }
+
+  const raw = data as { ok?: boolean; error?: string } | null;
+  if (raw?.ok === false) {
+    return {
+      ok: false,
+      error: String(raw.error || "تعذّر حفظ قرار التخرج."),
+    };
+  }
+
+  return { ok: true };
+}
+
+export async function fetchAcademicStudents(): Promise<AcademicStudent[]> {
+  const { data, error } = await getSupabaseClient()
+    .from("users")
+    .select("id, name, platform_id, academic_status, track, level")
+    .eq("role", "student")
+    .order("name");
+
+  if (error) {
+    throw new Error("تعذّر تحميل الطلاب.");
+  }
+
+  return data ?? [];
+}
+
+export async function setAcademicStatus(
+  studentId: number,
+  status: string,
+  reason: string,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const { data, error } = await getSupabaseClient().rpc(
+    "academic_owner_set_academic_status",
+    {
+      p_student_id: studentId,
+      p_status: status,
+      p_reason: reason,
+    },
+  );
+
+  if (error) {
+    return { ok: false, error: "تعذّر تحديث الحالة الأكاديمية. حاول مرة أخرى." };
+  }
+
+  const raw = data as { ok?: boolean; error?: string } | null;
+  if (raw?.ok === false) {
+    return {
+      ok: false,
+      error: String(raw.error || "تعذّر تحديث الحالة الأكاديمية."),
+    };
+  }
+
+  return { ok: true };
+}
+
 export type CourseResult = {
   id: number;
   year_id: number;

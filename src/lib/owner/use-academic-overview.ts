@@ -42,5 +42,15 @@ export function useAcademicOverview() {
     }
   }, []);
 
-  return { status, data, refresh };
+  const reload = useCallback(async () => {
+    try {
+      const result = await fetchAcademicOverview();
+      setData(result);
+      setStatus("ready");
+    } catch {
+      // احتفظ بالبيانات الحالية عند فشل التحديث الصامت.
+    }
+  }, []);
+
+  return { status, data, refresh, reload };
 }
