@@ -7,6 +7,7 @@ export type OwnerUser = {
   phone: string | null;
   role: string;
   is_active: boolean;
+  auth_id: string | null;
   university_id: string | null;
   platform_id: string | null;
   track: string | null;
@@ -18,7 +19,7 @@ export type OwnerUser = {
 };
 
 const USER_FIELDS =
-  "id, name, email, phone, role, is_active, university_id, platform_id, track, level, gender, position, must_change_password, created_at";
+  "id, name, email, phone, role, is_active, auth_id, university_id, platform_id, track, level, gender, position, must_change_password, created_at";
 
 export async function fetchOwnerUsers(): Promise<OwnerUser[]> {
   const { data, error } = await getSupabaseClient()

@@ -1,11 +1,22 @@
 "use client";
 
-import { RefreshCw, WifiOff } from "lucide-react";
+import {
+  Check,
+  Copy,
+  Eye,
+  EyeOff,
+  KeyRound,
+  Loader2,
+  RefreshCw,
+  ShieldCheck,
+  WifiOff,
+} from "lucide-react";
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Select } from "@/components/ui/input";
+import { Modal } from "@/components/ui/modal";
 import { Pill } from "@/components/ui/pill";
 import {
   ResponsiveTable,
@@ -13,6 +24,13 @@ import {
 } from "@/components/ui/responsive-table";
 import { SearchInput } from "@/components/ui/search-input";
 import { SkeletonTable } from "@/components/ui/skeleton";
+import { cn } from "@/lib/cn";
+import {
+  generateTemporaryPassword,
+  invokeOwnerAdmin,
+  ownerAdminErrorMessage,
+  setUserActive,
+} from "@/lib/owner/admin";
 import { formatCount, formatDate } from "@/lib/owner/format";
 import { useOwnerUsers } from "@/lib/owner/use-owner-users";
 import type { OwnerUser } from "@/lib/owner/users";
@@ -22,6 +40,22 @@ const ROLE_LABELS: Record<string, string> = {
   teacher: "أستاذ",
   assistant: "مساعد",
   student: "طالب",
+};
+
+type PendingAction =
+  | { kind: "toggle"; user: OwnerUser }
+  | { kind: "reset"; user: OwnerUser }
+  | { kind: "ensure"; user: OwnerUser };
+
+type Credential = {
+  userName: string;
+  password: string;
+  kind: "reset" | "ensure";
+};
+
+type Notice = {
+  kind: "success" | "error";
+  text: string;
 };
 
 function roleLabel(user: OwnerUser): string {
@@ -43,7 +77,69 @@ function StatusPill({ active }: { active: boolean }) {
   );
 }
 
-const COLUMNS: TableColumn<OwnerUser>[] = [
+type UserActionsProps = {
+  user: OwnerUser;
+  disabled: boolean;
+  onToggle: (user: OwnerUser) => void;
+  onReset: (user: OwnerUser) => void;
+  onEnsure: (user: OwnerUser) => void;
+};
+
+function UserActions({
+  user,
+  disabled,
+  onToggle,
+  onReset,
+  onEnsure,
+}: UserActionsProps) {
+  return (
+    <div className="flex flex-wrap items-center justify-end gap-1.5">
+      <Button
+        size="sm"
+        variant="ghost"
+        disabled={disabled}
+        onClick={() => onToggle(user)}
+        aria-label={`${user.is_active ? "تعطيل" : "تفعيل"} حساب ${user.name}`}
+        className="whitespace-nowrap"
+      >
+        {user.is_active ? (
+          <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+        ) : (
+          <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+        )}
+        {user.is_active ? "تعطيل" : "تفعيل"}
+      </Button>
+
+      <Button
+        size="sm"
+        variant="ghost"
+        disabled={disabled}
+        onClick={() => onReset(user)}
+        aria-label={`إعادة تعيين كلمة مرور ${user.name}`}
+        className="whitespace-nowrap"
+      >
+        <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
+        كلمة المرور
+      </Button>
+
+      {!user.auth_id ? (
+        <Button
+          size="sm"
+          variant="ghost"
+          disabled={disabled}
+          onClick={() => onEnsure(user)}
+          aria-label={`إنشاء حساب دخول ${user.name}`}
+          className="whitespace-nowrap"
+        >
+          <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+          إنشاء دخول
+        </Button>
+      ) : null}
+    </div>
+  );
+}
+
+const BASE_COLUMNS: TableColumn<OwnerUser>[] = [
   {
     header: "الاسم والرمز",
     primary: true,
@@ -90,11 +186,44 @@ const COLUMNS: TableColumn<OwnerUser>[] = [
   },
 ];
 
+function pendingTitle(pending: PendingAction | null): string {
+  if (!pending) return "";
+  if (pending.kind === "toggle") {
+    return pending.user.is_active ? "تعطيل الحساب" : "تفعيل الحساب";
+  }
+  if (pending.kind === "reset") return "إعادة تعيين كلمة المرور";
+  return "إنشاء حساب دخول";
+}
+
+function pendingBody(pending: PendingAction | null): string {
+  if (!pending) return "";
+  const name = pending.user.name;
+
+  if (pending.kind === "toggle") {
+    return pending.user.is_active
+      ? `سيُعطّل حساب «${name}» وتُقطع جميع جلسات دخوله فورًا.`
+      : `سيُفعّل حساب «${name}» ويستطيع الدخول من جديد.`;
+  }
+
+  if (pending.kind === "reset") {
+    return `ستُنشأ كلمة مرور مؤقتة لحساب «${name}» وتُعرض مرة واحدة فقط.`;
+  }
+
+  return `سيُنشأ حساب دخول لحساب «${name}» بكلمة مرور مؤقتة تُعرض مرة واحدة فقط.`;
+}
+
 export function UsersList() {
   const { status, users, refresh } = useOwnerUsers();
   const [query, setQuery] = useState("");
   const [role, setRole] = useState("all");
   const [accountState, setAccountState] = useState("all");
+  const [pending, setPending] = useState<PendingAction | null>(null);
+  const [credential, setCredential] = useState<Credential | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const [busyUserId, setBusyUserId] = useState<number | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  const busy = busyUserId !== null;
 
   const filtered = useMemo(() => {
     const search = query.trim().toLowerCase();
@@ -124,6 +253,90 @@ export function UsersList() {
     });
   }, [users, query, role, accountState]);
 
+  const columns: TableColumn<OwnerUser>[] = [
+    ...BASE_COLUMNS,
+    {
+      header: "إجراءات",
+      cell: (user) => (
+        <UserActions
+          user={user}
+          disabled={busy}
+          onToggle={(target) => setPending({ kind: "toggle", user: target })}
+          onReset={(target) => setPending({ kind: "reset", user: target })}
+          onEnsure={(target) => setPending({ kind: "ensure", user: target })}
+        />
+      ),
+    },
+  ];
+
+  async function confirmPending() {
+    if (!pending || busy) return;
+
+    const { kind, user } = pending;
+    setBusyUserId(user.id);
+    setNotice(null);
+
+    try {
+      if (kind === "toggle") {
+        const active = !user.is_active;
+        const result = await setUserActive(user.id, active);
+
+        if (!result.ok) {
+          setPending(null);
+          setNotice({ kind: "error", text: ownerAdminErrorMessage(result.code) });
+          return;
+        }
+
+        setPending(null);
+        setNotice({
+          kind: "success",
+          text: active
+            ? `تم تفعيل حساب ${user.name}.`
+            : `تم تعطيل حساب ${user.name} وقطع جلساته.`,
+        });
+        await refresh();
+        return;
+      }
+
+      const password = generateTemporaryPassword();
+      const result = await invokeOwnerAdmin({
+        op: kind === "reset" ? "reset_password" : "ensure_auth",
+        user_id: user.id,
+        password,
+      });
+
+      if (result.ok !== true) {
+        setPending(null);
+        setNotice({
+          kind: "error",
+          text: ownerAdminErrorMessage(result.code ?? result.error),
+        });
+        return;
+      }
+
+      setPending(null);
+      setCopied(false);
+      setCredential({ userName: user.name, password, kind });
+      await refresh();
+    } finally {
+      setBusyUserId(null);
+    }
+  }
+
+  async function copyPassword() {
+    if (!credential) return;
+
+    try {
+      await navigator.clipboard.writeText(credential.password);
+      setCopied(true);
+    } catch {
+      setNotice({
+        kind: "error",
+        text: "تعذّر النسخ تلقائيًا. حدّد كلمة المرور وانسخها يدويًا.",
+      });
+    }
+  }
+
   const loading = status === "loading";
 
   return (
@@ -132,12 +345,9 @@ export function UsersList() {
         <div>
           <h2 className="text-lg font-bold text-az-ink">المستخدمون</h2>
           <p className="mt-1 text-xs text-az-muted">
-            ابحث وصفّي حسابات المنصة حسب الدور والحالة.
+            ابحث وصفّي الحسابات، وأدر التفعيل وكلمات المرور وحسابات الدخول.
           </p>
         </div>
-        <Pill tone="neutral" size="md">
-          عرض فقط
-        </Pill>
       </div>
 
       <Card>
@@ -185,7 +395,7 @@ export function UsersList() {
             <Button
               variant="outline"
               onClick={() => void refresh()}
-              disabled={loading}
+              disabled={loading || busy}
               aria-busy={loading}
               className="w-full"
             >
@@ -198,6 +408,20 @@ export function UsersList() {
               تحديث
             </Button>
           </div>
+
+          {notice ? (
+            <div
+              role={notice.kind === "error" ? "alert" : "status"}
+              className={cn(
+                "mt-3 rounded-az-sm border px-3 py-2 text-xs leading-5",
+                notice.kind === "error"
+                  ? "border-az-danger/20 bg-az-danger-bg text-az-danger"
+                  : "border-az-ok/20 bg-az-ok-bg text-az-ok",
+              )}
+            >
+              {notice.text}
+            </div>
+          ) : null}
 
           <div className="mt-4">
             {loading ? (
@@ -219,7 +443,7 @@ export function UsersList() {
               />
             ) : (
               <ResponsiveTable
-                columns={COLUMNS}
+                columns={columns}
                 rows={filtered}
                 getRowKey={(user) => String(user.id)}
                 caption="قائمة مستخدمي المنصة"
@@ -229,6 +453,92 @@ export function UsersList() {
           </div>
         </CardContent>
       </Card>
+
+      <Modal
+        open={pending !== null}
+        onClose={() => {
+          if (!busy) setPending(null);
+        }}
+        title={pendingTitle(pending)}
+        closeOnBackdrop={!busy}
+        closeOnEscape={!busy}
+        footer={
+          <>
+            <Button
+              variant="outline"
+              onClick={() => setPending(null)}
+              disabled={busy}
+            >
+              إلغاء
+            </Button>
+            <Button
+              variant={
+                pending?.kind === "toggle" && pending.user.is_active
+                  ? "danger"
+                  : "gold"
+              }
+              onClick={() => void confirmPending()}
+              disabled={busy}
+              aria-busy={busy}
+            >
+              {busy ? (
+                <Loader2
+                  className="h-4 w-4 animate-spin"
+                  aria-hidden="true"
+                />
+              ) : null}
+              تأكيد
+            </Button>
+          </>
+        }
+      >
+        <p className="leading-7 text-az-muted">{pendingBody(pending)}</p>
+      </Modal>
+
+      <Modal
+        open={credential !== null}
+        onClose={() => setCredential(null)}
+        title={
+          credential?.kind === "ensure"
+            ? "تم إنشاء حساب الدخول"
+            : "تم تعيين كلمة مرور مؤقتة"
+        }
+        description="انسخ كلمة المرور الآن؛ لن تُعرض مرة أخرى."
+        footer={<Button onClick={() => setCredential(null)}>تم</Button>}
+      >
+        <p className="text-sm leading-7 text-az-muted">
+          {credential?.kind === "ensure"
+            ? "أُنشئ حساب دخول للمستخدم"
+            : "عُيّنت كلمة مرور مؤقتة للمستخدم"}{" "}
+          <span className="font-bold text-az-ink">
+            {credential?.userName}
+          </span>
+          .
+        </p>
+
+        <div className="mt-3 rounded-az-sm border border-az-line bg-az-subtle px-3 py-3">
+          <code
+            dir="ltr"
+            className="block select-all text-center text-base font-bold tracking-[0.2em] text-az-ink"
+          >
+            {credential?.password}
+          </code>
+        </div>
+
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => void copyPassword()}
+          className="mt-3 w-full"
+        >
+          {copied ? (
+            <Check className="h-3.5 w-3.5" aria-hidden="true" />
+          ) : (
+            <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+          )}
+          {copied ? "تم النسخ" : "نسخ كلمة المرور"}
+        </Button>
+      </Modal>
     </div>
   );
 }
