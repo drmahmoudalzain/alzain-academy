@@ -37,5 +37,6 @@ export const NAV_ICONS: Record<NavIcon, LucideIcon> = {
   results: GraduationCap,
   academic: CalendarDays,
   archive: Archive,
+  publication: FileText,
   settings: Settings,
 };

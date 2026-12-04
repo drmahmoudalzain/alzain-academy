@@ -36,6 +36,11 @@ export const PORTALS: Record<PortalKey, PortalConfig> = {
         title: "الأكاديمية",
         items: [
           { label: "العام الدراسي", icon: "academic", href: "/owner/academic" },
+          {
+            label: "النشر العلمي",
+            icon: "publication",
+            href: "/publications",
+          },
           { label: "التقرير الشامل", icon: "reports", href: "/owner/reports" },
           { label: "الأرشيف", icon: "archive", href: "/owner/archive" },
           { label: "الإعدادات", icon: "settings", href: "/owner/settings" },
@@ -62,6 +67,11 @@ export const PORTALS: Record<PortalKey, PortalConfig> = {
           { label: "اختباراتي", icon: "exams", href: "/teacher/exams" },
           { label: "طلابي", icon: "users", href: "/teacher/students" },
           { label: "نتائج المقررات", icon: "results", href: "/teacher/results" },
+          {
+            label: "النشر العلمي",
+            icon: "publication",
+            href: "/publications",
+          },
         ],
       },
     ],

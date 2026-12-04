@@ -107,14 +107,6 @@ export function StudentAssignmentsPage() {
     });
   }, [assignments, courseFilter, statusFilter, query]);
 
-  const counts = useMemo(() => {
-    const result: Record<string, number> = { all: assignments.length };
-    for (const assignment of assignments) {
-      result[assignment.status] = (result[assignment.status] ?? 0) + 1;
-    }
-    return result;
-  }, [assignments]);
-
   function openSubmit(assignment: StudentAssignment) {
     setTarget(assignment);
     setText("");
