@@ -7,7 +7,7 @@
 
 - **تاريخ الإنجاز:** 2026-12-04
 - **الفرع:** `feat/SEC-002-edge-functions-audit`
-- **Commit/PR:** سيُضاف بعد إنشاء PR.
+- **Commit/PR:** cf95613 · PR #56.
 - **الوصف:** تدقيق الدوال الأربع (`academy-login`, `ai-chat`, `owner-user-admin`, `legacy-login`) و`config.toml`:
   - التحقق من `verify_jwt` والمصادقة والصلاحيات واستخدام `service_role`.
   - تتبّع المستدعين من التطبيق الحالي `src/`.
