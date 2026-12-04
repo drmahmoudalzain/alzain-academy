@@ -22,6 +22,7 @@ export const PORTALS: Record<PortalKey, PortalConfig> = {
         title: "الرئيسية",
         items: [
           { label: "لوحة التحكم", icon: "home", href: "/owner" },
+          { label: "حسابي", icon: "account", href: "/account" },
           { label: "المساعد الذكي", icon: "ai", href: "/ai-assistant" },
         ],
       },
@@ -60,7 +61,10 @@ export const PORTALS: Record<PortalKey, PortalConfig> = {
     nav: [
       {
         title: "الرئيسية",
-        items: [{ label: "لوحة التحكم", icon: "home", href: "/teacher" }],
+        items: [
+          { label: "لوحة التحكم", icon: "home", href: "/teacher" },
+          { label: "حسابي", icon: "account", href: "/account" },
+        ],
       },
       {
         title: "التدريس",
@@ -88,7 +92,10 @@ export const PORTALS: Record<PortalKey, PortalConfig> = {
     nav: [
       {
         title: "الرئيسية",
-        items: [{ label: "لوحة التحكم", icon: "home", href: "/assistant" }],
+        items: [
+          { label: "لوحة التحكم", icon: "home", href: "/assistant" },
+          { label: "حسابي", icon: "account", href: "/account" },
+        ],
       },
       {
         title: "العمل اليومي",
@@ -111,7 +118,10 @@ export const PORTALS: Record<PortalKey, PortalConfig> = {
     nav: [
       {
         title: "الرئيسية",
-        items: [{ label: "لوحة التحكم", icon: "home", href: "/student" }],
+        items: [
+          { label: "لوحة التحكم", icon: "home", href: "/student" },
+          { label: "حسابي", icon: "account", href: "/account" },
+        ],
       },
       {
         title: "التعلّم",

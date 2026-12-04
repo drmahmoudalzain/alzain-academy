@@ -16,6 +16,7 @@ export type NavIcon =
   | "academic"
   | "archive"
   | "publication"
+  | "account"
   | "settings";
 
 export type NavItem = {

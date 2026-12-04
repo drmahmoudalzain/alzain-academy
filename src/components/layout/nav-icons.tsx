@@ -14,6 +14,7 @@ import {
   Settings,
   Sparkles,
   Star,
+  UserRound,
   Users,
   Video,
   type LucideIcon,
@@ -38,5 +39,6 @@ export const NAV_ICONS: Record<NavIcon, LucideIcon> = {
   academic: CalendarDays,
   archive: Archive,
   publication: FileText,
+  account: UserRound,
   settings: Settings,
 };
