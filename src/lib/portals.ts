@@ -29,7 +29,7 @@ export const PORTALS: Record<PortalKey, PortalConfig> = {
           { label: "الموظفون", icon: "users", href: "/owner/staff" },
           { label: "المقررات", icon: "courses", href: "/owner/courses" },
           { label: "المحاضرات", icon: "lectures", href: "/owner/lectures" },
-          { label: "الطلاب", icon: "users" },
+          { label: "الطلاب", icon: "users", href: "/owner/students" },
         ],
       },
       {
