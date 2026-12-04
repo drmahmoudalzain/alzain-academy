@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Sans_Arabic, Inter } from "next/font/google";
+import { AuthProvider } from "@/lib/auth/session";
 import "./globals.css";
 
 const inter = Inter({
@@ -27,8 +28,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       dir="rtl"
       className={`${inter.variable} ${plexArabic.variable} h-full antialiased`}
     >
-      <body className="min-h-full bg-[var(--az-bg)] text-[var(--az-ink)]">
-        {children}
+      <body className="min-h-full bg-az-bg text-az-ink">
+        <AuthProvider>{children}</AuthProvider>
       </body>
     </html>
   );
