@@ -82,7 +82,7 @@ export const PORTALS: Record<PortalKey, PortalConfig> = {
           { label: "الطلاب", icon: "users" },
           { label: "المقررات", icon: "courses" },
           { label: "المحاضرات", icon: "lectures" },
-          { label: "الإشعارات", icon: "notifications" },
+          { label: "الإشعارات", icon: "notifications", href: "/notifications" },
         ],
       },
     ],
@@ -119,7 +119,7 @@ export const PORTALS: Record<PortalKey, PortalConfig> = {
         items: [
           { label: "المكتبة", icon: "library" },
           { label: "المساعد الذكي", icon: "ai" },
-          { label: "الإشعارات", icon: "notifications" },
+          { label: "الإشعارات", icon: "notifications", href: "/notifications" },
           { label: "المنتدى", icon: "forum" },
         ],
       },
