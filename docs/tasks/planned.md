@@ -11,19 +11,6 @@
 |---|---|---|---|---|
 | ENV-001 | إعداد Supabase الحالي: `.env.local` + client + أنواع أساسية | 20 | — | الاتصال بقاعدة الأكاديمية الحالية يعمل، ولا يوجد service_role |
 | UX-001 | جرد واجهات ومكونات منصة الزين | 30 | — | ملف `docs/03-PLATFORM-UI-MAP.md` يحتوي الصفحات والمكونات |
-| THEME-001 | توحيد tokens الأكاديمية في Tailwind v4 | 20 | — | ألوان/خطوط/حدود/ظلال موحدة وتعمل RTL |
-| SHELL-001 | إنشاء App Shell في App Router | 30 | THEME-001 | layout أساسي يحوي sidebar/topbar/content |
-| SHELL-002 | Sidebar وتفعيل العنصر النشط | 25 | SHELL-001 | يعمل على الديسكتوب والجوال |
-| SHELL-003 | Topbar والعنوان والرجوع والإشعارات | 20 | SHELL-001 | يعمل على كل الصفحات |
-| SHELL-004 | Bottom Navigation للجوال | 25 | SHELL-001 | 4 وجهات + المزيد، وحالة نشطة صحيحة |
-| UI-001 | أزرار وPills | 20 | THEME-001 | Variants موحدة وتعمل RTL |
-| UI-002 | بطاقات وإحصاءات | 20 | THEME-001 | Stat cards متجاوبة |
-| UI-003 | نماذج وحقول | 20 | THEME-001 | Input/Select/Field موحدة |
-| UI-004 | Tabs وبحث | 20 | THEME-001 | Tabs أفقية وبحث متجاوب |
-| UI-005 | جداول تتحول لبطاقات على الجوال | 30 | UI-002 | Desktop table + Mobile cards |
-| UI-006 | Empty/Skeleton/Modal | 30 | UI-002 | حالات موحدة وقابلة لإعادة الاستخدام |
-| ROUTE-001 | خريطة المسارات وحراسة البوابات | 25 | ENV-001 | owner/teacher/assistant/student لكل منها layout |
-| AUTH-001 | صفحة الدخول | 30 | ROUTE-001 | تعمل مع Supabase وأخطاء واضحة |
 | AUTH-002 | إدارة الجلسة وتسجيل الخروج | 20 | AUTH-001 | الجلسة تستمر وتنتهي بشكل صحيح |
 
 ## P1 — بوابة المالك
