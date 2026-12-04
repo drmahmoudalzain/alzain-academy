@@ -28,6 +28,7 @@ import type {
 } from "@/lib/owner/academic";
 import { formatCount, formatDate } from "@/lib/owner/format";
 import { useAcademicOverview } from "@/lib/owner/use-academic-overview";
+import { CourseResults } from "./course-results";
 
 const TERM_LABELS: Record<number, string> = { 1: "الأول", 2: "الثاني" };
 
@@ -281,6 +282,12 @@ export function AcademicOverviewPage() {
               ) : null}
             </CardContent>
           </Card>
+
+          <CourseResults
+            years={data?.years ?? []}
+            semesters={data?.semesters ?? []}
+            openYearId={data?.openYearId ?? null}
+          />
         </>
       )}
     </div>
