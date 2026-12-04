@@ -20,7 +20,10 @@ export const PORTALS: Record<PortalKey, PortalConfig> = {
     nav: [
       {
         title: "الرئيسية",
-        items: [{ label: "لوحة التحكم", icon: "home", href: "/owner" }],
+        items: [
+          { label: "لوحة التحكم", icon: "home", href: "/owner" },
+          { label: "المساعد الذكي", icon: "ai", href: "/ai-assistant" },
+        ],
       },
       {
         title: "الإدارة",
@@ -72,6 +75,7 @@ export const PORTALS: Record<PortalKey, PortalConfig> = {
             icon: "publication",
             href: "/publications",
           },
+          { label: "المساعد الذكي", icon: "ai", href: "/ai-assistant" },
         ],
       },
     ],
@@ -93,6 +97,7 @@ export const PORTALS: Record<PortalKey, PortalConfig> = {
           { label: "المقررات", icon: "courses" },
           { label: "المحاضرات", icon: "lectures" },
           { label: "الإشعارات", icon: "notifications", href: "/notifications" },
+          { label: "المساعد الذكي", icon: "ai", href: "/ai-assistant" },
         ],
       },
     ],
@@ -128,7 +133,7 @@ export const PORTALS: Record<PortalKey, PortalConfig> = {
         title: "الدعم",
         items: [
           { label: "المكتبة", icon: "library", href: "/library" },
-          { label: "المساعد الذكي", icon: "ai" },
+          { label: "المساعد الذكي", icon: "ai", href: "/ai-assistant" },
           { label: "الإشعارات", icon: "notifications", href: "/notifications" },
           { label: "المنتدى", icon: "forum", href: "/forum" },
         ],
