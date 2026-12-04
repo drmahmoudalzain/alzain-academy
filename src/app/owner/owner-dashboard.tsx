@@ -19,13 +19,9 @@ import { Pill } from "@/components/ui/pill";
 import { SkeletonStatCard } from "@/components/ui/skeleton";
 import { StatCard, StatGrid, type StatTone } from "@/components/ui/stat-card";
 import { useAuth } from "@/lib/auth/session";
+import { formatCount } from "@/lib/owner/format";
 import { useOwnerDashboard } from "@/lib/owner/use-owner-dashboard";
-
-const numberFormat = new Intl.NumberFormat("ar-EG");
-
-function formatCount(value: number | null): string {
-  return value === null ? "—" : numberFormat.format(value);
-}
+import { OwnerActivity } from "./owner-activity";
 
 const ACTIONS: Array<{
   label: string;
@@ -206,44 +202,52 @@ export function OwnerDashboard() {
         ) : null}
       </section>
 
-      <Card>
-        <CardHeader>
-          <div>
-            <CardTitle>إجراءات سريعة</CardTitle>
-            <p className="mt-1 text-[11px] text-az-muted">
-              تُفعّل كل إجراء بعد نقل صفحته إلى الواجهة الجديدة.
-            </p>
-          </div>
-          <Pill tone="warning" size="sm">
-            قيد التفعيل
-          </Pill>
-        </CardHeader>
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:items-start">
+        <Card>
+          <CardHeader>
+            <div>
+              <CardTitle>إجراءات سريعة</CardTitle>
+              <p className="mt-1 text-[11px] text-az-muted">
+                تُفعّل كل إجراء بعد نقل صفحته إلى الواجهة الجديدة.
+              </p>
+            </div>
+            <Pill tone="warning" size="sm">
+              قيد التفعيل
+            </Pill>
+          </CardHeader>
 
-        <CardContent>
-          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {ACTIONS.map((action) => {
-              const Icon = action.icon;
+          <CardContent>
+            <ul className="grid gap-3 sm:grid-cols-2">
+              {ACTIONS.map((action) => {
+                const Icon = action.icon;
 
-              return (
-                <li
-                  key={action.label}
-                  className="flex flex-col items-center gap-2 rounded-az-md border border-az-line bg-az-subtle px-3 py-4 text-center"
-                >
-                  <span className="grid h-11 w-11 place-items-center rounded-full bg-az-surface text-az-muted shadow-az-sm">
-                    <Icon className="h-5 w-5" aria-hidden="true" />
-                  </span>
-                  <span className="text-xs font-bold text-az-muted">
-                    {action.label}
-                  </span>
-                  <Pill tone="neutral" size="sm">
-                    قريبًا
-                  </Pill>
-                </li>
-              );
-            })}
-          </ul>
-        </CardContent>
-      </Card>
+                return (
+                  <li
+                    key={action.label}
+                    className="flex flex-col items-center gap-2 rounded-az-md border border-az-line bg-az-subtle px-3 py-4 text-center"
+                  >
+                    <span className="grid h-11 w-11 place-items-center rounded-full bg-az-surface text-az-muted shadow-az-sm">
+                      <Icon className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                    <span className="text-xs font-bold text-az-muted">
+                      {action.label}
+                    </span>
+                    <Pill tone="neutral" size="sm">
+                      قريبًا
+                    </Pill>
+                  </li>
+                );
+              })}
+            </ul>
+          </CardContent>
+        </Card>
+
+        <OwnerActivity
+          notifications={data?.notifications ?? null}
+          loading={loading}
+          onRetry={() => void refresh()}
+        />
+      </div>
     </div>
   );
 }
