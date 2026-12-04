@@ -1,0 +1,369 @@
+"use client";
+
+import {
+  Archive,
+  Loader2,
+  RefreshCw,
+  RotateCcw,
+  WifiOff,
+} from "lucide-react";
+import { useMemo, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Select } from "@/components/ui/input";
+import { Modal } from "@/components/ui/modal";
+import { Pill } from "@/components/ui/pill";
+import {
+  ResponsiveTable,
+  type TableColumn,
+} from "@/components/ui/responsive-table";
+import { SearchInput } from "@/components/ui/search-input";
+import { SkeletonTable } from "@/components/ui/skeleton";
+import { cn } from "@/lib/cn";
+import {
+  setCourseArchived,
+  type OwnerCourse,
+} from "@/lib/owner/courses";
+import { formatCount } from "@/lib/owner/format";
+import { useOwnerCourses } from "@/lib/owner/use-owner-courses";
+
+const TRACK_LABELS: Record<string, string> = {
+  bachelor: "بكالوريوس مشترك",
+  bachelor_m: "بكالوريوس · ذكور",
+  bachelor_f: "بكالوريوس · إناث",
+  equiv: "معادل",
+  external: "خارجي",
+  grad: "دراسات عليا",
+};
+
+const LEVEL_LABELS: Record<number, string> = {
+  1: "الأول",
+  2: "الثاني",
+  3: "الثالث",
+  4: "الرابع",
+};
+
+type Notice = {
+  kind: "success" | "error";
+  text: string;
+};
+
+function trackLabel(track: string): string {
+  return TRACK_LABELS[track] ?? track ?? "—";
+}
+
+function ArchivePill({ archived }: { archived: boolean }) {
+  return (
+    <Pill tone={archived ? "neutral" : "success"} size="sm" dot>
+      {archived ? "مؤرشف" : "نشط"}
+    </Pill>
+  );
+}
+
+const BASE_COLUMNS: TableColumn<OwnerCourse>[] = [
+  {
+    header: "المقرر",
+    primary: true,
+    cell: (course) => (
+      <span className="block">
+        <span className="block font-semibold">{course.title || "—"}</span>
+        <span
+          lang="en"
+          dir="ltr"
+          className="mt-0.5 block text-[11px] font-medium text-az-muted"
+        >
+          {course.code || "—"}
+        </span>
+      </span>
+    ),
+  },
+  {
+    header: "المسار",
+    cell: (course) => trackLabel(course.track),
+  },
+  {
+    header: "المستوى",
+    cell: (course) =>
+      course.level ? (LEVEL_LABELS[course.level] ?? String(course.level)) : "—",
+  },
+  {
+    header: "الأستاذ",
+    cell: (course) => course.teacher_name || "—",
+  },
+  {
+    header: "المقرر الأصل",
+    cell: (course) => (
+      <span lang="en" dir="ltr">
+        {course.parent_code || "—"}
+      </span>
+    ),
+  },
+  {
+    header: "الحالة",
+    cell: (course) => <ArchivePill archived={course.archived} />,
+  },
+];
+
+export function CoursesList() {
+  const { status, courses, refresh } = useOwnerCourses();
+  const [query, setQuery] = useState("");
+  const [track, setTrack] = useState("all");
+  const [archiveState, setArchiveState] = useState("active");
+  const [pending, setPending] = useState<OwnerCourse | null>(null);
+  const [busyId, setBusyId] = useState<number | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
+
+  const busy = busyId !== null;
+  const loading = status === "loading";
+
+  const filtered = useMemo(() => {
+    const search = query.trim().toLowerCase();
+
+    return courses.filter((course) => {
+      if (archiveState === "active" && course.archived) return false;
+      if (archiveState === "archived" && !course.archived) return false;
+      if (track !== "all" && course.track !== track) return false;
+
+      if (search) {
+        const haystack =
+          `${course.title} ${course.code} ${course.teacher_name ?? ""} ${course.parent_code ?? ""}`.toLowerCase();
+        if (!haystack.includes(search)) return false;
+      }
+
+      return true;
+    });
+  }, [courses, query, track, archiveState]);
+
+  const activeCount = courses.filter((course) => !course.archived).length;
+  const archivedCount = courses.length - activeCount;
+
+  async function confirmArchive() {
+    if (!pending || busy) return;
+
+    const course = pending;
+    const archived = !course.archived;
+    setBusyId(course.id);
+    setNotice(null);
+
+    try {
+      const result = await setCourseArchived(course, archived);
+
+      if (!result.ok) {
+        setPending(null);
+        setNotice({ kind: "error", text: result.error });
+        return;
+      }
+
+      setPending(null);
+      setNotice({
+        kind: "success",
+        text: archived
+          ? `تمت أرشفة «${course.title}».`
+          : `تم استرجاع «${course.title}».`,
+      });
+      await refresh();
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  const columns: TableColumn<OwnerCourse>[] = [
+    ...BASE_COLUMNS,
+    {
+      header: "إجراء",
+      cell: (course) => (
+        <Button
+          size="sm"
+          variant={course.archived ? "ghost" : "danger"}
+          disabled={busy}
+          onClick={() => setPending(course)}
+          aria-label={`${course.archived ? "استرجاع" : "أرشفة"} مقرر ${course.title}`}
+          className="whitespace-nowrap"
+        >
+          {course.archived ? (
+            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+          ) : (
+            <Archive className="h-3.5 w-3.5" aria-hidden="true" />
+          )}
+          {course.archived ? "استرجاع" : "أرشفة"}
+        </Button>
+      ),
+    },
+  ];
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-bold text-az-ink">المقررات</h2>
+          <p className="mt-1 text-xs text-az-muted">
+            ابحث وصفّي المقررات، وأرشفها أو استرجعها.
+          </p>
+        </div>
+
+        {status === "ready" ? (
+          <div className="flex flex-wrap gap-2">
+            <Pill tone="success" size="sm" dot>
+              نشطة: {formatCount(activeCount)}
+            </Pill>
+            <Pill tone="neutral" size="sm" dot>
+              مؤرشفة: {formatCount(archivedCount)}
+            </Pill>
+          </div>
+        ) : null}
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>قائمة المقررات</CardTitle>
+          {status === "ready" ? (
+            <Pill tone="neutral" size="sm">
+              {formatCount(filtered.length)} من {formatCount(courses.length)}
+            </Pill>
+          ) : null}
+        </CardHeader>
+
+        <CardContent>
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+            <SearchInput
+              wrapperClassName="sm:col-span-2 lg:col-span-2"
+              label="بحث في المقررات"
+              placeholder="بحث بالعنوان أو الرمز أو الأستاذ…"
+              autoComplete="off"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+
+            <Select
+              aria-label="تصفية حسب المسار"
+              value={track}
+              onChange={(event) => setTrack(event.target.value)}
+            >
+              <option value="all">كل المسارات</option>
+              {Object.entries(TRACK_LABELS).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </Select>
+
+            <Select
+              aria-label="تصفية حسب حالة الأرشفة"
+              value={archiveState}
+              onChange={(event) => setArchiveState(event.target.value)}
+            >
+              <option value="active">النشطة</option>
+              <option value="archived">المؤرشفة</option>
+              <option value="all">الكل</option>
+            </Select>
+
+            <Button
+              variant="outline"
+              onClick={() => void refresh()}
+              disabled={loading || busy}
+              aria-busy={loading}
+              className="w-full"
+            >
+              <RefreshCw
+                className={
+                  loading ? "h-3.5 w-3.5 animate-spin" : "h-3.5 w-3.5"
+                }
+                aria-hidden="true"
+              />
+              تحديث
+            </Button>
+          </div>
+
+          {notice ? (
+            <div
+              role={notice.kind === "error" ? "alert" : "status"}
+              className={cn(
+                "mt-3 rounded-az-sm border px-3 py-2 text-xs leading-5",
+                notice.kind === "error"
+                  ? "border-az-danger/20 bg-az-danger-bg text-az-danger"
+                  : "border-az-ok/20 bg-az-ok-bg text-az-ok",
+              )}
+            >
+              {notice.text}
+            </div>
+          ) : null}
+
+          <div className="mt-4">
+            {loading ? (
+              <SkeletonTable rows={6} />
+            ) : status === "error" ? (
+              <EmptyState
+                icon={WifiOff}
+                title="تعذّر تحميل المقررات"
+                description="تحقّق من الاتصال وصلاحية الحساب ثم أعد المحاولة."
+                action={
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => void refresh()}
+                  >
+                    إعادة المحاولة
+                  </Button>
+                }
+              />
+            ) : (
+              <ResponsiveTable
+                columns={columns}
+                rows={filtered}
+                getRowKey={(course) => String(course.id)}
+                caption="قائمة مقررات المنصة"
+                emptyState={
+                  courses.length === 0
+                    ? "لا توجد مقررات مسجلة بعد."
+                    : "لا توجد نتائج مطابقة للبحث أو التصفية."
+                }
+              />
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
+      <Modal
+        open={pending !== null}
+        onClose={() => {
+          if (!busy) setPending(null);
+        }}
+        title={pending?.archived ? "استرجاع المقرر" : "أرشفة المقرر"}
+        closeOnBackdrop={!busy}
+        closeOnEscape={!busy}
+        footer={
+          <>
+            <Button
+              variant="outline"
+              onClick={() => setPending(null)}
+              disabled={busy}
+            >
+              إلغاء
+            </Button>
+            <Button
+              variant={pending?.archived ? "gold" : "danger"}
+              onClick={() => void confirmArchive()}
+              disabled={busy}
+              aria-busy={busy}
+            >
+              {busy ? (
+                <Loader2
+                  className="h-4 w-4 animate-spin"
+                  aria-hidden="true"
+                />
+              ) : null}
+              {pending?.archived ? "استرجاع" : "أرشفة"}
+            </Button>
+          </>
+        }
+      >
+        <p className="leading-7 text-az-muted">
+          {pending?.archived
+            ? `سيُسترجَع «${pending?.title}» إلى قائمة المقررات النشطة.`
+            : `ستُؤرشف «${pending?.title}» وتختفي من القوائم النشطة، مع بقاء بياناتها.`}
+        </p>
+      </Modal>
+    </div>
+  );
+}
