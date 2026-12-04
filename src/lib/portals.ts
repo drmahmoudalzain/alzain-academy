@@ -110,7 +110,7 @@ export const PORTALS: Record<PortalKey, PortalConfig> = {
       {
         title: "التحصيل",
         items: [
-          { label: "درجاتي", icon: "grades" },
+          { label: "درجاتي", icon: "grades", href: "/student/grades" },
           { label: "نقاطي", icon: "points" },
         ],
       },
