@@ -1,14 +1,12 @@
 import { Construction } from "lucide-react";
-import type { ReactNode } from "react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PORTALS, type PortalKey } from "@/lib/portals";
 
 type PortalHomeProps = {
   portal: PortalKey;
-  children?: ReactNode;
 };
 
-export function PortalHome({ portal, children }: PortalHomeProps) {
+export function PortalHome({ portal }: PortalHomeProps) {
   const config = PORTALS[portal];
 
   return (
@@ -22,8 +20,6 @@ export function PortalHome({ portal, children }: PortalHomeProps) {
           {config.description}
         </p>
       </section>
-
-      {children}
 
       <EmptyState
         className="mt-4"
