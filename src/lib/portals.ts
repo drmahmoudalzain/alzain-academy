@@ -35,7 +35,7 @@ export const PORTALS: Record<PortalKey, PortalConfig> = {
       {
         title: "الأكاديمية",
         items: [
-          { label: "العام الدراسي", icon: "academic" },
+          { label: "العام الدراسي", icon: "academic", href: "/owner/academic" },
           { label: "التقرير الشامل", icon: "reports" },
           { label: "الأرشيف", icon: "archive" },
           { label: "الإعدادات", icon: "settings" },
