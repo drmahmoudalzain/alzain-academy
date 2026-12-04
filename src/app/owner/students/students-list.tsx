@@ -1,6 +1,6 @@
 "use client";
 
-import { RefreshCw, WifiOff } from "lucide-react";
+import { Eye, RefreshCw, WifiOff } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -16,6 +16,7 @@ import { cn } from "@/lib/cn";
 import { formatCount } from "@/lib/owner/format";
 import type { OwnerStudent } from "@/lib/owner/students";
 import { useOwnerStudents } from "@/lib/owner/use-owner-students";
+import { StudentDetailsModal } from "./student-details";
 
 const TRACK_LABELS: Record<string, string> = {
   bachelor: "بكالوريوس مشترك",
@@ -153,10 +154,15 @@ const COLUMNS: TableColumn<OwnerStudent>[] = [
 ];
 
 export function StudentsList() {
-  const { status, students, refresh } = useOwnerStudents();
+  const { status, students, courses, refresh } = useOwnerStudents();
   const [query, setQuery] = useState("");
   const [track, setTrack] = useState("all");
   const [level, setLevel] = useState("all");
+  const [selected, setSelected] = useState<OwnerStudent | null>(null);
+  const [notice, setNotice] = useState<{
+    kind: "success" | "error";
+    text: string;
+  } | null>(null);
 
   const loading = status === "loading";
 
@@ -212,6 +218,30 @@ export function StudentsList() {
     }
     return counts;
   }, [students]);
+
+  const columns: TableColumn<OwnerStudent>[] = [
+    ...COLUMNS,
+    {
+      header: "إجراء",
+      cell: (student) => (
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={() => setSelected(student)}
+          aria-label={`عرض بيانات ${student.name}`}
+          className="whitespace-nowrap"
+        >
+          <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+          التفاصيل
+        </Button>
+      ),
+    },
+  ];
+
+  function handleChanged(text: string) {
+    setNotice({ kind: "success", text });
+    void refresh();
+  }
 
   return (
     <div className="space-y-4">
@@ -302,6 +332,20 @@ export function StudentsList() {
             </div>
           </div>
 
+          {notice ? (
+            <div
+              role={notice.kind === "error" ? "alert" : "status"}
+              className={cn(
+                "mt-3 rounded-az-sm border px-3 py-2 text-xs leading-5",
+                notice.kind === "error"
+                  ? "border-az-danger/20 bg-az-danger-bg text-az-danger"
+                  : "border-az-ok/20 bg-az-ok-bg text-az-ok",
+              )}
+            >
+              {notice.text}
+            </div>
+          ) : null}
+
           <div className="mt-4">
             {loading ? (
               <SkeletonTable rows={6} />
@@ -322,7 +366,7 @@ export function StudentsList() {
               />
             ) : (
               <ResponsiveTable
-                columns={COLUMNS}
+                columns={columns}
                 rows={filtered}
                 getRowKey={(student) => String(student.id)}
                 caption="قائمة طلاب المنصة"
@@ -336,6 +380,15 @@ export function StudentsList() {
           </div>
         </CardContent>
       </Card>
+
+      {selected ? (
+        <StudentDetailsModal
+          student={selected}
+          courses={courses}
+          onClose={() => setSelected(null)}
+          onChanged={handleChanged}
+        />
+      ) : null}
     </div>
   );
 }

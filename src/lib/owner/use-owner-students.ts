@@ -1,13 +1,18 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { fetchOwnerStudents, type OwnerStudent } from "./students";
+import {
+  fetchOwnerStudents,
+  type OwnerStudent,
+  type OwnerStudentCourse,
+} from "./students";
 
 export type OwnerStudentsStatus = "loading" | "ready" | "error";
 
 export function useOwnerStudents() {
   const [status, setStatus] = useState<OwnerStudentsStatus>("loading");
   const [students, setStudents] = useState<OwnerStudent[]>([]);
+  const [courses, setCourses] = useState<OwnerStudentCourse[]>([]);
 
   useEffect(() => {
     let active = true;
@@ -15,7 +20,8 @@ export function useOwnerStudents() {
     void fetchOwnerStudents()
       .then((data) => {
         if (!active) return;
-        setStudents(data);
+        setStudents(data.students);
+        setCourses(data.courses);
         setStatus("ready");
       })
       .catch(() => {
@@ -32,12 +38,13 @@ export function useOwnerStudents() {
     setStatus("loading");
     try {
       const data = await fetchOwnerStudents();
-      setStudents(data);
+      setStudents(data.students);
+      setCourses(data.courses);
       setStatus("ready");
     } catch {
       setStatus("error");
     }
   }, []);
 
-  return { status, students, refresh };
+  return { status, students, courses, refresh };
 }
