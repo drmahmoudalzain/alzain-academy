@@ -1,6 +1,6 @@
 "use client";
 
-import { RefreshCw, WifiOff } from "lucide-react";
+import { Plus, RefreshCw, WifiOff } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,9 +12,11 @@ import {
   type TableColumn,
 } from "@/components/ui/responsive-table";
 import { SkeletonTable } from "@/components/ui/skeleton";
+import { cn } from "@/lib/cn";
 import { formatAbsoluteTime, formatCount } from "@/lib/owner/format";
 import type { OwnerLecture } from "@/lib/owner/lectures";
 import { useOwnerLectures } from "@/lib/owner/use-owner-lectures";
+import { LectureFormModal } from "./lecture-form";
 
 const TYPE_LABELS: Record<string, string> = {
   direct: "مباشر",
@@ -122,6 +124,11 @@ export function LecturesList() {
   const [courseId, setCourseId] = useState("all");
   const [type, setType] = useState("all");
   const [attendance, setAttendance] = useState("all");
+  const [formOpen, setFormOpen] = useState(false);
+  const [notice, setNotice] = useState<{
+    kind: "success" | "error";
+    text: string;
+  } | null>(null);
 
   const loading = status === "loading";
 
@@ -147,13 +154,30 @@ export function LecturesList() {
     });
   }, [lectures, courseId, type, attendance]);
 
+  function handleLectureSaved(message: string) {
+    setFormOpen(false);
+    setNotice({ kind: "success", text: message });
+    void refresh();
+  }
+
   return (
     <div className="space-y-4">
-      <div>
-        <h2 className="text-lg font-bold text-az-ink">المحاضرات</h2>
-        <p className="mt-1 text-xs text-az-muted">
-          تصفّح محاضرات المقررات حسب المقرر والنوع وحالة التحضير.
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-bold text-az-ink">المحاضرات</h2>
+          <p className="mt-1 text-xs text-az-muted">
+            تصفّح محاضرات المقررات حسب المقرر والنوع وحالة التحضير.
+          </p>
+        </div>
+
+        <Button
+          onClick={() => setFormOpen(true)}
+          disabled={courses.length === 0 && !loading}
+          title={courses.length === 0 ? "أضف مقررًا أولًا." : undefined}
+        >
+          <Plus className="h-4 w-4" aria-hidden="true" />
+          إضافة محاضرة
+        </Button>
       </div>
 
       <Card>
@@ -226,6 +250,20 @@ export function LecturesList() {
             </p>
           ) : null}
 
+          {notice ? (
+            <div
+              role={notice.kind === "error" ? "alert" : "status"}
+              className={cn(
+                "mt-3 rounded-az-sm border px-3 py-2 text-xs leading-5",
+                notice.kind === "error"
+                  ? "border-az-danger/20 bg-az-danger-bg text-az-danger"
+                  : "border-az-ok/20 bg-az-ok-bg text-az-ok",
+              )}
+            >
+              {notice.text}
+            </div>
+          ) : null}
+
           <div className="mt-4">
             {loading ? (
               <SkeletonTable rows={6} />
@@ -260,6 +298,14 @@ export function LecturesList() {
           </div>
         </CardContent>
       </Card>
+
+      {formOpen ? (
+        <LectureFormModal
+          courses={courses}
+          onClose={() => setFormOpen(false)}
+          onSaved={handleLectureSaved}
+        />
+      ) : null}
     </div>
   );
 }
