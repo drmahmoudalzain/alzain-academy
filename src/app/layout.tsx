@@ -27,7 +27,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       dir="rtl"
       className={`${inter.variable} ${plexArabic.variable} h-full antialiased`}
     >
-      <body className="min-h-full bg-[var(--az-bg)] text-[var(--az-ink)]">
+      <body className="min-h-full bg-az-bg text-az-ink">
         {children}
       </body>
     </html>
