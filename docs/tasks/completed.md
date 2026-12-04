@@ -7,7 +7,7 @@
 
 - **تاريخ الإنجاز:** 2026-12-04
 - **الفرع:** `feat/ROUTE-001-portal-routes`
-- **Commit/PR:** سيُضاف بعد إنشاء PR.
+- **Commit/PR:** `fb8a62a` — https://github.com/drmahmoudalzain/alzain-academy/pull/14
 - **الوصف:** إنشاء `src/lib/portals.ts` كخريطة بوابات (تسمية، عنوان، وصف، تنقل)، و`PortalChrome` في `layout.tsx` لكل بوابة (`/owner`, `/teacher`, `/assistant`, `/student`) فوق `AppShell`، وصفحات تمهيدية عبر `PortalHome`، وتوسيع `NavIcon` بأيقونات البوابات.
 - **التحقق:** نجح `npm run check` (`eslint` + `next build`)، وظهرت 10 صفحات ثابتة، وتأكد وجود الهيكل وحالة `aria-current="page"` في مخرجات البوابات الأربع.
 - **ملاحظات:** حراسة الجلسة والصلاحيات الفعلية مؤجلة إلى AUTH-001 حسب الخطة؛ هذه المهمة تجهّز البنية التي تستضيفها. لم تُستخدم بيانات أو استعلامات Supabase، لذا لا تعتمد على دمج ENV-001.
