@@ -7,8 +7,10 @@ import {
   EyeOff,
   KeyRound,
   Loader2,
+  Pencil,
   RefreshCw,
   ShieldCheck,
+  UserPlus,
   WifiOff,
 } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -34,6 +36,7 @@ import {
 import { formatCount, formatDate } from "@/lib/owner/format";
 import { useOwnerUsers } from "@/lib/owner/use-owner-users";
 import type { OwnerUser } from "@/lib/owner/users";
+import { UserFormModal, type UserFormSaveResult } from "./user-form";
 
 const ROLE_LABELS: Record<string, string> = {
   owner: "مالك",
@@ -50,7 +53,8 @@ type PendingAction =
 type Credential = {
   userName: string;
   password: string;
-  kind: "reset" | "ensure";
+  kind: "reset" | "ensure" | "created";
+  platformId?: string;
 };
 
 type Notice = {
@@ -80,6 +84,7 @@ function StatusPill({ active }: { active: boolean }) {
 type UserActionsProps = {
   user: OwnerUser;
   disabled: boolean;
+  onEdit: (user: OwnerUser) => void;
   onToggle: (user: OwnerUser) => void;
   onReset: (user: OwnerUser) => void;
   onEnsure: (user: OwnerUser) => void;
@@ -88,12 +93,25 @@ type UserActionsProps = {
 function UserActions({
   user,
   disabled,
+  onEdit,
   onToggle,
   onReset,
   onEnsure,
 }: UserActionsProps) {
   return (
     <div className="flex flex-wrap items-center justify-end gap-1.5">
+      <Button
+        size="sm"
+        variant="ghost"
+        disabled={disabled}
+        onClick={() => onEdit(user)}
+        aria-label={`تعديل ${user.name}`}
+        className="whitespace-nowrap"
+      >
+        <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+        تعديل
+      </Button>
+
       <Button
         size="sm"
         variant="ghost"
@@ -222,6 +240,8 @@ export function UsersList() {
   const [notice, setNotice] = useState<Notice | null>(null);
   const [busyUserId, setBusyUserId] = useState<number | null>(null);
   const [copied, setCopied] = useState(false);
+  const [formOpen, setFormOpen] = useState(false);
+  const [editing, setEditing] = useState<OwnerUser | null>(null);
 
   const busy = busyUserId !== null;
 
@@ -261,6 +281,10 @@ export function UsersList() {
         <UserActions
           user={user}
           disabled={busy}
+          onEdit={(target) => {
+            setEditing(target);
+            setFormOpen(true);
+          }}
           onToggle={(target) => setPending({ kind: "toggle", user: target })}
           onReset={(target) => setPending({ kind: "reset", user: target })}
           onEnsure={(target) => setPending({ kind: "ensure", user: target })}
@@ -337,6 +361,34 @@ export function UsersList() {
     }
   }
 
+  function handleFormSaved(result: UserFormSaveResult) {
+    setFormOpen(false);
+    setEditing(null);
+    setPending(null);
+
+    if (result.kind === "created") {
+      setCopied(false);
+      setCredential({
+        userName: result.name,
+        password: result.password,
+        kind: "created",
+        platformId: result.platformId,
+      });
+      setNotice({
+        kind: "success",
+        text: `تم إنشاء حساب ${result.name} برمز ${result.platformId}.`,
+      });
+    } else {
+      setNotice(
+        result.warning
+          ? { kind: "error", text: result.warning }
+          : { kind: "success", text: "تم حفظ التعديلات." },
+      );
+    }
+
+    void refresh();
+  }
+
   const loading = status === "loading";
 
   return (
@@ -348,6 +400,16 @@ export function UsersList() {
             ابحث وصفّي الحسابات، وأدر التفعيل وكلمات المرور وحسابات الدخول.
           </p>
         </div>
+
+        <Button
+          onClick={() => {
+            setEditing(null);
+            setFormOpen(true);
+          }}
+        >
+          <UserPlus className="h-4 w-4" aria-hidden="true" />
+          إضافة مستخدم
+        </Button>
       </div>
 
       <Card>
@@ -454,6 +516,17 @@ export function UsersList() {
         </CardContent>
       </Card>
 
+      {formOpen ? (
+        <UserFormModal
+          user={editing}
+          onClose={() => {
+            setFormOpen(false);
+            setEditing(null);
+          }}
+          onSaved={handleFormSaved}
+        />
+      ) : null}
+
       <Modal
         open={pending !== null}
         onClose={() => {
@@ -499,27 +572,52 @@ export function UsersList() {
         open={credential !== null}
         onClose={() => setCredential(null)}
         title={
-          credential?.kind === "ensure"
-            ? "تم إنشاء حساب الدخول"
-            : "تم تعيين كلمة مرور مؤقتة"
+          credential?.kind === "created"
+            ? "تم إنشاء حساب المستخدم"
+            : credential?.kind === "ensure"
+              ? "تم إنشاء حساب الدخول"
+              : "تم تعيين كلمة مرور مؤقتة"
         }
-        description="انسخ كلمة المرور الآن؛ لن تُعرض مرة أخرى."
+        description={
+          credential?.kind === "created"
+            ? "انسخ رمز المنصة وكلمة المرور الآن؛ لن تُعرض مرة أخرى."
+            : "انسخ كلمة المرور الآن؛ لن تُعرض مرة أخرى."
+        }
         footer={<Button onClick={() => setCredential(null)}>تم</Button>}
       >
         <p className="text-sm leading-7 text-az-muted">
-          {credential?.kind === "ensure"
-            ? "أُنشئ حساب دخول للمستخدم"
-            : "عُيّنت كلمة مرور مؤقتة للمستخدم"}{" "}
+          {credential?.kind === "created"
+            ? "أُنشئ حساب للمستخدم"
+            : credential?.kind === "ensure"
+              ? "أُنشئ حساب دخول للمستخدم"
+              : "عُيّنت كلمة مرور مؤقتة للمستخدم"}{" "}
           <span className="font-bold text-az-ink">
             {credential?.userName}
           </span>
           .
         </p>
 
+        {credential?.platformId ? (
+          <div className="mt-3 rounded-az-sm border border-az-line bg-az-subtle px-3 py-2.5">
+            <p className="text-[11px] font-semibold text-az-muted">
+              رمز المنصة
+            </p>
+            <code
+              dir="ltr"
+              className="mt-1 block select-all text-center text-sm font-bold tracking-[0.2em] text-az-ink"
+            >
+              {credential.platformId}
+            </code>
+          </div>
+        ) : null}
+
         <div className="mt-3 rounded-az-sm border border-az-line bg-az-subtle px-3 py-3">
+          <p className="text-[11px] font-semibold text-az-muted">
+            كلمة المرور المؤقتة
+          </p>
           <code
             dir="ltr"
-            className="block select-all text-center text-base font-bold tracking-[0.2em] text-az-ink"
+            className="mt-1 block select-all text-center text-base font-bold tracking-[0.2em] text-az-ink"
           >
             {credential?.password}
           </code>

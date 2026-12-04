@@ -38,6 +38,35 @@ export function ownerAdminErrorMessage(code?: string | null): string {
   );
 }
 
+/** يفضّل كود الخطأ المترجم، ويُمرّر رسالة الخادم العربية كما هي. */
+export function ownerAdminResponseError(result: OwnerAdminResponse): string {
+  if (result.code) {
+    return ownerAdminErrorMessage(result.code);
+  }
+
+  if (result.error && /[\u0600-\u06FF]/.test(result.error)) {
+    return result.error;
+  }
+
+  return ownerAdminErrorMessage(result.error);
+}
+
+export async function allocatePlatformId(
+  role: string,
+  track?: string,
+): Promise<{ ok: true; platformId: string } | { ok: false }> {
+  const { data, error } = await getSupabaseClient().rpc(
+    "management_allocate_platform_id",
+    { p_role: role, p_track: track },
+  );
+
+  if (error || !data) {
+    return { ok: false };
+  }
+
+  return { ok: true, platformId: String(data).toUpperCase() };
+}
+
 export async function invokeOwnerAdmin(
   payload: Record<string, unknown>,
 ): Promise<OwnerAdminResponse> {
