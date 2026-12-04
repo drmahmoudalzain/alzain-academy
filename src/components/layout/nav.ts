@@ -3,7 +3,19 @@ export type NavIcon =
   | "users"
   | "courses"
   | "lectures"
-  | "reports";
+  | "reports"
+  | "exams"
+  | "assignments"
+  | "grades"
+  | "points"
+  | "library"
+  | "notifications"
+  | "forum"
+  | "ai"
+  | "results"
+  | "academic"
+  | "archive"
+  | "settings";
 
 export type NavItem = {
   label: string;
