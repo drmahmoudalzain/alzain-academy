@@ -4,9 +4,16 @@ const absoluteFormat = new Intl.DateTimeFormat("ar-EG", {
   dateStyle: "medium",
   timeStyle: "short",
 });
+const dateFormat = new Intl.DateTimeFormat("ar-EG", { dateStyle: "medium" });
 
 export function formatCount(value: number | null): string {
   return value === null ? "—" : numberFormat.format(value);
+}
+
+/** تاريخ فقط للجداول والقوائم. */
+export function formatDate(value: string): string {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "—" : dateFormat.format(date);
 }
 
 /** تاريخ مطلق للعرض في التلميح أو لقارئ الشاشة. */
