@@ -120,7 +120,7 @@ export const PORTALS: Record<PortalKey, PortalConfig> = {
           { label: "المكتبة", icon: "library" },
           { label: "المساعد الذكي", icon: "ai" },
           { label: "الإشعارات", icon: "notifications", href: "/notifications" },
-          { label: "المنتدى", icon: "forum" },
+          { label: "المنتدى", icon: "forum", href: "/forum" },
         ],
       },
     ],
