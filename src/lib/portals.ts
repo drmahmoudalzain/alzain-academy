@@ -26,7 +26,7 @@ export const PORTALS: Record<PortalKey, PortalConfig> = {
         title: "الإدارة",
         items: [
           { label: "المستخدمون", icon: "users", href: "/owner/users" },
-          { label: "الموظفون", icon: "users" },
+          { label: "الموظفون", icon: "users", href: "/owner/staff" },
           { label: "المقررات", icon: "courses" },
           { label: "المحاضرات", icon: "lectures" },
           { label: "الطلاب", icon: "users" },
