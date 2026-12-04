@@ -1,0 +1,349 @@
+"use client";
+
+import {
+  CheckCircle2,
+  ClipboardList,
+  FileText,
+  Plus,
+  RefreshCw,
+  WifiOff,
+} from "lucide-react";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Pill } from "@/components/ui/pill";
+import {
+  ResponsiveTable,
+  type TableColumn,
+} from "@/components/ui/responsive-table";
+import { SkeletonStatCard, SkeletonTable } from "@/components/ui/skeleton";
+import { StatCard, StatGrid } from "@/components/ui/stat-card";
+import { formatAbsoluteTime, formatCount } from "@/lib/owner/format";
+import type {
+  TeacherAssignment,
+  TeacherExam,
+} from "@/lib/teacher/assessments";
+import { useTeacherAssessments } from "@/lib/teacher/use-teacher-assessments";
+import { AssignmentFormModal } from "./assignment-form";
+
+const KIND_LABELS: Record<string, string> = {
+  exam: "اختبار",
+  assignment: "واجب",
+  quiz: "اختبار قصير",
+};
+
+function kindLabel(kind: string): string {
+  return KIND_LABELS[kind] ?? kind;
+}
+
+const ASSIGNMENT_COLUMNS: TableColumn<TeacherAssignment>[] = [
+  {
+    header: "الواجب",
+    primary: true,
+    cell: (assignment) => (
+      <span className="block">
+        <span className="block font-semibold">
+          {assignment.title || "—"}
+        </span>
+        <span className="mt-0.5 block text-[11px] font-medium text-az-muted">
+          الدرجة القصوى: {formatCount(assignment.max_points)}
+        </span>
+      </span>
+    ),
+  },
+  {
+    header: "المقرر",
+    cell: (assignment) =>
+      assignment.course_title ? (
+        <span>
+          <span className="block">{assignment.course_title}</span>
+          <span
+            lang="en"
+            dir="ltr"
+            className="mt-0.5 block text-[11px] text-az-muted"
+          >
+            {assignment.course_code || "—"}
+          </span>
+        </span>
+      ) : (
+        "—"
+      ),
+  },
+  {
+    header: "تاريخ التسليم",
+    cell: (assignment) =>
+      assignment.due_at ? formatAbsoluteTime(assignment.due_at) : "—",
+  },
+  {
+    header: "التسليمات",
+    cell: (assignment) =>
+      assignment.pending === null || assignment.submissions_total === null ? (
+        <span className="text-az-muted">—</span>
+      ) : (
+        <span>
+          {formatCount(assignment.pending)}
+          <span className="text-[11px] text-az-muted">
+            {" "}
+            / {formatCount(assignment.submissions_total)}
+          </span>
+        </span>
+      ),
+  },
+];
+
+const EXAM_COLUMNS: TableColumn<TeacherExam>[] = [
+  {
+    header: "الاختبار",
+    primary: true,
+    cell: (exam) => (
+      <span className="block">
+        <span className="block font-semibold">{exam.title || "—"}</span>
+        <span className="mt-0.5 block text-[11px] font-medium text-az-muted">
+          {kindLabel(exam.exam_kind)}
+        </span>
+      </span>
+    ),
+  },
+  {
+    header: "المقرر",
+    cell: (exam) =>
+      exam.course_title ? (
+        <span>
+          <span className="block">{exam.course_title}</span>
+          <span
+            lang="en"
+            dir="ltr"
+            className="mt-0.5 block text-[11px] text-az-muted"
+          >
+            {exam.course_code || "—"}
+          </span>
+        </span>
+      ) : (
+        "—"
+      ),
+  },
+  {
+    header: "البداية",
+    cell: (exam) => (exam.starts_at ? formatAbsoluteTime(exam.starts_at) : "—"),
+  },
+  {
+    header: "النهاية",
+    cell: (exam) => (exam.ends_at ? formatAbsoluteTime(exam.ends_at) : "—"),
+  },
+  {
+    header: "المدة",
+    cell: (exam) =>
+      exam.duration_min ? `${formatCount(exam.duration_min)} د` : "—",
+  },
+  {
+    header: "الحالة",
+    cell: (exam) => (
+      <Pill
+        tone={exam.is_published ? "success" : "neutral"}
+        size="sm"
+        dot
+      >
+        {exam.is_published ? "منشور" : "مسودة"}
+      </Pill>
+    ),
+  },
+];
+
+export function TeacherAssessmentsPage() {
+  const { status, courses, assignments, exams, refresh } =
+    useTeacherAssessments();
+  const [formOpen, setFormOpen] = useState(false);
+  const [notice, setNotice] = useState<{
+    kind: "success" | "error";
+    text: string;
+  } | null>(null);
+
+  const loading = status === "loading";
+  const published = exams.filter((exam) => exam.is_published).length;
+  const pendingTotal = assignments.every(
+    (assignment) => assignment.pending !== null,
+  )
+    ? assignments.reduce(
+        (sum, assignment) => sum + (assignment.pending ?? 0),
+        0,
+      )
+    : null;
+
+  function handleSaved(message: string) {
+    setFormOpen(false);
+    setNotice({ kind: "success", text: message });
+    void refresh();
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-bold text-az-ink">اختباراتي</h2>
+          <p className="mt-1 text-xs text-az-muted">
+            اختبارات وواجبات مقرراتك، مع إنشاء الواجبات.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="outline"
+            onClick={() => void refresh()}
+            disabled={loading}
+            aria-busy={loading}
+          >
+            <RefreshCw
+              className={loading ? "h-3.5 w-3.5 animate-spin" : "h-3.5 w-3.5"}
+              aria-hidden="true"
+            />
+            تحديث
+          </Button>
+          <Button
+            onClick={() => setFormOpen(true)}
+            disabled={courses.length === 0}
+            title={
+              courses.length === 0 ? "لا توجد مقررات متاحة." : undefined
+            }
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            إنشاء واجب
+          </Button>
+        </div>
+      </div>
+
+      {status === "error" ? (
+        <EmptyState
+          icon={WifiOff}
+          title="تعذّر تحميل الاختبارات والواجبات"
+          description="تحقّق من الاتصال وصلاحية الحساب ثم أعد المحاولة."
+          action={
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => void refresh()}
+            >
+              إعادة المحاولة
+            </Button>
+          }
+        />
+      ) : (
+        <>
+          <section aria-label="ملخص الاختبارات والواجبات">
+            {loading ? (
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                {Array.from({ length: 4 }).map((_, index) => (
+                  <SkeletonStatCard key={index} />
+                ))}
+              </div>
+            ) : (
+              <StatGrid>
+                <StatCard
+                  label="الواجبات"
+                  value={formatCount(assignments.length)}
+                  icon={ClipboardList}
+                  tone="navy"
+                />
+                <StatCard
+                  label="الاختبارات"
+                  value={formatCount(exams.length)}
+                  icon={FileText}
+                  tone="gold"
+                />
+                <StatCard
+                  label="اختبارات منشورة"
+                  value={formatCount(published)}
+                  icon={CheckCircle2}
+                  tone="success"
+                />
+                <StatCard
+                  label="بانتظار التصحيح"
+                  value={formatCount(pendingTotal)}
+                  icon={FileText}
+                  tone="warning"
+                />
+              </StatGrid>
+            )}
+          </section>
+
+          {notice ? (
+            <div
+              role={notice.kind === "error" ? "alert" : "status"}
+              className={
+                notice.kind === "error"
+                  ? "rounded-az-sm border border-az-danger/20 bg-az-danger-bg px-3 py-2 text-xs leading-5 text-az-danger"
+                  : "rounded-az-sm border border-az-ok/20 bg-az-ok-bg px-3 py-2 text-xs leading-5 text-az-ok"
+              }
+            >
+              {notice.text}
+            </div>
+          ) : null}
+
+          <Card>
+            <CardHeader>
+              <div>
+                <CardTitle>الواجبات</CardTitle>
+                <p className="mt-1 text-[11px] text-az-muted">
+                  الواجبات المسندة لمقرراتك وتسليماتها.
+                </p>
+              </div>
+              {!loading ? (
+                <Pill tone="neutral" size="sm">
+                  {formatCount(assignments.length)}
+                </Pill>
+              ) : null}
+            </CardHeader>
+            <CardContent>
+              {loading ? (
+                <SkeletonTable rows={4} />
+              ) : (
+                <ResponsiveTable
+                  columns={ASSIGNMENT_COLUMNS}
+                  rows={assignments}
+                  getRowKey={(assignment) => String(assignment.id)}
+                  caption="واجبات المقررات"
+                  emptyState="لا توجد واجبات في مقرراتك بعد."
+                />
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <div>
+                <CardTitle>الاختبارات</CardTitle>
+                <p className="mt-1 text-[11px] text-az-muted">
+                  الاختبارات تُنشأ من بوابة الإدارة، وتظهر هنا للقراءة.
+                </p>
+              </div>
+              <Pill tone="info" size="sm">
+                للقراءة فقط
+              </Pill>
+            </CardHeader>
+            <CardContent>
+              {loading ? (
+                <SkeletonTable rows={4} />
+              ) : (
+                <ResponsiveTable
+                  columns={EXAM_COLUMNS}
+                  rows={exams}
+                  getRowKey={(exam) => String(exam.id)}
+                  caption="اختبارات المقررات"
+                  emptyState="لا توجد اختبارات في مقرراتك بعد."
+                />
+              )}
+            </CardContent>
+          </Card>
+        </>
+      )}
+
+      {formOpen ? (
+        <AssignmentFormModal
+          courses={courses}
+          onClose={() => setFormOpen(false)}
+          onSaved={handleSaved}
+        />
+      ) : null}
+    </div>
+  );
+}
