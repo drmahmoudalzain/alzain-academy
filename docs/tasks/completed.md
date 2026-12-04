@@ -7,7 +7,7 @@
 
 - **تاريخ الإنجاز:** 2026-12-04
 - **الفرع:** `feat/SHR-004-publications`
-- **Commit/PR:** سيُضاف بعد إنشاء PR.
+- **Commit/PR:** 5587b82 · PR #52.
 - **الوصف:** إضافة صفحة مشتركة `/publications` بمسارين:
   - **إدارة المالك:** قائمة التحكيم (`management_publication_review_queue`)، المحكّمون المؤهلون (`management_publication_reviewer_candidates`)، تعيين ملف التحكيم المجهول (`management_set_publication_anonymized_file`)، وإسناد محكّمين اثنين (`management_assign_publication_reviewers`) مع عرض الحالة والجولة والنتيجة النهائية والمواعيد.
   - **مسار المحكّم:** مهامه (`reviewer_publication_assignments`)، الملف المجهول (`reviewer_publication_blob`)، درجات المحاور الخمس والتوصية والملاحظات ثم تسجيل القرار (`reviewer_record_publication_decision`).
