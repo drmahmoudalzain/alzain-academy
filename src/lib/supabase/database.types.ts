@@ -2276,7 +2276,29 @@ export type Database = {
         Returns: Json
       }
       assessment_delete: { Args: { p_exam_id: number }; Returns: Json }
+      assessment_delete_question: {
+        Args: { p_question_id: number }
+        Returns: Json
+      }
       assessment_detail: { Args: { p_exam_id: number }; Returns: Json }
+      assessment_reorder_questions: {
+        Args: { p_exam_id: number; p_question_ids: number[] }
+        Returns: Json
+      }
+      assessment_save_question: {
+        Args: {
+          p_correct_index?: number | null
+          p_correct_indices?: Json | null
+          p_exam_id: number
+          p_options?: Json | null
+          p_points?: number
+          p_position?: number | null
+          p_question_id?: number | null
+          p_text: string
+          p_type?: string
+        }
+        Returns: Json
+      }
       assessment_list: { Args: { p_course_id: number }; Returns: Json }
       assessment_set_published: {
         Args: { p_exam_id: number; p_published: boolean }
