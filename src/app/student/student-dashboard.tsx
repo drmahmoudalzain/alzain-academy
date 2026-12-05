@@ -87,6 +87,7 @@ export function StudentDashboardPage() {
   const { status, data, refresh } = useStudentDashboard();
   const loading = status === "loading";
   const firstName = profile?.name?.trim().split(/\s+/)[0] || "طالبنا";
+  const isOther = isOtherTrack(profile?.track);
   const quickActions = quickActionsFor(profile?.track);
 
   const pendingLectures = (data?.lectures?.lectures ?? [])
@@ -288,24 +289,28 @@ export function StudentDashboardPage() {
                     </p>
 
                     <dl className="mt-3 space-y-2 border-t border-az-line pt-3">
-                      <div className="flex items-center justify-between text-xs">
-                        <dt className="flex items-center gap-2 text-az-muted">
-                          <span className="h-2 w-2 rounded-full bg-az-ok" />
-                          الحضور
-                        </dt>
-                        <dd className="font-semibold text-az-ink">
-                          {formatCount(data.points.breakdown.attendance)}
-                        </dd>
-                      </div>
-                      <div className="flex items-center justify-between text-xs">
-                        <dt className="flex items-center gap-2 text-az-muted">
-                          <span className="h-2 w-2 rounded-full bg-az-info" />
-                          التفاعل
-                        </dt>
-                        <dd className="font-semibold text-az-ink">
-                          {formatCount(data.points.breakdown.interaction)}
-                        </dd>
-                      </div>
+                      {!isOther ? (
+                        <>
+                          <div className="flex items-center justify-between text-xs">
+                            <dt className="flex items-center gap-2 text-az-muted">
+                              <span className="h-2 w-2 rounded-full bg-az-ok" />
+                              الحضور
+                            </dt>
+                            <dd className="font-semibold text-az-ink">
+                              {formatCount(data.points.breakdown.attendance)}
+                            </dd>
+                          </div>
+                          <div className="flex items-center justify-between text-xs">
+                            <dt className="flex items-center gap-2 text-az-muted">
+                              <span className="h-2 w-2 rounded-full bg-az-info" />
+                              التفاعل
+                            </dt>
+                            <dd className="font-semibold text-az-ink">
+                              {formatCount(data.points.breakdown.interaction)}
+                            </dd>
+                          </div>
+                        </>
+                      ) : null}
                       <div className="flex items-center justify-between text-xs">
                         <dt className="flex items-center gap-2 text-az-muted">
                           <span className="h-2 w-2 rounded-full bg-az-gold" />
@@ -316,12 +321,21 @@ export function StudentDashboardPage() {
                         </dd>
                       </div>
                     </dl>
+                    {isOther ? (
+                      <p className="mt-2 text-[10px] leading-5 text-az-muted">
+                        تُحتسب أفضل 10 واجبات لكل مقرر بحد 300 نقطة.
+                      </p>
+                    ) : null}
                   </div>
                 ) : (
                   <EmptyState
                     icon={Star}
                     title="لا توجد نقاط بعد"
-                    description="ستظهر نقاطك بعد الحضور والتفاعل وتسليم الواجبات."
+                    description={
+                      isOther
+                        ? "ستظهر نقاطك بعد تسليم واجباتك."
+                        : "ستظهر نقاطك بعد الحضور والتفاعل وتسليم الواجبات."
+                    }
                   />
                 )}
               </CardContent>

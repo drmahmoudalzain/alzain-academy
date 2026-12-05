@@ -18,8 +18,16 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Pill } from "@/components/ui/pill";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/cn";
+import { useAuth } from "@/lib/auth/session";
+import { isOtherTrack } from "@/lib/auth/track";
 import { formatAbsoluteTime, formatCount } from "@/lib/owner/format";
 import { useStudentPoints } from "@/lib/student/use-student-points";
+
+const TRACK_LABELS: Record<string, string> = {
+  equiv: "المسار المعادل",
+  external: "المسار الخارجي",
+  grad: "الدراسات العليا",
+};
 
 const SOURCE_META: Record<
   string,
@@ -91,12 +99,14 @@ function SourceCard({
   total,
   color,
   icon: Icon,
+  unit = "نقطة",
 }: {
   label: string;
   value: number;
   total: number;
   color: string;
   icon: typeof CheckCircle2;
+  unit?: string;
 }) {
   const share = total > 0 ? Math.round((value / total) * 100) : 0;
 
@@ -115,7 +125,7 @@ function SourceCard({
       </div>
       <p className="mt-2 text-xl font-bold text-az-ink">
         {formatCount(value)}
-        <span className="ms-1 text-[11px] font-medium text-az-muted">نقطة</span>
+        <span className="ms-1 text-[11px] font-medium text-az-muted">{unit}</span>
       </p>
       <Bar value={value} max={total} color={color} />
     </Card>
@@ -123,10 +133,20 @@ function SourceCard({
 }
 
 export function StudentPointsPage() {
+  const { profile } = useAuth();
+  const isOther = isOtherTrack(profile?.track);
   const { status, data, refresh } = useStudentPoints();
   const [filter, setFilter] = useState("all");
 
   const loading = status === "loading";
+  const filters = isOther
+    ? FILTERS.filter(
+        (item) => item.value === "all" || item.value === "assignment",
+      )
+    : FILTERS;
+  const trackLabel = profile?.track
+    ? TRACK_LABELS[profile.track] ?? "مسارك"
+    : "مسارك";
 
   const ledger = useMemo(() => {
     if (!data) return [];
@@ -135,10 +155,9 @@ export function StudentPointsPage() {
       : data.ledger.filter((entry) => entry.source_type === filter);
   }, [data, filter]);
 
-  const maxCoursePoints = Math.max(
-    1,
-    ...(data?.byCourse.map((course) => course.points) ?? [0]),
-  );
+  const maxCoursePoints = isOther
+    ? 300
+    : Math.max(1, ...(data?.byCourse.map((course) => course.points) ?? [0]));
 
   return (
     <div className="space-y-4">
@@ -204,6 +223,11 @@ export function StudentPointsPage() {
                   هذا الأسبوع:{" "}
                   {loading ? "—" : formatCount(data?.week ?? 0)} نقطة
                 </p>
+                {isOther ? (
+                  <p className="mt-1 text-xs text-white/50">
+                    تُحتسب أفضل 10 واجبات لكل مقرر بحد 300 نقطة.
+                  </p>
+                ) : null}
               </div>
 
               <div className="flex flex-wrap gap-2">
@@ -237,6 +261,31 @@ export function StudentPointsPage() {
                   <Skeleton className="mt-2 h-1.5 w-full" />
                 </Card>
               ))
+            ) : isOther ? (
+              <>
+                <SourceCard
+                  label="الواجبات"
+                  value={data?.breakdown.assignment ?? 0}
+                  total={data?.total ?? 0}
+                  color="bg-az-gold"
+                  icon={ClipboardList}
+                />
+                <SourceCard
+                  label="المقررات"
+                  value={data?.byCourse.length ?? 0}
+                  total={data?.byCourse.length ?? 0}
+                  color="bg-az-navy"
+                  icon={FileText}
+                  unit="مقرر"
+                />
+                <SourceCard
+                  label="سقف المقرر"
+                  value={300}
+                  total={300}
+                  color="bg-az-ok"
+                  icon={Star}
+                />
+              </>
             ) : (
               <>
                 <SourceCard
@@ -295,7 +344,9 @@ export function StudentPointsPage() {
                             </span>
                           </span>
                           <span className="shrink-0 font-bold text-az-ink">
-                            {formatCount(course.points)}
+                            {isOther
+                              ? `${formatCount(course.points)} / 300`
+                              : formatCount(course.points)}
                           </span>
                         </div>
                         <Bar
@@ -310,7 +361,11 @@ export function StudentPointsPage() {
                   <EmptyState
                     icon={Star}
                     title="لا توجد نقاط حسب المقرر"
-                    description="ستظهر النقاط بعد الحضور والتفاعل وتسليم الواجبات."
+                    description={
+                      isOther
+                        ? "ستظهر النقاط بعد تسليم واجباتك."
+                        : "ستظهر النقاط بعد الحضور والتفاعل وتسليم الواجبات."
+                    }
                   />
                 )}
               </CardContent>
@@ -318,7 +373,9 @@ export function StudentPointsPage() {
 
             <Card>
               <CardHeader>
-                <CardTitle>لوحة الترتيب</CardTitle>
+                <CardTitle>
+                  {isOther ? `ترتيب ${trackLabel}` : "لوحة الترتيب"}
+                </CardTitle>
                 <Pill tone="gold" size="sm">
                   أفضل 10
                 </Pill>
@@ -382,7 +439,7 @@ export function StudentPointsPage() {
             </CardHeader>
             <CardContent>
               <div className="flex flex-wrap gap-2">
-                {FILTERS.map((item) => (
+                {filters.map((item) => (
                   <button
                     key={item.value}
                     type="button"
@@ -413,7 +470,9 @@ export function StudentPointsPage() {
                     title="لا توجد حركات"
                     description={
                       filter === "all"
-                        ? "ستظهر هنا حركات النقاط بعد الحضور والتفاعل والواجبات."
+                        ? isOther
+                          ? "ستظهر هنا حركات النقاط بعد تسليم الواجبات."
+                          : "ستظهر هنا حركات النقاط بعد الحضور والتفاعل والواجبات."
                         : "لا توجد حركات من هذا النوع."
                     }
                   />
