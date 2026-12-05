@@ -7,7 +7,7 @@
 
 - **تاريخ الإنجاز:** 2026-12-05
 - **الفرع:** `feat/ASM-010-student-assignments`
-- **Commit/PR:** سيُضاف بعد إنشاء PR.
+- **Commit/PR:** 522e8ff · PR #72.
 - **الوصف:** إضافة `student_assignment_save_answer`، وتحديث `/student/assignments` لعرض الواجبات حسب المقرر (10/300)، وبدء/متابعة الواجب عبر `ExamRunner` بوضع assignment، مع حفظ الإجابات والتسليم والنتيجة.
 - **التحقق:** `npm run check` ناجح، 37 صفحة. اختبار DB كامل: 3 أسئلة = 30، تسليم 30/30، `points_ledger` 30، ثم rollback.
 - **ملاحظات:** المقالي ينتظر التصحيح (ASM-016). درجة 300 في ASM-011.
