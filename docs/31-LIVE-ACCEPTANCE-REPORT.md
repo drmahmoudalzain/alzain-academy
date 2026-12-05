@@ -57,3 +57,12 @@ supabase secrets set GEMINI_API_KEY=...
 - `main` لم تُمس.
 - كل PRs السابقة مغلقة.
 - `npm run check` ناجح على `next`.
+
+## النشر الإنتاجي
+
+- **الفرع:** `next`
+- **Workflow:** Firebase Production
+- **النتيجة:** ✅ نجح (`Lint` + `Build` + `Deploy live site`)
+- **الموقع:** https://alzain-academy.web.app
+- **التحقق:** `/teacher/grading/` يعيد 200 من الموقع المنشور.
+- **تاريخ النشر:** 2026-12-05
