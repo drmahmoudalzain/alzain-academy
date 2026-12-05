@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { TrackGuard } from "@/components/auth/track-guard";
 import { StudentExamsPage } from "./student-exams";
 
 export const metadata: Metadata = {
@@ -6,5 +7,9 @@ export const metadata: Metadata = {
 };
 
 export default function StudentExamsRoute() {
-  return <StudentExamsPage />;
+  return (
+    <TrackGuard audience="bachelor">
+      <StudentExamsPage />
+    </TrackGuard>
+  );
 }

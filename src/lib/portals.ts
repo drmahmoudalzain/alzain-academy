@@ -128,8 +128,18 @@ export const PORTALS: Record<PortalKey, PortalConfig> = {
         items: [
           { label: "مقرراتي", icon: "courses", href: "/student/courses" },
           { label: "المحاضرات", icon: "lectures", href: "/student/lectures" },
-          { label: "الاختبارات", icon: "exams", href: "/student/exams" },
-          { label: "الواجبات", icon: "assignments", href: "/student/assignments" },
+          {
+            label: "الاختبارات",
+            icon: "exams",
+            href: "/student/exams",
+            audience: "bachelor",
+          },
+          {
+            label: "الواجبات",
+            icon: "assignments",
+            href: "/student/assignments",
+            audience: "other",
+          },
         ],
       },
       {

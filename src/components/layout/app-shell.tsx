@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useAuth } from "@/lib/auth/session";
+import { trackAudience } from "@/lib/auth/track";
 import { BottomNav } from "./bottom-nav";
 import type { NavSection } from "./nav";
 import { Sidebar } from "./sidebar";
@@ -27,7 +29,18 @@ export function AppShell({
   notificationCount,
   children,
 }: AppShellProps) {
+  const { profile } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
+
+  const audience = trackAudience(profile?.track);
+  const visibleNav = nav
+    .map((section) => ({
+      ...section,
+      items: section.items.filter(
+        (item) => !item.audience || item.audience === audience,
+      ),
+    }))
+    .filter((section) => section.items.length > 0);
 
   const closeMenu = useCallback(() => {
     setMenuOpen(false);
@@ -57,7 +70,9 @@ export function AppShell({
     };
   }, [menuOpen, closeMenu]);
 
-  const bottomItems = nav.flatMap((section) => section.items).slice(0, 4);
+  const bottomItems = visibleNav
+    .flatMap((section) => section.items)
+    .slice(0, 4);
 
   return (
     <div className="min-h-dvh bg-az-bg">
@@ -71,7 +86,7 @@ export function AppShell({
       <div className="mx-auto flex w-full max-w-[1440px]">
         <Sidebar
           portalLabel={portalLabel}
-          nav={nav}
+          nav={visibleNav}
           open={menuOpen}
           onClose={closeMenu}
         />

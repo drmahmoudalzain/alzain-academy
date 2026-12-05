@@ -8,14 +8,22 @@ import {
   Star,
   Video,
   WifiOff,
+  type LucideIcon,
 } from "lucide-react";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Pill } from "@/components/ui/pill";
 import { Skeleton, SkeletonStatCard } from "@/components/ui/skeleton";
 import { StatCard, StatGrid } from "@/components/ui/stat-card";
+import { cn } from "@/lib/cn";
 import { useAuth } from "@/lib/auth/session";
+import {
+  isBachelorTrack,
+  isOtherTrack,
+  type TrackAudience,
+} from "@/lib/auth/track";
 import { formatAbsoluteTime, formatCount } from "@/lib/owner/format";
 import { useStudentDashboard } from "@/lib/student/use-student-dashboard";
 
@@ -41,18 +49,45 @@ const TYPE_LABELS: Record<string, string> = {
   recorded: "مسجل",
 };
 
-const QUICK_ACTIONS = [
+type QuickAction = {
+  label: string;
+  icon: LucideIcon;
+  href?: string;
+  audience?: TrackAudience;
+};
+
+const QUICK_ACTIONS: QuickAction[] = [
   { label: "محاضراتي", icon: Video },
-  { label: "الواجبات", icon: ClipboardList },
-  { label: "الاختبارات", icon: FileText },
+  {
+    label: "الواجبات",
+    icon: ClipboardList,
+    href: "/student/assignments",
+    audience: "other",
+  },
+  {
+    label: "الاختبارات",
+    icon: FileText,
+    href: "/student/exams",
+    audience: "bachelor",
+  },
   { label: "نقاطي", icon: Star },
 ];
+
+function quickActionsFor(track: string | null | undefined): QuickAction[] {
+  return QUICK_ACTIONS.filter((action) => {
+    if (!action.audience) return true;
+    return action.audience === "bachelor"
+      ? isBachelorTrack(track)
+      : isOtherTrack(track);
+  });
+}
 
 export function StudentDashboardPage() {
   const { profile } = useAuth();
   const { status, data, refresh } = useStudentDashboard();
   const loading = status === "loading";
   const firstName = profile?.name?.trim().split(/\s+/)[0] || "طالبنا";
+  const quickActions = quickActionsFor(profile?.track);
 
   const pendingLectures = (data?.lectures?.lectures ?? [])
     .filter(
@@ -359,28 +394,49 @@ export function StudentDashboardPage() {
             <Card>
               <CardHeader>
                 <CardTitle>إجراءات سريعة</CardTitle>
-                <Pill tone="warning" size="sm">
-                  قيد التفعيل
-                </Pill>
               </CardHeader>
               <CardContent>
                 <ul className="grid gap-2 sm:grid-cols-2">
-                  {QUICK_ACTIONS.map((action) => {
+                  {quickActions.map((action) => {
                     const Icon = action.icon;
-                    return (
-                      <li
-                        key={action.label}
-                        className="flex flex-col items-center gap-1.5 rounded-az-md border border-az-line bg-az-subtle px-2 py-3 text-center"
-                      >
-                        <span className="grid h-9 w-9 place-items-center rounded-full bg-az-surface text-az-muted shadow-az-sm">
+                    const content = (
+                      <>
+                        <span
+                          className={cn(
+                            "grid h-9 w-9 place-items-center rounded-full bg-az-surface shadow-az-sm",
+                            action.href ? "text-az-gold-dark" : "text-az-muted",
+                          )}
+                        >
                           <Icon className="h-4 w-4" aria-hidden="true" />
                         </span>
-                        <span className="text-[11px] font-bold text-az-muted">
+                        <span
+                          className={cn(
+                            "text-[11px] font-bold",
+                            action.href ? "text-az-ink" : "text-az-muted",
+                          )}
+                        >
                           {action.label}
                         </span>
-                        <Pill tone="neutral" size="sm">
-                          قريبًا
-                        </Pill>
+                      </>
+                    );
+
+                    return (
+                      <li key={action.label}>
+                        {action.href ? (
+                          <Link
+                            href={action.href}
+                            className="flex flex-col items-center gap-1.5 rounded-az-md border border-az-gold/30 bg-az-gold/5 px-2 py-3 text-center transition-colors hover:border-az-gold/60 hover:bg-az-gold/10"
+                          >
+                            {content}
+                          </Link>
+                        ) : (
+                          <div className="flex flex-col items-center gap-1.5 rounded-az-md border border-az-line bg-az-subtle px-2 py-3 text-center">
+                            {content}
+                            <Pill tone="neutral" size="sm">
+                              قريبًا
+                            </Pill>
+                          </div>
+                        )}
                       </li>
                     );
                   })}

@@ -19,10 +19,13 @@ export type NavIcon =
   | "account"
   | "settings";
 
+export type NavAudience = "bachelor" | "other";
+
 export type NavItem = {
   label: string;
   icon: NavIcon;
   href?: string;
+  audience?: NavAudience;
 };
 
 export type NavSection = {
