@@ -3,15 +3,15 @@
 > لا تبدأ مهمة موجودة هنا.  
 > إذا كانت المهمة لك، حدّث الحالة باستمرار.
 
-## ASM-002 — migration الأساس + `track`/`level`
+## ASM-003 — توسيع `exams` بحقول الجمهور/النوع/النقاط
 
 - **الحالة:** قيد التنفيذ (بانتظار تطبيق المالك)
 - **المسؤول:** المساعد
-- **الفرع:** `feat/ASM-002-profile-scope`
+- **الفرع:** `feat/ASM-003-assessment-scope`
 - **تاريخ البدء:** 2026-12-05
-- **الوصف:** إضافة `track` إلى `my_profile` وتحديث `AuthProfile`، مع migration وrollback جاهزين للتطبيق.
-- **الملفات:** `supabase/migrations/20261205000000_asm002_profile_scope.sql`، `supabase/rollback/...`، `src/lib/auth/session.tsx`، `src/lib/supabase/database.types.ts`، `docs/12-ASM-002-MIGRATION.md`.
-- **ملاحظات:** المالك سيطبّق migration بنفسه؛ بعد التطبيق والتحقق يُغلق ASM-002.
+- **الوصف:** إضافة `audience` و`target_points` إلى `exams`، وتطبيع تقييمات المسارات الأخرى كواجبات 30 نقطة، مع trigger يمنع ربط التقييم بمقرر من مسار مختلف.
+- **الملفات:** `supabase/migrations/20261205000100_asm003_assessment_scope.sql`، `supabase/rollback/...`، `src/lib/supabase/database.types.ts`، `docs/13-ASM-003-MIGRATION.md`.
+- **ملاحظات:** يلزم تشغيل استعلام التحقق المسبق قبل التطبيق؛ التطبيق مسؤولية المالك.
 
 ---
 

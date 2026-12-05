@@ -747,6 +747,7 @@ export type Database = {
       }
       exams: {
         Row: {
+          audience: string
           course_id: number
           created_at: string
           description: string | null
@@ -757,10 +758,12 @@ export type Database = {
           is_published: boolean
           lecture_id: number | null
           starts_at: string | null
+          target_points: number | null
           title: string
         }
         ComputedFields: never
         Insert: {
+          audience?: string
           course_id: number
           created_at?: string
           description?: string | null
@@ -771,9 +774,11 @@ export type Database = {
           is_published?: boolean
           lecture_id?: number | null
           starts_at?: string | null
+          target_points?: number | null
           title: string
         }
         Update: {
+          audience?: string
           course_id?: number
           created_at?: string
           description?: string | null
@@ -784,6 +789,7 @@ export type Database = {
           is_published?: boolean
           lecture_id?: number | null
           starts_at?: string | null
+          target_points?: number | null
           title?: string
         }
         Relationships: [
