@@ -1,38 +1,73 @@
-import Link from "next/link";
-import { ArrowRight, LockKeyhole, Scale } from "lucide-react";
+import type { Metadata } from "next";
+import { Scale } from "lucide-react";
+import { LoginForm } from "./login-form";
 
-export default function LoginPlaceholder() {
+export const metadata: Metadata = {
+  title: "تسجيل الدخول — أكاديمية آل الزين",
+  description:
+    "تسجيل الدخول إلى بوابات أكاديمية آل الزين للعلوم القانونية والعدلية.",
+};
+
+const portals = [
+  "المالك والإدارة",
+  "الأساتذة",
+  "المساعدون الإداريون",
+  "الطلاب",
+];
+
+export default function LoginPage() {
   return (
-    <main className="grid min-h-dvh place-items-center bg-[radial-gradient(circle_at_50%_0%,rgba(212,160,23,0.14),transparent_55%),linear-gradient(135deg,var(--az-navy-deep),var(--az-navy-mid))] px-5 py-10 text-white">
-      <section className="w-full max-w-md rounded-[26px] border border-white/12 bg-white/[0.07] p-6 shadow-2xl backdrop-blur-sm sm:p-8">
-        <div className="flex items-center gap-3">
-          <span className="grid h-12 w-12 place-items-center rounded-2xl border border-az-gold/40 bg-az-gold/15 text-az-gold-light">
-            <Scale className="h-6 w-6" />
-          </span>
-          <div>
-            <h1 className="text-lg font-bold">أكاديمية آل الزين</h1>
-            <p className="text-xs text-white/50">تسجيل الدخول</p>
-          </div>
-        </div>
+    <main className="relative min-h-dvh overflow-hidden bg-[radial-gradient(circle_at_50%_0%,rgba(212,160,23,0.16),transparent_55%),linear-gradient(135deg,var(--az-navy-deep),var(--az-navy-mid))] text-white">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -end-24 top-10 h-72 w-72 rounded-full bg-az-gold/10 blur-3xl"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -start-24 bottom-0 h-80 w-80 rounded-full bg-az-navy/60 blur-3xl"
+      />
 
-        <div className="mt-8 rounded-2xl border border-white/10 bg-white/5 p-4 text-sm text-white/65">
-          <div className="flex items-center gap-2 font-semibold text-white/80">
-            <LockKeyhole className="h-4 w-4 text-az-gold-light" />
-            الصفحة قيد التركيب
+      <div className="relative mx-auto grid min-h-dvh w-full max-w-6xl items-center gap-10 px-5 py-10 sm:px-8 lg:grid-cols-2 lg:gap-16">
+        <section className="hidden lg:block">
+          <div className="flex items-center gap-3">
+            <span className="grid h-12 w-12 place-items-center rounded-az-md border border-az-gold/40 bg-az-gold/15 text-az-gold-light">
+              <Scale className="h-6 w-6" aria-hidden="true" />
+            </span>
+            <div>
+              <p className="font-semibold leading-tight">أكاديمية آل الزين</p>
+              <p className="text-xs text-white/55">
+                للعلوم القانونية والعدلية
+              </p>
+            </div>
           </div>
-          <p className="mt-2 leading-7">
-            سيتم نقل نموذج الدخول وربطه بـ Supabase في المرحلة التالية.
+
+          <p className="mt-10 text-4xl font-bold leading-[1.3]">
+            بوابة واحدة.
+            <span className="block text-az-gold-light">
+              لكل أدوار الأكاديمية.
+            </span>
           </p>
-        </div>
+          <p className="mt-4 max-w-md text-sm leading-8 text-white/60">
+            سجّل الدخول برمز المنصة للوصول إلى لوحة المالك أو بوابة الأستاذ أو
+            المساعد الإداري أو الطالب، حسب صلاحيات حسابك.
+          </p>
 
-        <Link
-          href="/"
-          className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 text-sm font-semibold text-white/80"
-        >
-          <ArrowRight className="h-4 w-4" />
-          العودة للرئيسية
-        </Link>
-      </section>
+          <ul className="mt-8 grid max-w-md grid-cols-2 gap-2 text-xs text-white/55">
+            {portals.map((portal) => (
+              <li
+                key={portal}
+                className="rounded-az-sm border border-white/10 bg-white/5 px-3 py-2"
+              >
+                {portal}
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <div className="mx-auto w-full max-w-md">
+          <LoginForm />
+        </div>
+      </div>
     </main>
   );
 }
