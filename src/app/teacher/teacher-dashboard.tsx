@@ -82,6 +82,45 @@ export function TeacherDashboardPage() {
         </div>
       </section>
 
+      <section
+        aria-label="الاختبارات والواجبات"
+        className="grid gap-3 sm:grid-cols-2"
+      >
+        <Link
+          href="/teacher/exams"
+          className="flex items-center gap-3 rounded-az-lg border border-az-gold/30 bg-az-gold/5 px-4 py-3 transition-colors hover:border-az-gold/60 hover:bg-az-gold/10"
+        >
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-az-surface text-az-gold-dark shadow-az-sm">
+            <FileText className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <span className="min-w-0">
+            <span className="block text-sm font-bold text-az-ink">
+              تحرير الاختبارات
+            </span>
+            <span className="mt-0.5 block text-[11px] text-az-muted">
+              إنشاء اختبار، إعداداته، وأسئلته
+            </span>
+          </span>
+        </Link>
+
+        <Link
+          href="/teacher/assessments"
+          className="flex items-center gap-3 rounded-az-lg border border-az-gold/30 bg-az-gold/5 px-4 py-3 transition-colors hover:border-az-gold/60 hover:bg-az-gold/10"
+        >
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-az-surface text-az-gold-dark shadow-az-sm">
+            <ClipboardList className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <span className="min-w-0">
+            <span className="block text-sm font-bold text-az-ink">
+              الواجبات
+            </span>
+            <span className="mt-0.5 block text-[11px] text-az-muted">
+              تأليف واجبات المسارات الأخرى 10/300
+            </span>
+          </span>
+        </Link>
+      </section>
+
       {status === "error" ? (
         <EmptyState
           icon={WifiOff}
