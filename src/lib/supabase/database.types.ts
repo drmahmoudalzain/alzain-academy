@@ -2634,6 +2634,10 @@ export type Database = {
         Args: { p_course_id: number }
         Returns: Json
       }
+      management_preflight_delete_lecture: {
+        Args: { p_lecture_id: number }
+        Returns: Json
+      }
       management_preflight_delete_user: {
         Args: { p_user_id: number }
         Returns: Json

@@ -1,11 +1,12 @@
 "use client";
 
-import { Plus, RefreshCw, WifiOff } from "lucide-react";
+import { Loader2, Plus, RefreshCw, Trash2, WifiOff } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Select } from "@/components/ui/input";
+import { Modal } from "@/components/ui/modal";
 import { Pill, type PillTone } from "@/components/ui/pill";
 import {
   ResponsiveTable,
@@ -16,6 +17,7 @@ import { cn } from "@/lib/cn";
 import { formatAbsoluteTime, formatCount } from "@/lib/owner/format";
 import type { OwnerLecture } from "@/lib/owner/lectures";
 import { useOwnerLectures } from "@/lib/owner/use-owner-lectures";
+import { getSupabaseClient } from "@/lib/supabase";
 import { LectureFormModal } from "./lecture-form";
 
 const TYPE_LABELS: Record<string, string> = {
@@ -125,6 +127,14 @@ export function LecturesList() {
   const [type, setType] = useState("all");
   const [attendance, setAttendance] = useState("all");
   const [formOpen, setFormOpen] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<OwnerLecture | null>(null);
+  const [deleteCounts, setDeleteCounts] = useState<Record<string, number>>({});
+  const [deleteBlockers, setDeleteBlockers] = useState<string[]>([]);
+  const [deleteStatus, setDeleteStatus] = useState<
+    "loading" | "ready" | "error"
+  >("loading");
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [notice, setNotice] = useState<{
     kind: "success" | "error";
     text: string;
@@ -159,6 +169,100 @@ export function LecturesList() {
     setNotice({ kind: "success", text: message });
     void refresh();
   }
+
+  async function openDelete(lecture: OwnerLecture) {
+    setDeleteTarget(lecture);
+    setDeleteStatus("loading");
+    setDeleteCounts({});
+    setDeleteBlockers([]);
+    setDeleteError(null);
+    try {
+      const { data, error } = await getSupabaseClient().rpc(
+        "management_preflight_delete_lecture",
+        { p_lecture_id: lecture.id },
+      );
+      if (error) {
+        setDeleteError("تعذّر فحص ارتباطات المحاضرة.");
+        setDeleteStatus("error");
+        return;
+      }
+      const raw = data as {
+        ok?: boolean;
+        error?: string;
+        data?: { counts?: Record<string, unknown>; blockers?: unknown };
+      } | null;
+      if (raw?.ok !== true) {
+        setDeleteError(String(raw?.error ?? "تعذّر فحص ارتباطات المحاضرة."));
+        setDeleteStatus("error");
+        return;
+      }
+      setDeleteCounts(
+        Object.fromEntries(
+          Object.entries(raw.data?.counts ?? {}).map(([key, value]) => [
+            key,
+            Number(value ?? 0) || 0,
+          ]),
+        ),
+      );
+      setDeleteBlockers(
+        Array.isArray(raw.data?.blockers)
+          ? raw.data.blockers.map(String)
+          : [],
+      );
+      setDeleteStatus("ready");
+    } catch {
+      setDeleteError("تعذّر فحص ارتباطات المحاضرة.");
+      setDeleteStatus("error");
+    }
+  }
+
+  async function confirmDeleteLecture() {
+    if (!deleteTarget || deleteBusy) return;
+    setDeleteBusy(true);
+    setDeleteError(null);
+    try {
+      const { data, error } = await getSupabaseClient().rpc(
+        "management_delete_lecture",
+        { p_lecture_id: deleteTarget.id },
+      );
+      if (error) {
+        setDeleteError("تعذّر حذف المحاضرة.");
+        return;
+      }
+      const raw = data as { ok?: boolean; error?: string } | null;
+      if (raw?.ok !== true) {
+        setDeleteError(String(raw?.error ?? "تعذّر حذف المحاضرة."));
+        return;
+      }
+      setDeleteTarget(null);
+      setNotice({
+        kind: "success",
+        text: `تم حذف «${deleteTarget.title}» نهائيًا.`,
+      });
+      await refresh();
+    } finally {
+      setDeleteBusy(false);
+    }
+  }
+
+  const columns: TableColumn<OwnerLecture>[] = [
+    ...COLUMNS,
+    {
+      header: "إجراء",
+      cell: (lecture) => (
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={() => void openDelete(lecture)}
+          aria-label={`حذف محاضرة ${lecture.title} نهائيًا`}
+          className="whitespace-nowrap text-az-danger"
+        >
+          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+          حذف
+        </Button>
+      ),
+    },
+  ];
 
   return (
     <div className="space-y-4">
@@ -284,7 +388,7 @@ export function LecturesList() {
               />
             ) : (
               <ResponsiveTable
-                columns={COLUMNS}
+                columns={columns}
                 rows={filtered}
                 getRowKey={(lecture) => String(lecture.id)}
                 caption="قائمة محاضرات المنصة"
@@ -306,6 +410,96 @@ export function LecturesList() {
           onSaved={handleLectureSaved}
         />
       ) : null}
+
+      <Modal
+        open={deleteTarget !== null}
+        onClose={() => {
+          if (!deleteBusy) setDeleteTarget(null);
+        }}
+        title="حذف المحاضرة نهائيًا"
+        description={deleteTarget?.title}
+        size="sm"
+        closeOnBackdrop={!deleteBusy}
+        closeOnEscape={!deleteBusy}
+        footer={
+          <>
+            <Button
+              variant="outline"
+              onClick={() => setDeleteTarget(null)}
+              disabled={deleteBusy}
+            >
+              إلغاء
+            </Button>
+            <Button
+              variant="danger"
+              onClick={() => void confirmDeleteLecture()}
+              disabled={
+                deleteBusy ||
+                deleteStatus !== "ready" ||
+                deleteBlockers.length > 0
+              }
+            >
+              {deleteBusy ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Trash2 className="h-4 w-4" aria-hidden="true" />
+              )}
+              حذف نهائي
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-3">
+          <p className="rounded-az-sm border border-az-danger/20 bg-az-danger-bg px-3 py-2 text-xs leading-5 text-az-danger">
+            لا يمكن التراجع. الحذف مسموح فقط إذا لم توجد سجلات حضور أو اختبارات
+            مرتبطة.
+          </p>
+
+          {deleteError ? (
+            <p
+              role="alert"
+              className="rounded-az-sm border border-az-danger/20 bg-az-danger-bg px-3 py-2 text-xs text-az-danger"
+            >
+              {deleteError}
+            </p>
+          ) : null}
+
+          {deleteStatus === "loading" ? (
+            <p className="text-xs text-az-muted">جارٍ فحص الارتباطات…</p>
+          ) : deleteStatus === "ready" ? (
+            <>
+              <div className="grid grid-cols-2 gap-2 text-center">
+                <div className="rounded-az-sm border border-az-line bg-az-subtle px-2 py-1.5">
+                  <p className="text-[10px] text-az-muted">سجلات الحضور</p>
+                  <p className="mt-0.5 text-sm font-bold text-az-ink">
+                    {formatCount(deleteCounts.attendance ?? 0)}
+                  </p>
+                </div>
+                <div className="rounded-az-sm border border-az-line bg-az-subtle px-2 py-1.5">
+                  <p className="text-[10px] text-az-muted">الاختبارات</p>
+                  <p className="mt-0.5 text-sm font-bold text-az-ink">
+                    {formatCount(deleteCounts.exams ?? 0)}
+                  </p>
+                </div>
+              </div>
+              {deleteBlockers.length > 0 ? (
+                <div className="rounded-az-sm border border-az-danger/20 bg-az-danger-bg px-3 py-2 text-xs leading-6 text-az-danger">
+                  <p className="font-bold">الحذف غير متاح</p>
+                  <ul className="mt-1 list-inside list-disc">
+                    {deleteBlockers.map((blocker) => (
+                      <li key={blocker}>{blocker}</li>
+                    ))}
+                  </ul>
+                </div>
+              ) : (
+                <p className="rounded-az-sm border border-az-warn/25 bg-az-warn-bg px-3 py-2 text-xs text-az-warn">
+                  لا توجد ارتباطات مانعة. يمكن الحذف النهائي.
+                </p>
+              )}
+            </>
+          ) : null}
+        </div>
+      </Modal>
     </div>
   );
 }

@@ -7,6 +7,7 @@ import {
   Plus,
   RefreshCw,
   RotateCcw,
+  Trash2,
   WifiOff,
 } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -29,6 +30,7 @@ import {
 } from "@/lib/owner/courses";
 import { formatCount } from "@/lib/owner/format";
 import { useOwnerCourses } from "@/lib/owner/use-owner-courses";
+import { getSupabaseClient } from "@/lib/supabase";
 import { CourseFormModal } from "./course-form";
 
 const TRACK_LABELS: Record<string, string> = {
@@ -118,6 +120,14 @@ export function CoursesList() {
   const [notice, setNotice] = useState<Notice | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<OwnerCourse | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<OwnerCourse | null>(null);
+  const [deleteStatus, setDeleteStatus] = useState<
+    "loading" | "ready" | "error"
+  >("loading");
+  const [deleteCounts, setDeleteCounts] = useState<Record<string, number>>({});
+  const [deleteBlockers, setDeleteBlockers] = useState<string[]>([]);
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const busy = busyId !== null;
   const loading = status === "loading";
@@ -173,6 +183,81 @@ export function CoursesList() {
     }
   }
 
+  async function openDelete(course: OwnerCourse) {
+    setDeleteTarget(course);
+    setDeleteStatus("loading");
+    setDeleteCounts({});
+    setDeleteBlockers([]);
+    setDeleteError(null);
+    try {
+      const { data, error } = await getSupabaseClient().rpc(
+        "management_preflight_delete_course",
+        { p_course_id: course.id },
+      );
+      if (error) {
+        setDeleteError("تعذّر فحص ارتباطات المقرر.");
+        setDeleteStatus("error");
+        return;
+      }
+      const raw = data as {
+        ok?: boolean;
+        error?: string;
+        data?: { counts?: Record<string, unknown>; blockers?: unknown };
+      } | null;
+      if (raw?.ok !== true) {
+        setDeleteError(String(raw?.error ?? "تعذّر فحص ارتباطات المقرر."));
+        setDeleteStatus("error");
+        return;
+      }
+      setDeleteCounts(
+        Object.fromEntries(
+          Object.entries(raw.data?.counts ?? {}).map(([key, value]) => [
+            key,
+            Number(value ?? 0) || 0,
+          ]),
+        ),
+      );
+      setDeleteBlockers(
+        Array.isArray(raw.data?.blockers)
+          ? raw.data.blockers.map(String)
+          : [],
+      );
+      setDeleteStatus("ready");
+    } catch {
+      setDeleteError("تعذّر فحص ارتباطات المقرر.");
+      setDeleteStatus("error");
+    }
+  }
+
+  async function confirmDeleteCourse() {
+    if (!deleteTarget || deleteBusy) return;
+    setDeleteBusy(true);
+    setDeleteError(null);
+    try {
+      const { data, error } = await getSupabaseClient().rpc(
+        "management_delete_course",
+        { p_course_id: deleteTarget.id },
+      );
+      if (error) {
+        setDeleteError("تعذّر حذف المقرر.");
+        return;
+      }
+      const raw = data as { ok?: boolean; error?: string } | null;
+      if (raw?.ok !== true) {
+        setDeleteError(String(raw?.error ?? "تعذّر حذف المقرر."));
+        return;
+      }
+      setDeleteTarget(null);
+      setNotice({
+        kind: "success",
+        text: `تم حذف «${deleteTarget.title}» نهائيًا.`,
+      });
+      await refresh();
+    } finally {
+      setDeleteBusy(false);
+    }
+  }
+
   function handleCourseSaved(message: string) {
     setFormOpen(false);
     setEditing(null);
@@ -215,6 +300,18 @@ export function CoursesList() {
               <Archive className="h-3.5 w-3.5" aria-hidden="true" />
             )}
             {course.archived ? "استرجاع" : "أرشفة"}
+          </Button>
+
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={busy}
+            onClick={() => void openDelete(course)}
+            aria-label={`حذف مقرر ${course.title} نهائيًا`}
+            className="whitespace-nowrap text-az-danger"
+          >
+            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+            حذف
           </Button>
         </div>
       ),
@@ -423,6 +520,103 @@ export function CoursesList() {
             ? `سيُسترجَع «${pending?.title}» إلى قائمة المقررات النشطة.`
             : `ستُؤرشف «${pending?.title}» وتختفي من القوائم النشطة، مع بقاء بياناتها.`}
         </p>
+      </Modal>
+
+      <Modal
+        open={deleteTarget !== null}
+        onClose={() => {
+          if (!deleteBusy) setDeleteTarget(null);
+        }}
+        title="حذف المقرر نهائيًا"
+        description={deleteTarget?.title}
+        size="sm"
+        closeOnBackdrop={!deleteBusy}
+        closeOnEscape={!deleteBusy}
+        footer={
+          <>
+            <Button
+              variant="outline"
+              onClick={() => setDeleteTarget(null)}
+              disabled={deleteBusy}
+            >
+              إلغاء
+            </Button>
+            <Button
+              variant="danger"
+              onClick={() => void confirmDeleteCourse()}
+              disabled={
+                deleteBusy ||
+                deleteStatus !== "ready" ||
+                deleteBlockers.length > 0
+              }
+            >
+              {deleteBusy ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Trash2 className="h-4 w-4" aria-hidden="true" />
+              )}
+              حذف نهائي
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-3">
+          <p className="rounded-az-sm border border-az-danger/20 bg-az-danger-bg px-3 py-2 text-xs leading-5 text-az-danger">
+            لا يمكن التراجع. الحذف مسموح فقط إذا لم توجد ارتباطات.
+          </p>
+
+          {deleteError ? (
+            <p
+              role="alert"
+              className="rounded-az-sm border border-az-danger/20 bg-az-danger-bg px-3 py-2 text-xs text-az-danger"
+            >
+              {deleteError}
+            </p>
+          ) : null}
+
+          {deleteStatus === "loading" ? (
+            <p className="text-xs text-az-muted">جارٍ فحص الارتباطات…</p>
+          ) : deleteStatus === "ready" ? (
+            <>
+              <div className="grid grid-cols-2 gap-2 text-center">
+                {[
+                  ["children", "مقررات فرعية"],
+                  ["lectures", "محاضرات"],
+                  ["exams", "اختبارات"],
+                  ["assignments", "واجبات"],
+                  ["enrollments", "تسجيلات"],
+                  ["submissions", "تسليمات"],
+                  ["points", "نقاط"],
+                  ["attendance", "حضور"],
+                ].map(([key, label]) => (
+                  <div
+                    key={key}
+                    className="rounded-az-sm border border-az-line bg-az-subtle px-2 py-1.5"
+                  >
+                    <p className="text-[10px] text-az-muted">{label}</p>
+                    <p className="mt-0.5 text-sm font-bold text-az-ink">
+                      {formatCount(deleteCounts[key] ?? 0)}
+                    </p>
+                  </div>
+                ))}
+              </div>
+              {deleteBlockers.length > 0 ? (
+                <div className="rounded-az-sm border border-az-danger/20 bg-az-danger-bg px-3 py-2 text-xs leading-6 text-az-danger">
+                  <p className="font-bold">الحذف غير متاح</p>
+                  <ul className="mt-1 list-inside list-disc">
+                    {deleteBlockers.map((blocker) => (
+                      <li key={blocker}>{blocker}</li>
+                    ))}
+                  </ul>
+                </div>
+              ) : (
+                <p className="rounded-az-sm border border-az-warn/25 bg-az-warn-bg px-3 py-2 text-xs text-az-warn">
+                  لا توجد ارتباطات مانعة. يمكن الحذف النهائي.
+                </p>
+              )}
+            </>
+          ) : null}
+        </div>
       </Modal>
     </div>
   );

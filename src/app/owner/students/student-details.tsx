@@ -9,8 +9,10 @@ import {
   Plus,
   RefreshCw,
   Route,
+  Trash2,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { DeleteUserDialog } from "@/components/owner/delete-user-dialog";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
@@ -116,6 +118,7 @@ export function StudentDetailsModal({
   );
   const [password, setPassword] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
 
   const busy = busyAction !== null;
 
@@ -648,6 +651,39 @@ export function StudentDetailsModal({
           ) : null}
         </div>
       </section>
+
+      <section
+        className="mt-5 rounded-az-md border border-az-danger/20 bg-az-danger-bg/40 p-3"
+        aria-label="حذف الطالب"
+      >
+        <h3 className="text-xs font-bold text-az-danger">حذف الطالب نهائيًا</h3>
+        <p className="mt-1 text-[11px] leading-5 text-az-muted">
+          يُسمح بالحذف فقط إذا لم يكن للطالب تسجيلات أو درجات أو حضور أو نقاط.
+          وإلا استخدم تعطيل الحساب أو الأرشفة الأكاديمية.
+        </p>
+        <Button
+          size="sm"
+          variant="danger"
+          className="mt-2"
+          onClick={() => setDeleteOpen(true)}
+          disabled={busy}
+        >
+          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+          حذف نهائي
+        </Button>
+      </section>
+
+      {deleteOpen ? (
+        <DeleteUserDialog
+          user={profile}
+          onClose={() => setDeleteOpen(false)}
+          onDeleted={(text) => {
+            setDeleteOpen(false);
+            onChanged(text);
+            onClose();
+          }}
+        />
+      ) : null}
     </Modal>
   );
 }

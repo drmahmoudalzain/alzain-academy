@@ -10,6 +10,7 @@ import {
   Pencil,
   RefreshCw,
   ShieldCheck,
+  Trash2,
   UserPlus,
   WifiOff,
 } from "lucide-react";
@@ -36,6 +37,7 @@ import {
 import { formatCount, formatDate } from "@/lib/owner/format";
 import { useOwnerUsers } from "@/lib/owner/use-owner-users";
 import type { OwnerUser } from "@/lib/owner/users";
+import { DeleteUserDialog } from "@/components/owner/delete-user-dialog";
 import { UserFormModal, type UserFormSaveResult } from "./user-form";
 
 const ROLE_LABELS: Record<string, string> = {
@@ -88,6 +90,7 @@ type UserActionsProps = {
   onToggle: (user: OwnerUser) => void;
   onReset: (user: OwnerUser) => void;
   onEnsure: (user: OwnerUser) => void;
+  onDelete: (user: OwnerUser) => void;
 };
 
 function UserActions({
@@ -97,6 +100,7 @@ function UserActions({
   onToggle,
   onReset,
   onEnsure,
+  onDelete,
 }: UserActionsProps) {
   return (
     <div className="flex flex-wrap items-center justify-end gap-1.5">
@@ -126,6 +130,18 @@ function UserActions({
           <Eye className="h-3.5 w-3.5" aria-hidden="true" />
         )}
         {user.is_active ? "تعطيل" : "تفعيل"}
+      </Button>
+
+      <Button
+        size="sm"
+        variant="ghost"
+        disabled={disabled}
+        onClick={() => onDelete(user)}
+        aria-label={`حذف ${user.name}`}
+        className="whitespace-nowrap text-az-danger"
+      >
+        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+        حذف
       </Button>
 
       <Button
@@ -242,6 +258,7 @@ export function UsersList() {
   const [copied, setCopied] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<OwnerUser | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<OwnerUser | null>(null);
 
   const busy = busyUserId !== null;
 
@@ -288,6 +305,7 @@ export function UsersList() {
           onToggle={(target) => setPending({ kind: "toggle", user: target })}
           onReset={(target) => setPending({ kind: "reset", user: target })}
           onEnsure={(target) => setPending({ kind: "ensure", user: target })}
+          onDelete={(target) => setDeleteTarget(target)}
         />
       ),
     },
@@ -524,6 +542,18 @@ export function UsersList() {
             setEditing(null);
           }}
           onSaved={handleFormSaved}
+        />
+      ) : null}
+
+      {deleteTarget ? (
+        <DeleteUserDialog
+          user={deleteTarget}
+          onClose={() => setDeleteTarget(null)}
+          onDeleted={(text) => {
+            setDeleteTarget(null);
+            setNotice({ kind: "success", text });
+            void refresh();
+          }}
         />
       ) : null}
 

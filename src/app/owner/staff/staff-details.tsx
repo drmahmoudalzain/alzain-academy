@@ -1,7 +1,16 @@
 "use client";
 
-import { Check, Copy, KeyRound, Loader2, RefreshCw } from "lucide-react";
+import {
+  Check,
+  Copy,
+  KeyRound,
+  Loader2,
+  Power,
+  RefreshCw,
+  Trash2,
+} from "lucide-react";
 import { useEffect, useState } from "react";
+import { DeleteUserDialog } from "@/components/owner/delete-user-dialog";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Modal } from "@/components/ui/modal";
@@ -11,6 +20,7 @@ import {
   generateTemporaryPassword,
   invokeOwnerAdmin,
   ownerAdminResponseError,
+  setUserActive,
 } from "@/lib/owner/admin";
 import { formatAbsoluteTime, formatCount, formatDate } from "@/lib/owner/format";
 import {
@@ -89,6 +99,9 @@ export function StaffDetailsModal({
   } | null>(null);
   const [password, setPassword] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [active, setActive] = useState(member.is_active);
+  const [toggleBusy, setToggleBusy] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -153,6 +166,31 @@ export function StaffDetailsModal({
       onChanged("تم تحديث كلمة مرور الموظف.");
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function toggleActive() {
+    if (toggleBusy) return;
+    setToggleBusy(true);
+    setMessage(null);
+    try {
+      const next = !active;
+      const result = await setUserActive(member.id, next);
+      if (!result.ok) {
+        setMessage({
+          kind: "error",
+          text: ownerAdminResponseError({ ok: false, code: result.code }),
+        });
+        return;
+      }
+      setActive(next);
+      setMessage({
+        kind: "success",
+        text: next ? "تم تفعيل الحساب." : "تم تعطيل الحساب وقطع جلساته.",
+      });
+      onChanged(next ? "تم تفعيل حساب الموظف." : "تم تعطيل حساب الموظف.");
+    } finally {
+      setToggleBusy(false);
     }
   }
 
@@ -382,6 +420,43 @@ export function StaffDetailsModal({
           </div>
         ) : null}
       </section>
+
+      <section className="mt-3 flex flex-wrap gap-2" aria-label="إدارة الحساب">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => void toggleActive()}
+          disabled={toggleBusy || busy}
+        >
+          {toggleBusy ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+          ) : (
+            <Power className="h-3.5 w-3.5" aria-hidden="true" />
+          )}
+          {active ? "تعطيل الحساب" : "تفعيل الحساب"}
+        </Button>
+        <Button
+          variant="danger"
+          size="sm"
+          onClick={() => setDeleteOpen(true)}
+          disabled={busy}
+        >
+          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+          حذف نهائي
+        </Button>
+      </section>
+
+      {deleteOpen ? (
+        <DeleteUserDialog
+          user={member}
+          onClose={() => setDeleteOpen(false)}
+          onDeleted={(text) => {
+            setDeleteOpen(false);
+            onChanged(text);
+            onClose();
+          }}
+        />
+      ) : null}
     </Modal>
   );
 }

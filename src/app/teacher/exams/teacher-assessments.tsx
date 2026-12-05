@@ -9,6 +9,7 @@ import {
   Plus,
   RefreshCw,
   Settings2,
+  Trash2,
   WifiOff,
 } from "lucide-react";
 import Link from "next/link";
@@ -16,6 +17,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Modal } from "@/components/ui/modal";
 import { Pill } from "@/components/ui/pill";
 import {
   ResponsiveTable,
@@ -25,7 +27,10 @@ import { SkeletonStatCard, SkeletonTable } from "@/components/ui/skeleton";
 import { StatCard, StatGrid } from "@/components/ui/stat-card";
 import { isBachelorTrack } from "@/lib/auth/track";
 import { formatAbsoluteTime, formatCount } from "@/lib/owner/format";
-import { setAssessmentPublished } from "@/lib/shared/assessments";
+import {
+  deleteAssessment,
+  setAssessmentPublished,
+} from "@/lib/shared/assessments";
 import type {
   TeacherAssignment,
   TeacherExam,
@@ -188,6 +193,8 @@ export function TeacherAssessmentsPage({
     exam: TeacherExam | null;
   } | null>(null);
   const [publishingId, setPublishingId] = useState<number | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<TeacherExam | null>(null);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
   const [notice, setNotice] = useState<{
     kind: "success" | "error";
     text: string;
@@ -245,6 +252,27 @@ export function TeacherAssessmentsPage({
     }
   }
 
+  async function removeExam(exam: TeacherExam) {
+    if (deletingId !== null) return;
+    setDeletingId(exam.id);
+    setNotice(null);
+    try {
+      const outcome = await deleteAssessment(exam.id);
+      if (!outcome.ok) {
+        setNotice({ kind: "error", text: outcome.error });
+        return;
+      }
+      setPendingDelete(null);
+      setNotice({
+        kind: "success",
+        text: `تم حذف «${exam.title}» نهائيًا.`,
+      });
+      await refresh();
+    } finally {
+      setDeletingId(null);
+    }
+  }
+
   const columns: TableColumn<TeacherExam>[] = [
     ...examColumns(editorBasePath),
     {
@@ -273,6 +301,15 @@ export function TeacherAssessmentsPage({
               <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
             )}
             {exam.is_published ? "إغلاق" : "نشر"}
+          </Button>
+          <Button
+            size="icon"
+            variant="ghost"
+            aria-label={`حذف اختبار ${exam.title}`}
+            disabled={deletingId !== null}
+            onClick={() => setPendingDelete(exam)}
+          >
+            <Trash2 className="h-4 w-4 text-az-danger" aria-hidden="true" />
           </Button>
         </div>
       ),
@@ -475,6 +512,46 @@ export function TeacherAssessmentsPage({
           onSaved={handleExamSaved}
         />
       ) : null}
+
+      <Modal
+        open={pendingDelete !== null}
+        onClose={() => {
+          if (deletingId === null) setPendingDelete(null);
+        }}
+        title="حذف الاختبار نهائيًا"
+        description={pendingDelete?.title}
+        size="sm"
+        footer={
+          <>
+            <Button
+              variant="outline"
+              onClick={() => setPendingDelete(null)}
+              disabled={deletingId !== null}
+            >
+              إلغاء
+            </Button>
+            <Button
+              variant="danger"
+              onClick={() =>
+                pendingDelete ? void removeExam(pendingDelete) : undefined
+              }
+              disabled={deletingId !== null}
+            >
+              {deletingId !== null ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Trash2 className="h-4 w-4" aria-hidden="true" />
+              )}
+              حذف
+            </Button>
+          </>
+        }
+      >
+        <p className="text-xs leading-6 text-az-muted">
+          لا يمكن حذف اختبار له محاولات. عند وجود محاولات استخدم «إغلاق» بدل
+          الحذف.
+        </p>
+      </Modal>
     </div>
   );
 }
