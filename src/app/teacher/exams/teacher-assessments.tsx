@@ -99,7 +99,8 @@ const ASSIGNMENT_COLUMNS: TableColumn<TeacherAssignment>[] = [
   },
 ];
 
-const EXAM_COLUMNS: TableColumn<TeacherExam>[] = [
+function examColumns(editorBasePath: string): TableColumn<TeacherExam>[] {
+  return [
   {
     header: "الاختبار",
     primary: true,
@@ -163,16 +164,23 @@ const EXAM_COLUMNS: TableColumn<TeacherExam>[] = [
     header: "الأسئلة",
     cell: (exam) => (
       <Link
-        href={`/teacher/assessments?exam=${exam.id}`}
+        href={`${editorBasePath}?exam=${exam.id}`}
         className="text-xs font-semibold text-az-navy underline-offset-4 hover:underline"
       >
         {formatCount(exam.question_count)} سؤال · تحرير
       </Link>
     ),
   },
-];
+  ];
+}
 
-export function TeacherAssessmentsPage() {
+export function TeacherAssessmentsPage({
+  editorBasePath = "/teacher/assessments",
+  ownerView = false,
+}: {
+  editorBasePath?: string;
+  ownerView?: boolean;
+} = {}) {
   const { status, courses, assignments, exams, refresh } =
     useTeacherAssessments();
   const [formOpen, setFormOpen] = useState(false);
@@ -237,8 +245,8 @@ export function TeacherAssessmentsPage() {
     }
   }
 
-  const examColumns: TableColumn<TeacherExam>[] = [
-    ...EXAM_COLUMNS,
+  const columns: TableColumn<TeacherExam>[] = [
+    ...examColumns(editorBasePath),
     {
       header: "إجراءات",
       cell: (exam) => (
@@ -275,9 +283,13 @@ export function TeacherAssessmentsPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold text-az-ink">اختباراتي</h2>
+          <h2 className="text-lg font-bold text-az-ink">
+            {ownerView ? "الاختبارات" : "اختباراتي"}
+          </h2>
           <p className="mt-1 text-xs text-az-muted">
-            أنشئ اختبارات البكالوريوس، اضبط مواعيدها ومحاولاتها، وحرّر أسئلتها.
+            {ownerView
+              ? "أنشئ اختبارات المقررات وأدر إعداداتها وأسئلتها."
+              : "أنشئ اختبارات البكالوريوس، اضبط مواعيدها ومحاولاتها، وحرّر أسئلتها."}
           </p>
         </div>
 
@@ -434,7 +446,7 @@ export function TeacherAssessmentsPage() {
                 <SkeletonTable rows={4} />
               ) : (
                 <ResponsiveTable
-                  columns={examColumns}
+                  columns={columns}
                   rows={bachelorExams}
                   getRowKey={(exam) => String(exam.id)}
                   caption="اختبارات المقررات"
@@ -458,6 +470,7 @@ export function TeacherAssessmentsPage() {
         <ExamFormModal
           exam={examForm.exam}
           courses={courses}
+          editorBasePath={editorBasePath}
           onClose={() => setExamForm(null)}
           onSaved={handleExamSaved}
         />

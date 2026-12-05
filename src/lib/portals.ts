@@ -50,6 +50,16 @@ export const PORTALS: Record<PortalKey, PortalConfig> = {
             icon: "exams",
             href: "/owner/assessments",
           },
+          {
+            label: "تحرير الاختبارات",
+            icon: "exams",
+            href: "/owner/exams",
+          },
+          {
+            label: "الواجبات",
+            icon: "assignments",
+            href: "/owner/assignments",
+          },
           { label: "التقرير الشامل", icon: "reports", href: "/owner/reports" },
           { label: "الأرشيف", icon: "archive", href: "/owner/archive" },
           { label: "الإعدادات", icon: "settings", href: "/owner/settings" },

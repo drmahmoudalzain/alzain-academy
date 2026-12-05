@@ -4,7 +4,9 @@ import {
   AlertCircle,
   BookOpen,
   BookPlus,
+  ClipboardList,
   FileBarChart,
+  FileText,
   RefreshCw,
   Scale,
   Settings,
@@ -13,9 +15,9 @@ import {
   Video,
   type LucideIcon,
 } from "lucide-react";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Pill } from "@/components/ui/pill";
 import { SkeletonStatCard } from "@/components/ui/skeleton";
 import { StatCard, StatGrid, type StatTone } from "@/components/ui/stat-card";
 import { useAuth } from "@/lib/auth/session";
@@ -26,11 +28,22 @@ import { OwnerActivity } from "./owner-activity";
 const ACTIONS: Array<{
   label: string;
   icon: LucideIcon;
+  href: string;
 }> = [
-  { label: "إضافة مستخدم", icon: UserPlus },
-  { label: "إنشاء مقرر", icon: BookPlus },
-  { label: "التقرير الشامل", icon: FileBarChart },
-  { label: "الإعدادات", icon: Settings },
+  { label: "إضافة مستخدم", icon: UserPlus, href: "/owner/users" },
+  { label: "إنشاء مقرر", icon: BookPlus, href: "/owner/courses" },
+  { label: "تحرير الاختبارات", icon: FileText, href: "/owner/exams" },
+  {
+    label: "الواجبات",
+    icon: ClipboardList,
+    href: "/owner/assignments",
+  },
+  {
+    label: "تقرير التقييمات",
+    icon: FileBarChart,
+    href: "/owner/assessments",
+  },
+  { label: "الإعدادات", icon: Settings, href: "/owner/settings" },
 ];
 
 type StatItem = {
@@ -208,12 +221,9 @@ export function OwnerDashboard() {
             <div>
               <CardTitle>إجراءات سريعة</CardTitle>
               <p className="mt-1 text-[11px] text-az-muted">
-                تُفعّل كل إجراء بعد نقل صفحته إلى الواجهة الجديدة.
+                انتقل مباشرة إلى الإدارة والتقييمات.
               </p>
             </div>
-            <Pill tone="warning" size="sm">
-              قيد التفعيل
-            </Pill>
           </CardHeader>
 
           <CardContent>
@@ -222,19 +232,18 @@ export function OwnerDashboard() {
                 const Icon = action.icon;
 
                 return (
-                  <li
-                    key={action.label}
-                    className="flex flex-col items-center gap-2 rounded-az-md border border-az-line bg-az-subtle px-3 py-4 text-center"
-                  >
-                    <span className="grid h-11 w-11 place-items-center rounded-full bg-az-surface text-az-muted shadow-az-sm">
-                      <Icon className="h-5 w-5" aria-hidden="true" />
-                    </span>
-                    <span className="text-xs font-bold text-az-muted">
-                      {action.label}
-                    </span>
-                    <Pill tone="neutral" size="sm">
-                      قريبًا
-                    </Pill>
+                  <li key={action.label}>
+                    <Link
+                      href={action.href}
+                      className="flex h-full flex-col items-center gap-2 rounded-az-md border border-az-line bg-az-subtle px-3 py-4 text-center transition-colors hover:border-az-gold/50 hover:bg-az-gold/10"
+                    >
+                      <span className="grid h-11 w-11 place-items-center rounded-full bg-az-surface text-az-gold-dark shadow-az-sm">
+                        <Icon className="h-5 w-5" aria-hidden="true" />
+                      </span>
+                      <span className="text-xs font-bold text-az-ink">
+                        {action.label}
+                      </span>
+                    </Link>
                   </li>
                 );
               })}

@@ -59,7 +59,11 @@ const EMPTY_DRAFT: Draft = {
   lectureId: null,
 };
 
-export function AssignmentAuthoringPage() {
+export function AssignmentAuthoringPage({
+  editorBasePath = "/teacher/assessments",
+}: {
+  editorBasePath?: string;
+}) {
   const router = useRouter();
   const [courses, setCourses] = useState<AssessmentCourse[]>([]);
   const [courseId, setCourseId] = useState("");
@@ -208,7 +212,7 @@ export function AssignmentAuthoringPage() {
         }
         setDraft(null);
         setNotice({ kind: "success", text: "تم إنشاء الواجب." });
-        router.push(`/teacher/assessments?exam=${result.id}`);
+        router.push(`${editorBasePath}?exam=${result.id}`);
         return;
       }
 
@@ -476,7 +480,7 @@ export function AssignmentAuthoringPage() {
 
                       <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-3">
                         <Link
-                          href={`/teacher/assessments?exam=${item.id}`}
+                          href={`${editorBasePath}?exam=${item.id}`}
                           className="inline-flex min-h-8 items-center gap-1 rounded-az-sm bg-az-navy px-3 text-xs font-semibold text-white transition-colors hover:bg-az-navy-mid"
                         >
                           <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />

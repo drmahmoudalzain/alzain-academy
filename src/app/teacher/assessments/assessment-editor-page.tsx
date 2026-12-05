@@ -9,12 +9,22 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AssignmentAuthoringPage } from "./assignment-authoring";
 
-function AssessmentEditorContent() {
+function AssessmentEditorContent({
+  portal = "teacher",
+}: {
+  portal?: "teacher" | "owner";
+}) {
   const params = useSearchParams();
   const raw = params.get("exam");
+  const isOwner = portal === "owner";
+  const editorBasePath = isOwner
+    ? "/owner/assignments/editor"
+    : "/teacher/assessments";
+  const examsHref = isOwner ? "/owner/exams" : "/teacher/exams";
+  const assignmentsHref = isOwner ? "/owner/assignments" : "/teacher/assessments";
 
   if (!raw) {
-    return <AssignmentAuthoringPage />;
+    return <AssignmentAuthoringPage editorBasePath={editorBasePath} />;
   }
 
   const examId = Number(raw);
@@ -26,7 +36,7 @@ function AssessmentEditorContent() {
         description="افتح محرر الأسئلة من صفحة الاختبارات أو الواجبات."
         action={
           <Link
-            href="/teacher/exams"
+            href={examsHref}
             className="text-sm font-semibold text-az-navy underline-offset-4 hover:underline"
           >
             العودة إلى التقييمات
@@ -40,13 +50,13 @@ function AssessmentEditorContent() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-4 text-xs">
         <Link
-          href="/teacher/exams"
+          href={examsHref}
           className="font-semibold text-az-navy underline-offset-4 hover:underline"
         >
           ← الاختبارات
         </Link>
         <Link
-          href="/teacher/assessments"
+          href={assignmentsHref}
           className="font-semibold text-az-navy underline-offset-4 hover:underline"
         >
           ← الواجبات
@@ -63,7 +73,11 @@ function AssessmentEditorContent() {
   );
 }
 
-export function AssessmentEditorPage() {
+export function AssessmentEditorPage({
+  portal = "teacher",
+}: {
+  portal?: "teacher" | "owner";
+}) {
   return (
     <Suspense
       fallback={
@@ -73,7 +87,7 @@ export function AssessmentEditorPage() {
         </div>
       }
     >
-      <AssessmentEditorContent />
+      <AssessmentEditorContent portal={portal} />
     </Suspense>
   );
 }

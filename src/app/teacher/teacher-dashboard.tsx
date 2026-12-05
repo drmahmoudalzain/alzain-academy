@@ -10,6 +10,7 @@ import {
   Video,
   WifiOff,
 } from "lucide-react";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -21,10 +22,11 @@ import { formatAbsoluteTime, formatCount } from "@/lib/owner/format";
 import { useTeacherDashboard } from "@/lib/teacher/use-teacher-dashboard";
 
 const QUICK_ACTIONS = [
-  { label: "إضافة محاضرة", icon: Plus },
-  { label: "مقرراتي", icon: BookOpen },
-  { label: "الاختبارات والواجبات", icon: ClipboardList },
-  { label: "طلابي", icon: Users },
+  { label: "إضافة محاضرة", icon: Plus, href: "/teacher/lectures" },
+  { label: "مقرراتي", icon: BookOpen, href: "/teacher/courses" },
+  { label: "تحرير الاختبارات", icon: FileText, href: "/teacher/exams" },
+  { label: "الواجبات", icon: ClipboardList, href: "/teacher/assessments" },
+  { label: "طلابي", icon: Users, href: "/teacher/students" },
 ];
 
 export function TeacherDashboardPage() {
@@ -324,28 +326,24 @@ export function TeacherDashboardPage() {
             <Card>
               <CardHeader>
                 <CardTitle>إجراءات سريعة</CardTitle>
-                <Pill tone="warning" size="sm">
-                  قيد التفعيل
-                </Pill>
               </CardHeader>
               <CardContent>
                 <ul className="grid gap-2 sm:grid-cols-2">
                   {QUICK_ACTIONS.map((action) => {
                     const Icon = action.icon;
                     return (
-                      <li
-                        key={action.label}
-                        className="flex flex-col items-center gap-1.5 rounded-az-md border border-az-line bg-az-subtle px-2 py-3 text-center"
-                      >
-                        <span className="grid h-9 w-9 place-items-center rounded-full bg-az-surface text-az-muted shadow-az-sm">
-                          <Icon className="h-4 w-4" aria-hidden="true" />
-                        </span>
-                        <span className="text-[11px] font-bold text-az-muted">
-                          {action.label}
-                        </span>
-                        <Pill tone="neutral" size="sm">
-                          قريبًا
-                        </Pill>
+                      <li key={action.label}>
+                        <Link
+                          href={action.href}
+                          className="flex h-full flex-col items-center gap-1.5 rounded-az-md border border-az-line bg-az-subtle px-2 py-3 text-center transition-colors hover:border-az-gold/50 hover:bg-az-gold/10"
+                        >
+                          <span className="grid h-9 w-9 place-items-center rounded-full bg-az-surface text-az-gold-dark shadow-az-sm">
+                            <Icon className="h-4 w-4" aria-hidden="true" />
+                          </span>
+                          <span className="text-[11px] font-bold text-az-ink">
+                            {action.label}
+                          </span>
+                        </Link>
                       </li>
                     );
                   })}

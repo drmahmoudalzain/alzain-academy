@@ -38,6 +38,7 @@ type ExamFormModalProps = {
   courses: TeacherAssessmentCourse[];
   onClose: () => void;
   onSaved: (message: string) => void;
+  editorBasePath?: string;
 };
 
 export function ExamFormModal({
@@ -45,6 +46,7 @@ export function ExamFormModal({
   courses,
   onClose,
   onSaved,
+  editorBasePath = "/teacher/assessments",
 }: ExamFormModalProps) {
   const router = useRouter();
   const formId = useId();
@@ -185,7 +187,7 @@ export function ExamFormModal({
           ? `تم إنشاء اختبار «${trimmedTitle}» في «${course.title}».`
           : `تم إنشاء اختبار «${trimmedTitle}».`,
       );
-      router.push(`/teacher/assessments?exam=${outcome.id}`);
+      router.push(`${editorBasePath}?exam=${outcome.id}`);
     } catch {
       fail("تعذّر حفظ الاختبار. حاول مرة أخرى.");
     }

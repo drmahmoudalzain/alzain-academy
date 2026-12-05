@@ -2,6 +2,7 @@
 
 import {
   BookOpen,
+  Eye,
   GraduationCap,
   RefreshCw,
   UserCog,
@@ -24,6 +25,7 @@ import { StatCard, StatGrid } from "@/components/ui/stat-card";
 import { formatCount, formatDate } from "@/lib/owner/format";
 import type { OwnerStaffMember } from "@/lib/owner/staff";
 import { useOwnerStaff } from "@/lib/owner/use-owner-staff";
+import { StaffDetailsModal } from "./staff-details";
 
 function roleLabel(member: OwnerStaffMember): string {
   if (
@@ -48,71 +50,98 @@ function StatusPill({ active }: { active: boolean }) {
   );
 }
 
-const COLUMNS: TableColumn<OwnerStaffMember>[] = [
-  {
-    header: "الاسم والرمز",
-    primary: true,
-    cell: (member) => (
-      <span className="block">
-        <span className="block font-semibold">{member.name || "—"}</span>
-        <span
-          lang="en"
-          dir="ltr"
-          className="mt-0.5 block text-[11px] font-medium text-az-muted"
+function staffColumns(
+  onOpen: (member: OwnerStaffMember) => void,
+): TableColumn<OwnerStaffMember>[] {
+  return [
+    {
+      header: "الاسم والرمز",
+      primary: true,
+      cell: (member) => (
+        <button
+          type="button"
+          onClick={() => onOpen(member)}
+          className="block w-full text-start"
+          aria-label={`عرض تفاصيل ${member.name}`}
         >
-          {member.platform_id || "—"}
-        </span>
-      </span>
-    ),
-  },
-  {
-    header: "البريد",
-    cell: (member) => (
-      <span lang="en" dir="ltr">
-        {member.email || "—"}
-      </span>
-    ),
-  },
-  {
-    header: "الدور",
-    cell: (member) => roleLabel(member),
-  },
-  {
-    header: "الوظيفة",
-    cell: (member) => member.position || "—",
-  },
-  {
-    header: "الحالة",
-    cell: (member) => <StatusPill active={member.is_active} />,
-  },
-  {
-    header: "المقررات",
-    cell: (member) =>
-      member.coursesTotal === null ? (
-        <span className="text-az-muted">—</span>
-      ) : (
-        <span>
-          {formatCount(member.coursesTotal)}
-          <span className="text-[11px] text-az-muted">
-            {" "}
-            ({formatCount(member.coursesActive)} نشط)
+          <span className="block font-semibold text-az-ink">
+            {member.name || "—"}
           </span>
+          <span
+            lang="en"
+            dir="ltr"
+            className="mt-0.5 block text-[11px] font-medium text-az-muted"
+          >
+            {member.platform_id || "—"}
+          </span>
+        </button>
+      ),
+    },
+    {
+      header: "البريد",
+      cell: (member) => (
+        <span lang="en" dir="ltr">
+          {member.email || "—"}
         </span>
       ),
-  },
-  {
-    header: "تاريخ الإنشاء",
-    cell: (member) => formatDate(member.created_at),
-  },
-];
+    },
+    {
+      header: "الدور",
+      cell: (member) => roleLabel(member),
+    },
+    {
+      header: "الوظيفة",
+      cell: (member) => member.position || "—",
+    },
+    {
+      header: "الحالة",
+      cell: (member) => <StatusPill active={member.is_active} />,
+    },
+    {
+      header: "المقررات",
+      cell: (member) =>
+        member.coursesTotal === null ? (
+          <span className="text-az-muted">—</span>
+        ) : (
+          <span>
+            {formatCount(member.coursesTotal)}
+            <span className="text-[11px] text-az-muted">
+              {" "}
+              ({formatCount(member.coursesActive)} نشط)
+            </span>
+          </span>
+        ),
+    },
+    {
+      header: "تاريخ الإنشاء",
+      cell: (member) => formatDate(member.created_at),
+    },
+    {
+      header: "إجراء",
+      cell: (member) => (
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={() => onOpen(member)}
+          className="whitespace-nowrap"
+        >
+          <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+          التفاصيل
+        </Button>
+      ),
+    },
+  ];
+}
 
 export function StaffList() {
   const { status, staff, refresh } = useOwnerStaff();
   const [query, setQuery] = useState("");
   const [role, setRole] = useState("all");
   const [accountState, setAccountState] = useState("all");
+  const [selected, setSelected] = useState<OwnerStaffMember | null>(null);
 
   const loading = status === "loading";
+  const columns = staffColumns(setSelected);
 
   const filtered = useMemo(() => {
     const search = query.trim().toLowerCase();
@@ -295,7 +324,7 @@ export function StaffList() {
                   <SkeletonTable rows={6} />
                 ) : (
                   <ResponsiveTable
-                    columns={COLUMNS}
+                    columns={columns}
                     rows={filtered}
                     getRowKey={(member) => String(member.id)}
                     caption="قائمة أساتذة ومساعدي المنصة"
@@ -311,6 +340,14 @@ export function StaffList() {
           </Card>
         </>
       )}
+
+      {selected ? (
+        <StaffDetailsModal
+          member={selected}
+          onClose={() => setSelected(null)}
+          onChanged={() => void refresh()}
+        />
+      ) : null}
     </div>
   );
 }

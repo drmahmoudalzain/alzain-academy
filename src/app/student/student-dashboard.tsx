@@ -5,6 +5,7 @@ import {
   CalendarDays,
   ClipboardList,
   FileText,
+  GraduationCap,
   Star,
   Video,
   WifiOff,
@@ -57,7 +58,7 @@ type QuickAction = {
 };
 
 const QUICK_ACTIONS: QuickAction[] = [
-  { label: "محاضراتي", icon: Video },
+  { label: "محاضراتي", icon: Video, href: "/student/lectures" },
   {
     label: "الواجبات",
     icon: ClipboardList,
@@ -70,7 +71,8 @@ const QUICK_ACTIONS: QuickAction[] = [
     href: "/student/exams",
     audience: "bachelor",
   },
-  { label: "نقاطي", icon: Star },
+  { label: "نقاطي", icon: Star, href: "/student/points" },
+  { label: "درجاتي", icon: GraduationCap, href: "/student/grades" },
 ];
 
 function quickActionsFor(track: string | null | undefined): QuickAction[] {
