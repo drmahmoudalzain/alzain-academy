@@ -7,7 +7,7 @@
 
 - **تاريخ الإنجاز:** 2026-12-05
 - **الفرع:** `feat/ASM-007-question-authoring`
-- **Commit/PR:** سيُضاف بعد إنشاء PR.
+- **Commit/PR:** ffae4c · PR #69.
 - **الوصف:** إضافة `assessment_save_question` و`assessment_delete_question` و`assessment_reorder_questions` بأنواع mcq/multi/truefalse/essay، مع تحقق مجموع 30 للواجبات.
 - **التطبيق:** طُبّق عبر `supabase db push --remote`.
 - **التحقق:** اختبار كامل داخل transaction على مقرر `equiv` مؤقت: 3 أسئلة = 30، منع سؤال رابع، إعادة ترتيب، نشر، حذف، rollback.
