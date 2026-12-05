@@ -653,6 +653,7 @@ export type Database = {
       }
       exam_attempts: {
         Row: {
+          attempt_number: number
           exam_id: number
           graded_at: string | null
           id: number
@@ -664,6 +665,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          attempt_number?: number
           exam_id: number
           graded_at?: string | null
           id?: number
@@ -674,6 +676,7 @@ export type Database = {
           submitted_at?: string | null
         }
         Update: {
+          attempt_number?: number
           exam_id?: number
           graded_at?: string | null
           id?: number
@@ -757,6 +760,12 @@ export type Database = {
           id: number
           is_published: boolean
           lecture_id: number | null
+          max_attempts: number
+          passing_score: number | null
+          shuffle_options: boolean
+          shuffle_questions: boolean
+          show_correct_answers: boolean
+          show_score: boolean
           starts_at: string | null
           target_points: number | null
           title: string
@@ -773,6 +782,12 @@ export type Database = {
           id?: number
           is_published?: boolean
           lecture_id?: number | null
+          max_attempts?: number
+          passing_score?: number | null
+          shuffle_options?: boolean
+          shuffle_questions?: boolean
+          show_correct_answers?: boolean
+          show_score?: boolean
           starts_at?: string | null
           target_points?: number | null
           title: string
@@ -788,6 +803,12 @@ export type Database = {
           id?: number
           is_published?: boolean
           lecture_id?: number | null
+          max_attempts?: number
+          passing_score?: number | null
+          shuffle_options?: boolean
+          shuffle_questions?: boolean
+          show_correct_answers?: boolean
+          show_score?: boolean
           starts_at?: string | null
           target_points?: number | null
           title?: string
