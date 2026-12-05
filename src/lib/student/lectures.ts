@@ -35,6 +35,26 @@ export type StudentLecturesData = {
   lectures: StudentLectureItem[];
 };
 
+export type StudentLectureDetail = {
+  id: number;
+  title: string | null;
+  description: string | null;
+  course_title: string | null;
+  course_code: string | null;
+  teacher: string | null;
+  scheduled_at: string | null;
+  duration_min: number | null;
+  lecture_type: string | null;
+  broadcast_mode: string | null;
+  broadcast_media: string | null;
+  live_url: string | null;
+  youtube_url: string | null;
+  recording_note: string | null;
+  attendance_open: boolean;
+  attended: boolean;
+  presence_seconds: number;
+};
+
 function numberValue(value: unknown): number {
   const number = Number(value ?? 0);
   return Number.isFinite(number) ? number : 0;
@@ -104,6 +124,51 @@ export async function fetchStudentLectures(): Promise<StudentLecturesData> {
       attended: lecture.attended === true,
       status: String(lecture.status ?? "upcoming"),
     })),
+  };
+}
+
+export async function fetchStudentLectureDetail(
+  lectureId: number,
+): Promise<StudentLectureDetail> {
+  const { data, error } = await getSupabaseClient().rpc(
+    "student_lecture_detail",
+    { p_lecture_id: lectureId },
+  );
+
+  if (error) throw new Error("تعذّر تحميل تفاصيل المحاضرة.");
+
+  const raw = data as {
+    ok?: boolean;
+    error?: string;
+    data?: { lecture?: Record<string, unknown> };
+  } | null;
+
+  if (raw?.ok === false || !raw?.data?.lecture) {
+    throw new Error("تعذّر تحميل تفاصيل المحاضرة.");
+  }
+
+  const lecture = raw.data.lecture;
+  return {
+    id: numberValue(lecture.id),
+    title: textOrNull(lecture.title),
+    description: textOrNull(lecture.description),
+    course_title: textOrNull(lecture.course_title),
+    course_code: textOrNull(lecture.course_code),
+    teacher: textOrNull(lecture.teacher),
+    scheduled_at: textOrNull(lecture.scheduled_at),
+    duration_min:
+      lecture.duration_min === null || lecture.duration_min === undefined
+        ? null
+        : numberValue(lecture.duration_min),
+    lecture_type: textOrNull(lecture.lecture_type),
+    broadcast_mode: textOrNull(lecture.broadcast_mode),
+    broadcast_media: textOrNull(lecture.broadcast_media),
+    live_url: textOrNull(lecture.live_url),
+    youtube_url: textOrNull(lecture.youtube_url),
+    recording_note: textOrNull(lecture.recording_note),
+    attendance_open: lecture.attendance_open === true,
+    attended: lecture.attended === true,
+    presence_seconds: numberValue(lecture.presence_seconds),
   };
 }
 

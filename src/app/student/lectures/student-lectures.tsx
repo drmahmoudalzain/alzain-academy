@@ -3,6 +3,7 @@
 import {
   CalendarDays,
   CheckCircle2,
+  ExternalLink,
   Eye,
   Loader2,
   RefreshCw,
@@ -23,7 +24,9 @@ import { StatCard, StatGrid } from "@/components/ui/stat-card";
 import { cn } from "@/lib/cn";
 import { formatAbsoluteTime, formatCount } from "@/lib/owner/format";
 import {
+  fetchStudentLectureDetail,
   recordAttendance,
+  type StudentLectureDetail,
   type StudentLectureItem,
 } from "@/lib/student/lectures";
 import { useStudentLectures } from "@/lib/student/use-student-lectures";
@@ -87,6 +90,13 @@ export function StudentLecturesPage() {
   const [attendanceError, setAttendanceError] = useState<string | null>(null);
   const [detailsTarget, setDetailsTarget] =
     useState<StudentLectureItem | null>(null);
+  const [detailsData, setDetailsData] = useState<StudentLectureDetail | null>(
+    null,
+  );
+  const [detailsStatus, setDetailsStatus] = useState<
+    "loading" | "ready" | "error"
+  >("loading");
+  const [detailsError, setDetailsError] = useState<string | null>(null);
   const [notice, setNotice] = useState<{
     kind: "success" | "error";
     text: string;
@@ -118,6 +128,21 @@ export function StudentLecturesPage() {
       return true;
     });
   }, [lectures, courseFilter, statusFilter, typeFilter, query]);
+
+  async function openDetails(lecture: StudentLectureItem) {
+    setDetailsTarget(lecture);
+    setDetailsData(null);
+    setDetailsError(null);
+    setDetailsStatus("loading");
+    try {
+      const data = await fetchStudentLectureDetail(lecture.id);
+      setDetailsData(data);
+      setDetailsStatus("ready");
+    } catch {
+      setDetailsStatus("error");
+      setDetailsError("تعذّر تحميل تفاصيل المحاضرة. أعد المحاولة.");
+    }
+  }
 
   function openAttendance(lecture: StudentLectureItem) {
     setAttendanceTarget(lecture);
@@ -402,7 +427,7 @@ export function StudentLecturesPage() {
                               <Button
                                 size="sm"
                                 variant="outline"
-                                onClick={() => setDetailsTarget(lecture)}
+                                onClick={() => void openDetails(lecture)}
                                 className="flex-1"
                               >
                                 <Eye
@@ -535,63 +560,128 @@ export function StudentLecturesPage() {
         size="lg"
         footer={<Button onClick={() => setDetailsTarget(null)}>إغلاق</Button>}
       >
-        {detailsTarget ? (
+        {detailsStatus === "loading" ? (
+          <div className="space-y-2">
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-24 w-full" />
+          </div>
+        ) : detailsStatus === "error" ? (
+          <EmptyState
+            icon={WifiOff}
+            title="تعذّر تحميل التفاصيل"
+            description={detailsError ?? "أعد المحاولة."}
+            action={
+              detailsTarget ? (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => void openDetails(detailsTarget)}
+                >
+                  إعادة المحاولة
+                </Button>
+              ) : undefined
+            }
+          />
+        ) : detailsData ? (
           <div className="space-y-4">
-            {detailsTarget.description ? (
+            {detailsData.description ? (
               <p className="text-sm leading-7 text-az-muted">
-                {detailsTarget.description}
+                {detailsData.description}
               </p>
             ) : null}
+
+            <div className="flex flex-wrap gap-2">
+              {detailsData.youtube_url ? (
+                <a
+                  href={detailsData.youtube_url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex min-h-10 items-center gap-2 rounded-az-sm bg-az-navy px-4 text-xs font-bold text-white transition-colors hover:bg-az-navy-mid"
+                >
+                  <Video className="h-4 w-4" aria-hidden="true" />
+                  {detailsData.lecture_type === "recorded"
+                    ? "مشاهدة التسجيل"
+                    : "مشاهدة المحاضرة"}
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                </a>
+              ) : null}
+
+              {detailsData.live_url ? (
+                <a
+                  href={detailsData.live_url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex min-h-10 items-center gap-2 rounded-az-sm bg-az-gold px-4 text-xs font-bold text-az-navy-deep transition-colors hover:bg-az-gold-light"
+                >
+                  <Video className="h-4 w-4" aria-hidden="true" />
+                  دخول البث المباشر
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                </a>
+              ) : null}
+
+              {!detailsData.youtube_url && !detailsData.live_url ? (
+                <p className="rounded-az-sm border border-dashed border-az-line bg-az-subtle px-3 py-2 text-xs leading-6 text-az-muted">
+                  سيظهر رابط البث هنا عند إتاحته من الأستاذ. إذا كانت
+                  المحاضرة مجدولة، يُفتح الرابط عند بدء المحاضرة أو فتح التحضير.
+                </p>
+              ) : null}
+            </div>
 
             <dl className="grid gap-3 sm:grid-cols-2">
               <div>
                 <dt className="text-[11px] text-az-muted">النوع</dt>
                 <dd className="mt-0.5 text-sm font-semibold text-az-ink">
-                  {detailsTarget.lecture_type
-                    ? (TYPE_LABELS[detailsTarget.lecture_type] ??
-                      detailsTarget.lecture_type)
+                  {detailsData.lecture_type
+                    ? (TYPE_LABELS[detailsData.lecture_type] ??
+                      detailsData.lecture_type)
                     : "—"}
                 </dd>
               </div>
               <div>
                 <dt className="text-[11px] text-az-muted">الحالة</dt>
                 <dd className="mt-0.5 text-sm font-semibold text-az-ink">
-                  {statusMeta(detailsTarget.status).label}
+                  {statusMeta(detailsTarget?.status ?? "upcoming").label}
                 </dd>
               </div>
               <div>
                 <dt className="text-[11px] text-az-muted">الموعد</dt>
                 <dd className="mt-0.5 text-sm font-semibold text-az-ink">
-                  {detailsTarget.scheduled_at
-                    ? formatAbsoluteTime(detailsTarget.scheduled_at)
+                  {detailsData.scheduled_at
+                    ? formatAbsoluteTime(detailsData.scheduled_at)
                     : "—"}
                 </dd>
               </div>
               <div>
                 <dt className="text-[11px] text-az-muted">المدة</dt>
                 <dd className="mt-0.5 text-sm font-semibold text-az-ink">
-                  {detailsTarget.duration_min
-                    ? `${formatCount(detailsTarget.duration_min)} دقيقة`
+                  {detailsData.duration_min
+                    ? `${formatCount(detailsData.duration_min)} دقيقة`
                     : "—"}
                 </dd>
               </div>
               <div>
                 <dt className="text-[11px] text-az-muted">الأستاذ</dt>
                 <dd className="mt-0.5 text-sm font-semibold text-az-ink">
-                  {detailsTarget.teacher || "—"}
+                  {detailsData.teacher || "—"}
                 </dd>
               </div>
               <div>
                 <dt className="text-[11px] text-az-muted">الحضور</dt>
                 <dd className="mt-0.5 text-sm font-semibold text-az-ink">
-                  {detailsTarget.attended
+                  {detailsData.attended
                     ? "تم تسجيل الحضور"
-                    : detailsTarget.attendance_open
+                    : detailsData.attendance_open
                       ? "التحضير مفتوح"
                       : "لم يُسجَّل"}
                 </dd>
               </div>
             </dl>
+
+            {detailsData.recording_note ? (
+              <p className="rounded-az-sm border border-az-line bg-az-subtle px-3 py-2 text-xs leading-6 text-az-muted">
+                {detailsData.recording_note}
+              </p>
+            ) : null}
           </div>
         ) : null}
       </Modal>

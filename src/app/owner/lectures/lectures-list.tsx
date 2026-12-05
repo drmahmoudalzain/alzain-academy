@@ -1,11 +1,18 @@
 "use client";
 
-import { Loader2, Plus, RefreshCw, Trash2, WifiOff } from "lucide-react";
+import {
+  CheckCircle2,
+  Loader2,
+  Plus,
+  RefreshCw,
+  Trash2,
+  WifiOff,
+} from "lucide-react";
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Select } from "@/components/ui/input";
+import { Input, Select } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { Pill, type PillTone } from "@/components/ui/pill";
 import {
@@ -135,6 +142,15 @@ export function LecturesList() {
   >("loading");
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [attendanceTarget, setAttendanceTarget] =
+    useState<OwnerLecture | null>(null);
+  const [attendanceStatus, setAttendanceStatus] = useState<
+    "loading" | "ready" | "error"
+  >("loading");
+  const [attendanceOpen, setAttendanceOpen] = useState(false);
+  const [attendanceCode, setAttendanceCode] = useState("");
+  const [attendanceBusy, setAttendanceBusy] = useState(false);
+  const [attendanceError, setAttendanceError] = useState<string | null>(null);
   const [notice, setNotice] = useState<{
     kind: "success" | "error";
     text: string;
@@ -168,6 +184,79 @@ export function LecturesList() {
     setFormOpen(false);
     setNotice({ kind: "success", text: message });
     void refresh();
+  }
+
+  async function openAttendance(lecture: OwnerLecture) {
+    setAttendanceTarget(lecture);
+    setAttendanceStatus("loading");
+    setAttendanceError(null);
+    setAttendanceCode("");
+    try {
+      const { data, error } = await getSupabaseClient().rpc(
+        "management_get_lecture",
+        { p_lecture_id: lecture.id },
+      );
+      if (error) {
+        setAttendanceError("تعذّر تحميل بيانات التحضير.");
+        setAttendanceStatus("error");
+        return;
+      }
+      const raw = data as {
+        ok?: boolean;
+        error?: string;
+        data?: { attendance_open?: boolean; attendance_code?: string | null };
+      } | null;
+      if (raw?.ok !== true) {
+        setAttendanceError(String(raw?.error ?? "تعذّر تحميل بيانات التحضير."));
+        setAttendanceStatus("error");
+        return;
+      }
+      setAttendanceOpen(raw.data?.attendance_open === true);
+      setAttendanceCode(raw.data?.attendance_code ?? "");
+      setAttendanceStatus("ready");
+    } catch {
+      setAttendanceError("تعذّر تحميل بيانات التحضير.");
+      setAttendanceStatus("error");
+    }
+  }
+
+  async function saveAttendance(open: boolean) {
+    if (!attendanceTarget || attendanceBusy) return;
+    setAttendanceBusy(true);
+    setAttendanceError(null);
+    const code =
+      attendanceCode.trim() ||
+      (open ? String(Math.floor(1000 + Math.random() * 9000)) : "");
+    if (open && !attendanceCode.trim()) setAttendanceCode(code);
+    try {
+      const { data, error } = await getSupabaseClient().rpc(
+        "management_set_attendance",
+        {
+          p_lecture_id: attendanceTarget.id,
+          p_open: open,
+          p_code: code || undefined,
+        },
+      );
+      if (error) {
+        setAttendanceError("تعذّر تحديث حالة التحضير.");
+        return;
+      }
+      const raw = data as { ok?: boolean; error?: string } | null;
+      if (raw?.ok !== true) {
+        setAttendanceError(String(raw?.error ?? "تعذّر تحديث حالة التحضير."));
+        return;
+      }
+      setAttendanceOpen(open);
+      setNotice({
+        kind: "success",
+        text: open
+          ? "تم فتح التحضير. شارك الرمز مع الطلاب."
+          : "تم إغلاق التحضير.",
+      });
+      await refresh();
+    } finally {
+      setAttendanceBusy(false);
+    }
   }
 
   async function openDelete(lecture: OwnerLecture) {
@@ -250,16 +339,28 @@ export function LecturesList() {
     {
       header: "إجراء",
       cell: (lecture) => (
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={() => void openDelete(lecture)}
-          aria-label={`حذف محاضرة ${lecture.title} نهائيًا`}
-          className="whitespace-nowrap text-az-danger"
-        >
-          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-          حذف
-        </Button>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => void openAttendance(lecture)}
+            aria-label={`إدارة تحضير ${lecture.title}`}
+            className="whitespace-nowrap"
+          >
+            <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+            التحضير
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => void openDelete(lecture)}
+            aria-label={`حذف محاضرة ${lecture.title} نهائيًا`}
+            className="whitespace-nowrap text-az-danger"
+          >
+            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+            حذف
+          </Button>
+        </div>
       ),
     },
   ];
@@ -410,6 +511,120 @@ export function LecturesList() {
           onSaved={handleLectureSaved}
         />
       ) : null}
+
+      <Modal
+        open={attendanceTarget !== null}
+        onClose={() => {
+          if (!attendanceBusy) setAttendanceTarget(null);
+        }}
+        title="التحضير"
+        description={attendanceTarget?.title ?? undefined}
+        size="sm"
+        closeOnBackdrop={!attendanceBusy}
+        closeOnEscape={!attendanceBusy}
+        footer={
+          <>
+            <Button
+              variant="outline"
+              onClick={() => setAttendanceTarget(null)}
+              disabled={attendanceBusy}
+            >
+              إغلاق
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => void saveAttendance(false)}
+              disabled={attendanceBusy || attendanceStatus !== "ready"}
+            >
+              إيقاف التحضير
+            </Button>
+            <Button
+              variant="gold"
+              onClick={() => void saveAttendance(true)}
+              disabled={attendanceBusy || attendanceStatus !== "ready"}
+              aria-busy={attendanceBusy}
+            >
+              {attendanceBusy ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+              )}
+              فتح التحضير
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-3">
+          {attendanceError ? (
+            <p
+              role="alert"
+              className="rounded-az-sm border border-az-danger/20 bg-az-danger-bg px-3 py-2 text-xs text-az-danger"
+            >
+              {attendanceError}
+            </p>
+          ) : null}
+
+          {attendanceStatus === "loading" ? (
+            <p className="text-xs text-az-muted">جارٍ تحميل البيانات…</p>
+          ) : attendanceStatus === "ready" ? (
+            <>
+              <div className="flex items-center justify-between rounded-az-sm border border-az-line bg-az-subtle px-3 py-2 text-xs">
+                <span className="text-az-muted">حالة التحضير</span>
+                <Pill
+                  tone={attendanceOpen ? "success" : "neutral"}
+                  size="sm"
+                  dot
+                >
+                  {attendanceOpen ? "مفتوح" : "مغلق"}
+                </Pill>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="lecture-attendance-code"
+                  className="text-xs font-semibold text-az-ink"
+                >
+                  رمز التحضير
+                </label>
+                <div className="mt-1.5 flex gap-2">
+                  <Input
+                    id="lecture-attendance-code"
+                    value={attendanceCode}
+                    onChange={(event) => setAttendanceCode(event.target.value)}
+                    placeholder="رمز من 4 أرقام"
+                    inputMode="numeric"
+                    maxLength={8}
+                    dir="ltr"
+                    disabled={attendanceBusy}
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() =>
+                      setAttendanceCode(
+                        String(Math.floor(1000 + Math.random() * 9000)),
+                      )
+                    }
+                    disabled={attendanceBusy}
+                  >
+                    توليد
+                  </Button>
+                </div>
+                <p className="mt-1 text-[10px] leading-5 text-az-muted">
+                  يكتب الطالب هذا الرمز في صفحة المحاضرات لتسجيل حضوره. إذا
+                  تركته فارغًا سيُولَّد تلقائيًا عند الفتح.
+                </p>
+              </div>
+
+              <p className="rounded-az-sm border border-az-gold/25 bg-az-gold/10 px-3 py-2 text-[11px] leading-5 text-az-ink">
+                المحاضرة المجدولة تظهر للطلاب كقادمة، وعند فتح التحضير يظهر رابط
+                البث المباشر للطلاب داخل التفاصيل.
+              </p>
+            </>
+          ) : null}
+        </div>
+      </Modal>
 
       <Modal
         open={deleteTarget !== null}
