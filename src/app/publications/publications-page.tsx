@@ -1,0 +1,904 @@
+"use client";
+
+import {
+  FileSearch,
+  FileText,
+  Loader2,
+  RefreshCw,
+  Scale,
+  Send,
+  Users,
+  WifiOff,
+} from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Field } from "@/components/ui/field";
+import { Input, Select, Textarea } from "@/components/ui/input";
+import { Modal } from "@/components/ui/modal";
+import { Pill, type PillTone } from "@/components/ui/pill";
+import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/cn";
+import { portalKeyFor } from "@/lib/auth/login";
+import { useAuth } from "@/lib/auth/session";
+import { formatAbsoluteTime, formatCount } from "@/lib/owner/format";
+import {
+  AXIS_LABELS,
+  SCORE_AXES,
+  assignReviewers,
+  fetchReviewBlob,
+  fetchReviewQueue,
+  fetchReviewerAssignments,
+  fetchReviewerCandidates,
+  recordReviewDecision,
+  setAnonymizedFile,
+  type ReviewBlob,
+  type ReviewQueueItem,
+  type ReviewerAssignment,
+  type ReviewerCandidate,
+} from "@/lib/shared/publications";
+
+const STATUS_META: Record<string, { label: string; tone: PillTone }> = {
+  submitted: { label: "مُقدَّم", tone: "info" },
+  screening: { label: "فحص أولي", tone: "warning" },
+  under_review: { label: "قيد التحكيم", tone: "info" },
+  revisions: { label: "تعديلات", tone: "warning" },
+  accepted: { label: "مقبول", tone: "success" },
+  published: { label: "منشور", tone: "success" },
+  rejected: { label: "مرفوض", tone: "danger" },
+};
+
+const FINAL_LABELS: Record<string, string> = {
+  accepted: "مقبول",
+  rejected: "مرفوض",
+  revisions: "تعديلات جوهرية",
+};
+
+const RECOMMENDATIONS = [
+  { value: "accept", label: "قبول دون تعديل" },
+  { value: "minor", label: "قبول بتعديلات طفيفة" },
+  { value: "major", label: "قبول بتعديلات جوهرية (إعادة تحكيم)" },
+  { value: "reject", label: "رفض" },
+];
+
+function statusMeta(status: string | null): { label: string; tone: PillTone } {
+  return status
+    ? (STATUS_META[status] ?? { label: status, tone: "neutral" })
+    : { label: "—", tone: "neutral" };
+}
+
+type Tab = "owner" | "reviewer";
+
+export function PublicationsPage() {
+  const { profile } = useAuth();
+  const isOwner = portalKeyFor(profile?.role, profile?.platform_id) === "owner";
+  const isTeacher = profile?.role === "teacher";
+  const [tab, setTab] = useState<Tab | null>(null);
+  const activeTab: Tab = tab ?? (isOwner ? "owner" : "reviewer");
+
+  // ---------- owner ----------
+  const [queue, setQueue] = useState<ReviewQueueItem[] | null>(null);
+  const [queueError, setQueueError] = useState(false);
+  const [candidates, setCandidates] = useState<ReviewerCandidate[]>([]);
+  const [queueNotice, setQueueNotice] = useState<{
+    kind: "success" | "error";
+    text: string;
+  } | null>(null);
+
+  const [assignTarget, setAssignTarget] = useState<ReviewQueueItem | null>(
+    null,
+  );
+  const [reviewer1, setReviewer1] = useState("");
+  const [reviewer2, setReviewer2] = useState("");
+  const [anonFile, setAnonFile] = useState("");
+  const [assignBusy, setAssignBusy] = useState(false);
+  const [assignError, setAssignError] = useState<string | null>(null);
+
+  // ---------- reviewer ----------
+  const [assignments, setAssignments] = useState<ReviewerAssignment[] | null>(
+    null,
+  );
+  const [assignmentsError, setAssignmentsError] = useState(false);
+  const [titles, setTitles] = useState<Record<number, string>>({});
+  const [reviewNotice, setReviewNotice] = useState<{
+    kind: "success" | "error";
+    text: string;
+  } | null>(null);
+
+  const [reviewTarget, setReviewTarget] =
+    useState<ReviewerAssignment | null>(null);
+  const [blob, setBlob] = useState<ReviewBlob | null>(null);
+  const [blobError, setBlobError] = useState<string | null>(null);
+  const [scores, setScores] = useState<Record<string, string>>({});
+  const [recommendation, setRecommendation] = useState("accept");
+  const [notes, setNotes] = useState("");
+  const [reviewBusy, setReviewBusy] = useState(false);
+  const [reviewError, setReviewError] = useState<string | null>(null);
+
+  const loadOwner = useCallback(async () => {
+    try {
+      const [queueData, candidateData] = await Promise.all([
+        fetchReviewQueue(),
+        fetchReviewerCandidates(),
+      ]);
+      setQueue(queueData);
+      setCandidates(candidateData);
+      setQueueError(false);
+    } catch {
+      setQueue([]);
+      setQueueError(true);
+    }
+  }, []);
+
+  const loadReviewer = useCallback(async () => {
+    try {
+      const data = await fetchReviewerAssignments();
+      setAssignments(data);
+      setAssignmentsError(false);
+
+      const entries = await Promise.allSettled(
+        data.map(async (assignment) => {
+          const packet = await fetchReviewBlob(assignment.publication_id);
+          return [assignment.publication_id, packet.title] as const;
+        }),
+      );
+
+      const map: Record<number, string> = {};
+      for (const entry of entries) {
+        if (entry.status === "fulfilled") {
+          map[entry.value[0]] = entry.value[1];
+        }
+      }
+      setTitles(map);
+    } catch {
+      setAssignments([]);
+      setAssignmentsError(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+
+    if (isOwner) {
+      void Promise.all([fetchReviewQueue(), fetchReviewerCandidates()])
+        .then(([queueData, candidateData]) => {
+          if (!active) return;
+          setQueue(queueData);
+          setCandidates(candidateData);
+          setQueueError(false);
+        })
+        .catch(() => {
+          if (!active) return;
+          setQueue([]);
+          setQueueError(true);
+        });
+    }
+
+    if (isTeacher) {
+      void fetchReviewerAssignments()
+        .then((data) => {
+          if (!active) return;
+          setAssignments(data);
+          setAssignmentsError(false);
+
+          return Promise.allSettled(
+            data.map(async (assignment) => {
+              const packet = await fetchReviewBlob(assignment.publication_id);
+              return [assignment.publication_id, packet.title] as const;
+            }),
+          ).then((entries) => {
+            if (!active) return;
+            const map: Record<number, string> = {};
+            for (const entry of entries) {
+              if (entry.status === "fulfilled") {
+                map[entry.value[0]] = entry.value[1];
+              }
+            }
+            setTitles(map);
+          });
+        })
+        .catch(() => {
+          if (!active) return;
+          setAssignments([]);
+          setAssignmentsError(true);
+        });
+    }
+
+    return () => {
+      active = false;
+    };
+  }, [isOwner, isTeacher]);
+
+  const eligibleReviewers = candidates.filter(
+    (candidate) => candidate.academic_rank && candidate.specialization,
+  );
+
+  function openAssign(item: ReviewQueueItem) {
+    setAssignTarget(item);
+    setReviewer1("");
+    setReviewer2("");
+    setAnonFile(item.anonymized_file ?? "");
+    setAssignError(null);
+  }
+
+  async function saveAnonymizedFile() {
+    if (!assignTarget || assignBusy) return;
+    if (!anonFile.trim()) {
+      setAssignError("اسم ملف التحكيم المجهول مطلوب.");
+      return;
+    }
+
+    setAssignBusy(true);
+    setAssignError(null);
+    try {
+      const outcome = await setAnonymizedFile(
+        assignTarget.id,
+        anonFile.trim(),
+      );
+      if (!outcome.ok) {
+        setAssignError(outcome.error);
+        return;
+      }
+      setAssignTarget({ ...assignTarget, anonymized_file: anonFile.trim() });
+      setQueueNotice({
+        kind: "success",
+        text: "تم حفظ ملف التحكيم المجهول.",
+      });
+    } finally {
+      setAssignBusy(false);
+    }
+  }
+
+  async function submitAssignment() {
+    if (!assignTarget || assignBusy) return;
+    if (!reviewer1 || !reviewer2) {
+      setAssignError("اختر محكّمين اثنين.");
+      return;
+    }
+    if (reviewer1 === reviewer2) {
+      setAssignError("يجب اختيار محكّمين مختلفين.");
+      return;
+    }
+
+    setAssignBusy(true);
+    setAssignError(null);
+    try {
+      const outcome = await assignReviewers(
+        assignTarget.id,
+        Number(reviewer1),
+        Number(reviewer2),
+      );
+      if (!outcome.ok) {
+        setAssignError(outcome.error);
+        return;
+      }
+      setQueueNotice({
+        kind: "success",
+        text: `تم إسناد «${assignTarget.title}» إلى محكّمين.`,
+      });
+      setAssignTarget(null);
+      await loadOwner();
+    } finally {
+      setAssignBusy(false);
+    }
+  }
+
+  async function openReview(assignment: ReviewerAssignment) {
+    setReviewTarget(assignment);
+    setBlob(null);
+    setBlobError(null);
+    setReviewError(null);
+    setNotes("");
+    setRecommendation("accept");
+    setScores(
+      Object.fromEntries(SCORE_AXES.map((axis) => [axis, "5"])) as Record<
+        string,
+        string
+      >,
+    );
+
+    try {
+      const packet = await fetchReviewBlob(assignment.publication_id);
+      setBlob(packet);
+    } catch (error) {
+      setBlobError(
+        error instanceof Error
+          ? error.message
+          : "تعذّر تحميل ملف التحكيم.",
+      );
+    }
+  }
+
+  async function submitReview() {
+    if (!reviewTarget || !blob || reviewBusy) return;
+
+    const parsed: Record<string, number> = {};
+    for (const axis of SCORE_AXES) {
+      const value = Number(scores[axis]);
+      if (!Number.isFinite(value) || value < 0 || value > 10) {
+        setReviewError("أدخل درجة من 0 إلى 10 لكل محور.");
+        return;
+      }
+      parsed[axis] = value;
+    }
+
+    setReviewBusy(true);
+    setReviewError(null);
+    try {
+      const outcome = await recordReviewDecision({
+        publicationId: reviewTarget.publication_id,
+        scores: parsed,
+        recommendation,
+        notes: notes.trim(),
+      });
+
+      if (!outcome.ok) {
+        setReviewError(outcome.error);
+        return;
+      }
+
+      setReviewNotice({
+        kind: "success",
+        text: outcome.final
+          ? "اكتمل التحكيم وحُددت النتيجة النهائية."
+          : "سُجّل قرارك بانتظار المحكّم الآخر.",
+      });
+      setReviewTarget(null);
+      await loadReviewer();
+    } finally {
+      setReviewBusy(false);
+    }
+  }
+
+  if (!isOwner && !isTeacher) {
+    return (
+      <EmptyState
+        icon={Scale}
+        title="النشر العلمي"
+        description="مسار النشر والتحكيم متاح للأساتذة والإدارة."
+      />
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-bold text-az-ink">النشر العلمي</h2>
+          <p className="mt-1 text-xs text-az-muted">
+            مسار المالك لإسناد التحكيم ومسار المحكّم لتسجيل القرار.
+          </p>
+        </div>
+        <Button
+          variant="outline"
+          onClick={() =>
+            void (activeTab === "owner" ? loadOwner() : loadReviewer())
+          }
+        >
+          <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+          تحديث
+        </Button>
+      </div>
+
+      <div className="flex flex-wrap gap-2">
+        {isOwner ? (
+          <button
+            type="button"
+            onClick={() => setTab("owner")}
+            aria-pressed={activeTab === "owner"}
+            className={cn(
+              "rounded-full border px-3 py-1.5 text-xs font-semibold",
+              activeTab === "owner"
+                ? "border-az-gold bg-az-gold/10 text-az-ink"
+                : "border-az-line bg-az-surface text-az-muted",
+            )}
+          >
+            إدارة التحكيم
+          </button>
+        ) : null}
+        {isTeacher ? (
+          <button
+            type="button"
+            onClick={() => setTab("reviewer")}
+            aria-pressed={activeTab === "reviewer"}
+            className={cn(
+              "rounded-full border px-3 py-1.5 text-xs font-semibold",
+              activeTab === "reviewer"
+                ? "border-az-gold bg-az-gold/10 text-az-ink"
+                : "border-az-line bg-az-surface text-az-muted",
+            )}
+          >
+            مهام التحكيم
+          </button>
+        ) : null}
+      </div>
+
+      {activeTab === "owner" && isOwner ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>قائمة التحكيم</CardTitle>
+            {queue ? (
+              <Pill tone="neutral" size="sm">
+                {formatCount(queue.length)}
+              </Pill>
+            ) : null}
+          </CardHeader>
+          <CardContent>
+            {queueNotice ? (
+              <div
+                role={queueNotice.kind === "error" ? "alert" : "status"}
+                className={cn(
+                  "mb-3 rounded-az-sm border px-3 py-2 text-xs",
+                  queueNotice.kind === "error"
+                    ? "border-az-danger/20 bg-az-danger-bg text-az-danger"
+                    : "border-az-ok/20 bg-az-ok-bg text-az-ok",
+                )}
+              >
+                {queueNotice.text}
+              </div>
+            ) : null}
+
+            {queue === null ? (
+              <div className="space-y-2">
+                <Skeleton className="h-16 w-full" />
+                <Skeleton className="h-16 w-full" />
+              </div>
+            ) : queueError ? (
+              <EmptyState
+                icon={WifiOff}
+                title="تعذّر تحميل قائمة التحكيم"
+                description="أعد المحاولة."
+                action={
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => void loadOwner()}
+                  >
+                    إعادة المحاولة
+                  </Button>
+                }
+              />
+            ) : queue.length === 0 ? (
+              <EmptyState
+                icon={FileSearch}
+                title="لا توجد أبحاث"
+                description="ستظهر الأبحاث المقدمة هنا."
+              />
+            ) : (
+              <ul className="divide-y divide-az-line rounded-az-sm border border-az-line">
+                {queue.map((item) => {
+                  const meta = statusMeta(item.status);
+                  return (
+                    <li
+                      key={item.id}
+                      className="flex flex-wrap items-center gap-3 px-3 py-3"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs font-bold text-az-ink">
+                          {item.title || `بحث #${item.id}`}
+                        </p>
+                        <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] text-az-muted">
+                          <Pill tone={meta.tone} size="sm">
+                            {meta.label}
+                          </Pill>
+                          {item.round ? (
+                            <span>الجولة {formatCount(item.round)}</span>
+                          ) : (
+                            <span>بلا جولة</span>
+                          )}
+                          {item.final_status ? (
+                            <Pill tone="info" size="sm">
+                              {FINAL_LABELS[item.final_status] ??
+                                item.final_status}
+                            </Pill>
+                          ) : null}
+                          <Pill
+                            tone={item.anonymized_file ? "success" : "warning"}
+                            size="sm"
+                          >
+                            {item.anonymized_file
+                              ? "ملف مجهول معيّن"
+                              : "ملف مجهول ناقص"}
+                          </Pill>
+                          {item.decision_deadline_at ? (
+                            <span>
+                              مهلة القرار:{" "}
+                              {formatAbsoluteTime(item.decision_deadline_at)}
+                            </span>
+                          ) : null}
+                        </div>
+                      </div>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => openAssign(item)}
+                      >
+                        <Users className="h-3.5 w-3.5" aria-hidden="true" />
+                        إسناد محكّمين
+                      </Button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {activeTab === "reviewer" && isTeacher ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>مهام التحكيم</CardTitle>
+            {assignments ? (
+              <Pill tone="neutral" size="sm">
+                {formatCount(assignments.length)}
+              </Pill>
+            ) : null}
+          </CardHeader>
+          <CardContent>
+            {reviewNotice ? (
+              <div
+                role={reviewNotice.kind === "error" ? "alert" : "status"}
+                className={cn(
+                  "mb-3 rounded-az-sm border px-3 py-2 text-xs",
+                  reviewNotice.kind === "error"
+                    ? "border-az-danger/20 bg-az-danger-bg text-az-danger"
+                    : "border-az-ok/20 bg-az-ok-bg text-az-ok",
+                )}
+              >
+                {reviewNotice.text}
+              </div>
+            ) : null}
+
+            {assignments === null ? (
+              <div className="space-y-2">
+                <Skeleton className="h-16 w-full" />
+                <Skeleton className="h-16 w-full" />
+              </div>
+            ) : assignmentsError ? (
+              <EmptyState
+                icon={WifiOff}
+                title="تعذّر تحميل مهام التحكيم"
+                description="أعد المحاولة."
+                action={
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => void loadReviewer()}
+                  >
+                    إعادة المحاولة
+                  </Button>
+                }
+              />
+            ) : assignments.length === 0 ? (
+              <EmptyState
+                icon={Scale}
+                title="لا توجد مهام تحكيم"
+                description="ستظهر هنا الأبحاث المسندة إليك."
+              />
+            ) : (
+              <ul className="divide-y divide-az-line rounded-az-sm border border-az-line">
+                {assignments.map((assignment) => (
+                  <li
+                    key={`${assignment.publication_id}-${assignment.round}`}
+                    className="flex flex-wrap items-center gap-3 px-3 py-3"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-bold text-az-ink">
+                        {titles[assignment.publication_id] ||
+                          `بحث #${assignment.publication_id}`}
+                      </p>
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] text-az-muted">
+                        <Pill tone="info" size="sm">
+                          الجولة {formatCount(assignment.round)}
+                        </Pill>
+                        <Pill
+                          tone={assignment.decided ? "success" : "warning"}
+                          size="sm"
+                          dot
+                        >
+                          {assignment.decided ? "تم القرار" : "بانتظار قرارك"}
+                        </Pill>
+                        {assignment.decision_deadline_at ? (
+                          <span>
+                            المهلة:{" "}
+                            {formatAbsoluteTime(
+                              assignment.decision_deadline_at,
+                            )}
+                          </span>
+                        ) : null}
+                      </div>
+                    </div>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={assignment.decided}
+                      onClick={() => void openReview(assignment)}
+                    >
+                      <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+                      {assignment.decided ? "مكتمل" : "مراجعة"}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {/* Owner: assign reviewers */}
+      <Modal
+        open={assignTarget !== null}
+        onClose={() => {
+          if (!assignBusy) setAssignTarget(null);
+        }}
+        title="إسناد محكّمين"
+        description={assignTarget?.title}
+        closeOnBackdrop={!assignBusy}
+        closeOnEscape={!assignBusy}
+        footer={
+          <>
+            <Button
+              variant="outline"
+              onClick={() => setAssignTarget(null)}
+              disabled={assignBusy}
+            >
+              إلغاء
+            </Button>
+            <Button
+              onClick={() => void submitAssignment()}
+              disabled={assignBusy}
+              aria-busy={assignBusy}
+            >
+              {assignBusy ? (
+                <Loader2
+                  className="h-4 w-4 animate-spin"
+                  aria-hidden="true"
+                />
+              ) : (
+                <Users className="h-4 w-4" aria-hidden="true" />
+              )}
+              إسناد
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          {assignError ? (
+            <p
+              role="alert"
+              className="rounded-az-sm border border-az-danger/20 bg-az-danger-bg px-3 py-2 text-xs text-az-danger"
+            >
+              {assignError}
+            </p>
+          ) : null}
+
+          {eligibleReviewers.length < 2 ? (
+            <p className="rounded-az-sm border border-az-warn/25 bg-az-warn-bg px-3 py-2 text-xs text-az-warn">
+              لا يوجد محكّمان مؤهلان بمؤهلات تحكيم مسجلة. سجّل مؤهلات
+              المحكّمين أولًا.
+            </p>
+          ) : null}
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field id="publication-reviewer1" label="المحكّم الأول" required>
+              <Select
+                id="publication-reviewer1"
+                value={reviewer1}
+                onChange={(event) => setReviewer1(event.target.value)}
+                disabled={assignBusy}
+              >
+                <option value="">— اختر —</option>
+                {eligibleReviewers.map((candidate) => (
+                  <option key={candidate.id} value={candidate.id}>
+                    {candidate.name} — {candidate.academic_rank}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field id="publication-reviewer2" label="المحكّم الثاني" required>
+              <Select
+                id="publication-reviewer2"
+                value={reviewer2}
+                onChange={(event) => setReviewer2(event.target.value)}
+                disabled={assignBusy}
+              >
+                <option value="">— اختر —</option>
+                {eligibleReviewers.map((candidate) => (
+                  <option key={candidate.id} value={candidate.id}>
+                    {candidate.name} — {candidate.academic_rank}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          </div>
+
+          <Field
+            id="publication-anon-file"
+            label="ملف التحكيم المجهول"
+            hint="اسم الملف المخزّن مسبقًا في المنصة (مطلوب قبل الإسناد)."
+          >
+            <div className="flex gap-2">
+              <Input
+                id="publication-anon-file"
+                dir="ltr"
+                value={anonFile}
+                onChange={(event) => setAnonFile(event.target.value)}
+                placeholder="manuscript-anon.pdf"
+                disabled={assignBusy}
+              />
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => void saveAnonymizedFile()}
+                disabled={assignBusy}
+                className="shrink-0"
+              >
+                حفظ الملف
+              </Button>
+            </div>
+          </Field>
+
+          <p className="text-[11px] leading-5 text-az-muted">
+            الإسناد يتطلب ملف تحكيم مجهولًا ومؤهلات تحكيم مسجلة للمحكّمين
+            وفق قواعد المنصة.
+          </p>
+        </div>
+      </Modal>
+
+      {/* Reviewer: decision */}
+      <Modal
+        open={reviewTarget !== null}
+        onClose={() => {
+          if (!reviewBusy) setReviewTarget(null);
+        }}
+        title={blob?.title || "مراجعة البحث"}
+        description={
+          reviewTarget
+            ? `الجولة ${formatCount(reviewTarget.round)} · تحكيم سري مزدوج`
+            : undefined
+        }
+        size="lg"
+        closeOnBackdrop={!reviewBusy}
+        closeOnEscape={!reviewBusy}
+        footer={
+          <>
+            <Button
+              variant="outline"
+              onClick={() => setReviewTarget(null)}
+              disabled={reviewBusy}
+            >
+              إلغاء
+            </Button>
+            <Button
+              onClick={() => void submitReview()}
+              disabled={reviewBusy || !blob}
+              aria-busy={reviewBusy}
+            >
+              {reviewBusy ? (
+                <Loader2
+                  className="h-4 w-4 animate-spin"
+                  aria-hidden="true"
+                />
+              ) : (
+                <Send className="h-4 w-4" aria-hidden="true" />
+              )}
+              حفظ قرار التحكيم
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          {reviewError ? (
+            <p
+              role="alert"
+              className="rounded-az-sm border border-az-danger/20 bg-az-danger-bg px-3 py-2 text-xs text-az-danger"
+            >
+              {reviewError}
+            </p>
+          ) : null}
+
+          {blobError ? (
+            <EmptyState
+              icon={WifiOff}
+              title="تعذّر تحميل الملف"
+              description={blobError}
+            />
+          ) : blob === null ? (
+            <div className="space-y-2">
+              <Skeleton className="h-6 w-2/3" />
+              <Skeleton className="h-24 w-full" />
+            </div>
+          ) : (
+            <>
+              {blob.abstract_ar ? (
+                <div>
+                  <h3 className="text-xs font-bold text-az-ink">
+                    الملخص العربي
+                  </h3>
+                  <p className="mt-1 whitespace-pre-wrap text-xs leading-6 text-az-muted">
+                    {blob.abstract_ar}
+                  </p>
+                </div>
+              ) : null}
+              {blob.abstract_en ? (
+                <div>
+                  <h3 className="text-xs font-bold text-az-ink">
+                    Abstract (EN)
+                  </h3>
+                  <p
+                    dir="ltr"
+                    className="mt-1 whitespace-pre-wrap text-left text-xs leading-6 text-az-muted"
+                  >
+                    {blob.abstract_en}
+                  </p>
+                </div>
+              ) : null}
+              {blob.file ? (
+                <p className="text-[11px] text-az-muted">
+                  ملف التحكيم:{" "}
+                  <span dir="ltr" className="font-semibold">
+                    {blob.file}
+                  </span>
+                </p>
+              ) : null}
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                {SCORE_AXES.map((axis) => (
+                  <Field
+                    key={axis}
+                    id={`score-${axis}`}
+                    label={AXIS_LABELS[axis] ?? axis}
+                  >
+                    <Input
+                      id={`score-${axis}`}
+                      type="number"
+                      min={0}
+                      max={10}
+                      step={0.5}
+                      value={scores[axis] ?? "5"}
+                      onChange={(event) =>
+                        setScores((current) => ({
+                          ...current,
+                          [axis]: event.target.value,
+                        }))
+                      }
+                      disabled={reviewBusy}
+                    />
+                  </Field>
+                ))}
+              </div>
+
+              <Field id="review-recommendation" label="التوصية" required>
+                <Select
+                  id="review-recommendation"
+                  value={recommendation}
+                  onChange={(event) => setRecommendation(event.target.value)}
+                  disabled={reviewBusy}
+                >
+                  {RECOMMENDATIONS.map((item) => (
+                    <option key={item.value} value={item.value}>
+                      {item.label}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+
+              <Field id="review-notes" label="ملاحظات المحكّم">
+                <Textarea
+                  id="review-notes"
+                  rows={3}
+                  value={notes}
+                  onChange={(event) => setNotes(event.target.value)}
+                  disabled={reviewBusy}
+                  placeholder="ملاحظات سرية تظهر للمحرر"
+                />
+              </Field>
+            </>
+          )}
+        </div>
+      </Modal>
+    </div>
+  );
+}
