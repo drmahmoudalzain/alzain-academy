@@ -23,13 +23,13 @@ function AssessmentEditorContent() {
       <EmptyState
         icon={FileText}
         title="اختر تقييمًا"
-        description="افتح محرر الأسئلة من صفحة الواجبات."
+        description="افتح محرر الأسئلة من صفحة الاختبارات أو الواجبات."
         action={
           <Link
-            href="/teacher/assessments"
+            href="/teacher/exams"
             className="text-sm font-semibold text-az-navy underline-offset-4 hover:underline"
           >
-            العودة إلى الواجبات
+            العودة إلى التقييمات
           </Link>
         }
       />
@@ -38,12 +38,20 @@ function AssessmentEditorContent() {
 
   return (
     <div className="space-y-4">
-      <Link
-        href="/teacher/assessments"
-        className="text-xs font-semibold text-az-navy underline-offset-4 hover:underline"
-      >
-        ← العودة إلى الواجبات
-      </Link>
+      <div className="flex flex-wrap items-center gap-4 text-xs">
+        <Link
+          href="/teacher/exams"
+          className="font-semibold text-az-navy underline-offset-4 hover:underline"
+        >
+          ← الاختبارات
+        </Link>
+        <Link
+          href="/teacher/assessments"
+          className="font-semibold text-az-navy underline-offset-4 hover:underline"
+        >
+          ← الواجبات
+        </Link>
+      </div>
       <div>
         <h2 className="text-lg font-bold text-az-ink">تحرير الأسئلة</h2>
         <p className="mt-1 text-xs text-az-muted">

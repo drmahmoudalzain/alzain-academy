@@ -4,6 +4,7 @@ export type TeacherAssessmentCourse = {
   id: number;
   code: string;
   title: string;
+  track: string;
   archived: boolean;
 };
 
@@ -34,6 +35,15 @@ export type TeacherExam = {
   is_published: boolean;
   course_code: string | null;
   course_title: string | null;
+  course_track: string | null;
+  question_count: number;
+  total_points: number;
+  max_attempts: number;
+  show_score: boolean;
+  show_correct_answers: boolean;
+  shuffle_questions: boolean;
+  shuffle_options: boolean;
+  passing_score: number | null;
 };
 
 export type TeacherAssessmentsData = {
@@ -47,12 +57,18 @@ function numberValue(value: unknown): number {
   return Number.isFinite(number) ? number : 0;
 }
 
+function textOrNull(value: unknown): string | null {
+  return value === null || value === undefined || value === ""
+    ? null
+    : String(value);
+}
+
 export async function fetchTeacherAssessments(): Promise<TeacherAssessmentsData> {
   const supabase = getSupabaseClient();
 
   const { data: courses, error: coursesError } = await supabase
     .from("courses")
-    .select("id, code, title, archived")
+    .select("id, code, title, track, archived")
     .order("code");
 
   if (coursesError) {
@@ -69,14 +85,12 @@ export async function fetchTeacherAssessments(): Promise<TeacherAssessmentsData>
     return { courses: courseList, assignments: [], exams: [] };
   }
 
-  const [examsResult, assignmentsResult] = await Promise.all([
-    supabase
-      .from("exams")
-      .select(
-        "id, course_id, title, description, exam_kind, audience, starts_at, ends_at, duration_min, is_published",
-      )
-      .in("course_id", courseIds)
-      .order("starts_at", { ascending: false, nullsFirst: false }),
+  const [examResults, assignmentsResult] = await Promise.all([
+    Promise.all(
+      courseIds.map((courseId) =>
+        supabase.rpc("assessment_list", { p_course_id: courseId }),
+      ),
+    ),
     supabase
       .from("assignments")
       .select(
@@ -86,8 +100,23 @@ export async function fetchTeacherAssessments(): Promise<TeacherAssessmentsData>
       .order("due_at", { ascending: false, nullsFirst: false }),
   ]);
 
-  if (examsResult.error || assignmentsResult.error) {
+  if (assignmentsResult.error) {
     throw new Error("تعذّر تحميل الاختبارات والواجبات.");
+  }
+
+  const examRows: Array<Record<string, unknown>> = [];
+  for (const result of examResults) {
+    if (result.error) {
+      throw new Error("تعذّر تحميل الاختبارات والواجبات.");
+    }
+    const raw = result.data as {
+      ok?: boolean;
+      assessments?: Array<Record<string, unknown>>;
+    } | null;
+    if (raw?.ok === false) {
+      throw new Error("تعذّر تحميل الاختبارات والواجبات.");
+    }
+    examRows.push(...(raw?.assessments ?? []));
   }
 
   const assignments = assignmentsResult.data ?? [];
@@ -120,23 +149,43 @@ export async function fetchTeacherAssessments(): Promise<TeacherAssessmentsData>
     submissionCounts = new Map();
   }
 
-  const exams = (examsResult.data ?? []).map((exam): TeacherExam => {
-    const course = courseMap.get(exam.course_id);
-    return {
-      id: exam.id,
-      course_id: exam.course_id,
-      title: exam.title,
-      description: exam.description,
-      exam_kind: exam.exam_kind,
-      audience: exam.audience === "other" ? "other" : "bachelor",
-      starts_at: exam.starts_at,
-      ends_at: exam.ends_at,
-      duration_min: exam.duration_min,
-      is_published: exam.is_published,
-      course_code: course?.code ?? null,
-      course_title: course?.title ?? null,
-    };
-  });
+  const exams = examRows
+    .map((exam): TeacherExam => {
+      const courseId = numberValue(exam.course_id);
+      const course = courseMap.get(courseId);
+      return {
+        id: numberValue(exam.id),
+        course_id: courseId,
+        title: String(exam.title ?? ""),
+        description: textOrNull(exam.description),
+        exam_kind: String(exam.exam_kind ?? "exam"),
+        audience: exam.audience === "other" ? "other" : "bachelor",
+        starts_at: textOrNull(exam.starts_at),
+        ends_at: textOrNull(exam.ends_at),
+        duration_min:
+          exam.duration_min === null || exam.duration_min === undefined
+            ? null
+            : numberValue(exam.duration_min),
+        is_published: exam.is_published === true,
+        course_code: course?.code ?? null,
+        course_title: course?.title ?? null,
+        course_track: course?.track ?? null,
+        question_count: numberValue(exam.question_count),
+        total_points: numberValue(exam.total_points),
+        max_attempts: numberValue(exam.max_attempts) || 1,
+        show_score: exam.show_score !== false,
+        show_correct_answers: exam.show_correct_answers !== false,
+        shuffle_questions: exam.shuffle_questions === true,
+        shuffle_options: exam.shuffle_options === true,
+        passing_score:
+          exam.passing_score === null || exam.passing_score === undefined
+            ? null
+            : numberValue(exam.passing_score),
+      };
+    })
+    .sort((a, b) =>
+      String(b.starts_at ?? "").localeCompare(String(a.starts_at ?? "")),
+    );
 
   return {
     courses: courseList,

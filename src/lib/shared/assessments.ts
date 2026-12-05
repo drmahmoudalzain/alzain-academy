@@ -27,6 +27,12 @@ export type AssessmentDetail = {
   is_published: boolean;
   lecture_id: number | null;
   lecture_title: string | null;
+  max_attempts: number;
+  show_score: boolean;
+  show_correct_answers: boolean;
+  shuffle_questions: boolean;
+  shuffle_options: boolean;
+  passing_score: number | null;
   question_count: number;
   total_points: number;
   attempt_count: number;
@@ -56,6 +62,12 @@ export type AssessmentSummary = {
   is_published: boolean;
   lecture_id: number | null;
   lecture_title: string | null;
+  max_attempts: number;
+  show_score: boolean;
+  show_correct_answers: boolean;
+  shuffle_questions: boolean;
+  shuffle_options: boolean;
+  passing_score: number | null;
   created_at: string;
   question_count: number;
   total_points: number;
@@ -150,6 +162,8 @@ function assessmentError(key: string | undefined): string {
     bad_truefalse: "سؤال صح/خطأ يحتاج إجابة صحيحة.",
     invalid_window: "وقت البداية يجب أن يسبق وقت النهاية.",
     invalid_duration: "المدة غير صالحة.",
+    invalid_max_attempts: "عدد المحاولات يجب أن يكون بين 1 و20.",
+    invalid_passing_score: "درجة النجاح يجب ألا تكون سالبة.",
     lecture_not_found: "المحاضرة غير موجودة.",
     lecture_course_mismatch: "المحاضرة لا تنتمي إلى هذا المقرر.",
     no_questions: "أضف سؤالًا واحدًا على الأقل قبل النشر.",
@@ -189,6 +203,12 @@ export async function fetchAssessmentDetail(
     is_published: raw.is_published === true,
     lecture_id: numberOrNull(raw.lecture_id),
     lecture_title: textOrNull(raw.lecture_title),
+    max_attempts: numberValue(raw.max_attempts) || 1,
+    show_score: raw.show_score !== false,
+    show_correct_answers: raw.show_correct_answers !== false,
+    shuffle_questions: raw.shuffle_questions === true,
+    shuffle_options: raw.shuffle_options === true,
+    passing_score: numberOrNull(raw.passing_score),
     question_count: numberValue(raw.question_count),
     total_points: numberValue(raw.total_points),
     attempt_count: numberValue(raw.attempt_count),
@@ -337,6 +357,12 @@ export async function fetchAssessments(
     is_published: row.is_published === true,
     lecture_id: numberOrNull(row.lecture_id),
     lecture_title: textOrNull(row.lecture_title),
+    max_attempts: numberValue(row.max_attempts) || 1,
+    show_score: row.show_score !== false,
+    show_correct_answers: row.show_correct_answers !== false,
+    shuffle_questions: row.shuffle_questions === true,
+    shuffle_options: row.shuffle_options === true,
+    passing_score: numberOrNull(row.passing_score),
     created_at: String(row.created_at ?? ""),
     question_count: numberValue(row.question_count),
     total_points: numberValue(row.total_points),
@@ -348,16 +374,32 @@ export async function createAssessment(input: {
   courseId: number;
   title: string;
   description?: string;
+  startsAt?: string | null;
+  endsAt?: string | null;
+  durationMin?: number | null;
+  lectureId?: number | null;
+  maxAttempts?: number;
+  showScore?: boolean;
+  showCorrectAnswers?: boolean;
+  shuffleQuestions?: boolean;
+  shuffleOptions?: boolean;
+  passingScore?: number | null;
 }): Promise<{ ok: true; id: number } | { ok: false; error: string }> {
   const { data, error } = await getSupabaseClient().rpc("assessment_create", {
     p_course_id: input.courseId,
     p_title: input.title,
     p_description: input.description ?? "",
-    p_starts_at: null,
-    p_ends_at: null,
-    p_duration_min: null,
-    p_lecture_id: null,
+    p_starts_at: input.startsAt ?? null,
+    p_ends_at: input.endsAt ?? null,
+    p_duration_min: input.durationMin ?? null,
+    p_lecture_id: input.lectureId ?? null,
     p_audience: null,
+    p_max_attempts: input.maxAttempts ?? 1,
+    p_show_score: input.showScore ?? true,
+    p_show_correct_answers: input.showCorrectAnswers ?? true,
+    p_shuffle_questions: input.shuffleQuestions ?? false,
+    p_shuffle_options: input.shuffleOptions ?? false,
+    p_passing_score: input.passingScore ?? null,
   });
   if (error) return { ok: false, error: "تعذّر إنشاء التقييم." };
 
@@ -381,6 +423,12 @@ export async function updateAssessment(input: {
   endsAt?: string | null;
   durationMin?: number | null;
   lectureId?: number | null;
+  maxAttempts?: number;
+  showScore?: boolean;
+  showCorrectAnswers?: boolean;
+  shuffleQuestions?: boolean;
+  shuffleOptions?: boolean;
+  passingScore?: number | null;
 }): Promise<{ ok: true } | { ok: false; error: string }> {
   const { data, error } = await getSupabaseClient().rpc("assessment_update", {
     p_exam_id: input.examId,
@@ -390,6 +438,12 @@ export async function updateAssessment(input: {
     p_ends_at: input.endsAt ?? null,
     p_duration_min: input.durationMin ?? null,
     p_lecture_id: input.lectureId ?? null,
+    p_max_attempts: input.maxAttempts ?? 1,
+    p_show_score: input.showScore ?? true,
+    p_show_correct_answers: input.showCorrectAnswers ?? true,
+    p_shuffle_questions: input.shuffleQuestions ?? false,
+    p_shuffle_options: input.shuffleOptions ?? false,
+    p_passing_score: input.passingScore ?? null,
   });
   if (error) return { ok: false, error: "تعذّر حفظ الإعدادات." };
 

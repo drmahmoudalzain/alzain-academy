@@ -4,8 +4,11 @@ import {
   CheckCircle2,
   ClipboardList,
   FileText,
+  Loader2,
+  Lock,
   Plus,
   RefreshCw,
+  Settings2,
   WifiOff,
 } from "lucide-react";
 import Link from "next/link";
@@ -20,13 +23,16 @@ import {
 } from "@/components/ui/responsive-table";
 import { SkeletonStatCard, SkeletonTable } from "@/components/ui/skeleton";
 import { StatCard, StatGrid } from "@/components/ui/stat-card";
+import { isBachelorTrack } from "@/lib/auth/track";
 import { formatAbsoluteTime, formatCount } from "@/lib/owner/format";
+import { setAssessmentPublished } from "@/lib/shared/assessments";
 import type {
   TeacherAssignment,
   TeacherExam,
 } from "@/lib/teacher/assessments";
 import { useTeacherAssessments } from "@/lib/teacher/use-teacher-assessments";
 import { AssignmentFormModal } from "./assignment-form";
+import { ExamFormModal } from "./exam-form";
 
 const KIND_LABELS: Record<string, string> = {
   exam: "اختبار",
@@ -138,6 +144,10 @@ const EXAM_COLUMNS: TableColumn<TeacherExam>[] = [
       exam.duration_min ? `${formatCount(exam.duration_min)} د` : "—",
   },
   {
+    header: "المحاولات",
+    cell: (exam) => formatCount(exam.max_attempts),
+  },
+  {
     header: "الحالة",
     cell: (exam) => (
       <Pill
@@ -156,7 +166,7 @@ const EXAM_COLUMNS: TableColumn<TeacherExam>[] = [
         href={`/teacher/assessments?exam=${exam.id}`}
         className="text-xs font-semibold text-az-navy underline-offset-4 hover:underline"
       >
-        تحرير الأسئلة
+        {formatCount(exam.question_count)} سؤال · تحرير
       </Link>
     ),
   },
@@ -166,13 +176,21 @@ export function TeacherAssessmentsPage() {
   const { status, courses, assignments, exams, refresh } =
     useTeacherAssessments();
   const [formOpen, setFormOpen] = useState(false);
+  const [examForm, setExamForm] = useState<{
+    exam: TeacherExam | null;
+  } | null>(null);
+  const [publishingId, setPublishingId] = useState<number | null>(null);
   const [notice, setNotice] = useState<{
     kind: "success" | "error";
     text: string;
   } | null>(null);
 
   const loading = status === "loading";
-  const published = exams.filter((exam) => exam.is_published).length;
+  const bachelorCourses = courses.filter(
+    (course) => isBachelorTrack(course.track) && !course.archived,
+  );
+  const bachelorExams = exams.filter((exam) => exam.audience === "bachelor");
+  const published = bachelorExams.filter((exam) => exam.is_published).length;
   const pendingTotal = assignments.every(
     (assignment) => assignment.pending !== null,
   )
@@ -188,13 +206,78 @@ export function TeacherAssessmentsPage() {
     void refresh();
   }
 
+  function handleExamSaved(message: string) {
+    setExamForm(null);
+    setNotice({ kind: "success", text: message });
+    void refresh();
+  }
+
+  async function togglePublished(exam: TeacherExam) {
+    if (publishingId !== null) return;
+    setPublishingId(exam.id);
+    setNotice(null);
+    try {
+      const outcome = await setAssessmentPublished(
+        exam.id,
+        !exam.is_published,
+      );
+      if (!outcome.ok) {
+        setNotice({ kind: "error", text: outcome.error });
+        return;
+      }
+      setNotice({
+        kind: "success",
+        text: exam.is_published
+          ? `تم إغلاق «${exam.title}».`
+          : `تم نشر «${exam.title}».`,
+      });
+      await refresh();
+    } finally {
+      setPublishingId(null);
+    }
+  }
+
+  const examColumns: TableColumn<TeacherExam>[] = [
+    ...EXAM_COLUMNS,
+    {
+      header: "إجراءات",
+      cell: (exam) => (
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => setExamForm({ exam })}
+          >
+            <Settings2 className="h-3.5 w-3.5" aria-hidden="true" />
+            إعدادات
+          </Button>
+          <Button
+            size="sm"
+            variant={exam.is_published ? "outline" : "gold"}
+            disabled={publishingId !== null}
+            onClick={() => void togglePublished(exam)}
+          >
+            {publishingId === exam.id ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+            ) : exam.is_published ? (
+              <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+            ) : (
+              <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
+            {exam.is_published ? "إغلاق" : "نشر"}
+          </Button>
+        </div>
+      ),
+    },
+  ];
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="text-lg font-bold text-az-ink">اختباراتي</h2>
           <p className="mt-1 text-xs text-az-muted">
-            اختبارات وواجبات مقرراتك، مع إنشاء الواجبات.
+            أنشئ اختبارات البكالوريوس، اضبط مواعيدها ومحاولاتها، وحرّر أسئلتها.
           </p>
         </div>
 
@@ -212,6 +295,20 @@ export function TeacherAssessmentsPage() {
             تحديث
           </Button>
           <Button
+            variant="gold"
+            onClick={() => setExamForm({ exam: null })}
+            disabled={bachelorCourses.length === 0}
+            title={
+              bachelorCourses.length === 0
+                ? "لا توجد مقررات بكالوريوس متاحة."
+                : undefined
+            }
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            إنشاء اختبار
+          </Button>
+          <Button
+            variant="outline"
             onClick={() => setFormOpen(true)}
             disabled={courses.length === 0}
             title={
@@ -219,7 +316,7 @@ export function TeacherAssessmentsPage() {
             }
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
-            إنشاء واجب
+            إنشاء واجب نصي
           </Button>
         </div>
       </div>
@@ -258,7 +355,7 @@ export function TeacherAssessmentsPage() {
                 />
                 <StatCard
                   label="الاختبارات"
-                  value={formatCount(exams.length)}
+                  value={formatCount(bachelorExams.length)}
                   icon={FileText}
                   tone="gold"
                 />
@@ -325,12 +422,11 @@ export function TeacherAssessmentsPage() {
               <div>
                 <CardTitle>الاختبارات</CardTitle>
                 <p className="mt-1 text-[11px] text-az-muted">
-                  يمكنك تحرير أسئلة الاختبارات من هنا؛ تظهر الاختبارات المنشورة
-                  للطلاب.
+                  اختبارات البكالوريوس فقط. تظهر الاختبارات المنشورة للطلاب.
                 </p>
               </div>
               <Pill tone="gold" size="sm">
-                تحرير متاح
+                {formatCount(bachelorExams.length)}
               </Pill>
             </CardHeader>
             <CardContent>
@@ -338,8 +434,8 @@ export function TeacherAssessmentsPage() {
                 <SkeletonTable rows={4} />
               ) : (
                 <ResponsiveTable
-                  columns={EXAM_COLUMNS}
-                  rows={exams}
+                  columns={examColumns}
+                  rows={bachelorExams}
                   getRowKey={(exam) => String(exam.id)}
                   caption="اختبارات المقررات"
                   emptyState="لا توجد اختبارات في مقرراتك بعد."
@@ -355,6 +451,15 @@ export function TeacherAssessmentsPage() {
           courses={courses}
           onClose={() => setFormOpen(false)}
           onSaved={handleSaved}
+        />
+      ) : null}
+
+      {examForm ? (
+        <ExamFormModal
+          exam={examForm.exam}
+          courses={courses}
+          onClose={() => setExamForm(null)}
+          onSaved={handleExamSaved}
         />
       ) : null}
     </div>

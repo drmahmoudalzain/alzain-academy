@@ -2291,6 +2291,12 @@ export type Database = {
           p_duration_min?: number | null
           p_ends_at?: string | null
           p_lecture_id?: number | null
+          p_max_attempts?: number
+          p_passing_score?: number | null
+          p_shuffle_options?: boolean
+          p_shuffle_questions?: boolean
+          p_show_correct_answers?: boolean
+          p_show_score?: boolean
           p_starts_at?: string | null
           p_title: string
         }
@@ -2332,6 +2338,12 @@ export type Database = {
           p_ends_at?: string | null
           p_exam_id: number
           p_lecture_id?: number | null
+          p_max_attempts?: number
+          p_passing_score?: number | null
+          p_shuffle_options?: boolean
+          p_shuffle_questions?: boolean
+          p_show_correct_answers?: boolean
+          p_show_score?: boolean
           p_starts_at?: string | null
           p_title: string
         }
