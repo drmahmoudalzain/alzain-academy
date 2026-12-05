@@ -457,6 +457,8 @@ begin
            (select count(*) from public.exam_questions q where q.exam_id = e.id) as questions_count,
            (select coalesce(sum(q.points), 0) from public.exam_questions q where q.exam_id = e.id) as total_points,
            case
+             when e.ends_at is not null and now() > e.ends_at then
+               case when la.submitted_at is not null then 'completed' else 'missed' end
              when la.id is not null and la.submitted_at is null then
                case
                  when e.duration_min is not null
@@ -465,8 +467,6 @@ begin
                  else 'open'
                end
              when e.starts_at is not null and now() < e.starts_at then 'upcoming'
-             when e.ends_at is not null and now() > e.ends_at then
-               case when la.submitted_at is not null then 'completed' else 'missed' end
              when coalesce(ast.attempts_count, 0) >= e.max_attempts then
                case when la.submitted_at is not null then 'completed' else 'missed' end
              else 'open'
