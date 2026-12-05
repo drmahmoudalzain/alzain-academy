@@ -2262,6 +2262,38 @@ export type Database = {
         Args: { p_year_id?: number }
         Returns: Json
       }
+      assessment_create: {
+        Args: {
+          p_audience?: string
+          p_course_id: number
+          p_description?: string
+          p_duration_min?: number
+          p_ends_at?: string
+          p_lecture_id?: number
+          p_starts_at?: string
+          p_title: string
+        }
+        Returns: Json
+      }
+      assessment_delete: { Args: { p_exam_id: number }; Returns: Json }
+      assessment_detail: { Args: { p_exam_id: number }; Returns: Json }
+      assessment_list: { Args: { p_course_id: number }; Returns: Json }
+      assessment_set_published: {
+        Args: { p_exam_id: number; p_published: boolean }
+        Returns: Json
+      }
+      assessment_update: {
+        Args: {
+          p_description?: string
+          p_duration_min?: number
+          p_ends_at?: string
+          p_exam_id: number
+          p_lecture_id?: number
+          p_starts_at?: string
+          p_title: string
+        }
+        Returns: Json
+      }
       ai_append_user_message: {
         Args: { p_content: string; p_conversation_id: number }
         Returns: {
