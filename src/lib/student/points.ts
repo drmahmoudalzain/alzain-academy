@@ -24,6 +24,19 @@ export type PointsLedgerEntry = {
   course_title: string | null;
 };
 
+export type PointsLecture = {
+  lecture_id: number;
+  title: string;
+  course_id: number;
+  course_title: string;
+  course_code: string;
+  scheduled_at: string | null;
+  attendance: number;
+  interaction: number;
+  exam: number;
+  total: number;
+};
+
 export type StudentPointsData = {
   total: number;
   week: number;
@@ -31,10 +44,12 @@ export type StudentPointsData = {
     attendance: number;
     interaction: number;
     assignment: number;
+    exam: number;
   };
   rank: number;
   studentsCount: number;
   byCourse: PointsCourse[];
+  byLecture: PointsLecture[];
   leaderboard: PointsLeaderboardEntry[];
   ledger: PointsLedgerEntry[];
 };
@@ -51,7 +66,13 @@ function textOrNull(value: unknown): string | null {
 }
 
 export async function fetchStudentPoints(): Promise<StudentPointsData> {
-  const { data, error } = await getSupabaseClient().rpc("student_points");
+  const supabase = getSupabaseClient();
+  const [result, lectureResult] = await Promise.all([
+    supabase.rpc("student_points"),
+    supabase.rpc("student_lecture_points"),
+  ]);
+
+  const { data, error } = result;
 
   if (error) {
     throw new Error("تعذّر تحميل النقاط.");
@@ -79,6 +100,15 @@ export async function fetchStudentPoints(): Promise<StudentPointsData> {
     ? (payload.ledger as Array<Record<string, unknown>>)
     : [];
 
+  const lectureRaw = lectureResult.data as {
+    ok?: boolean;
+    data?: { lectures?: Array<Record<string, unknown>> };
+  } | null;
+  const lectures =
+    lectureRaw?.ok === true && Array.isArray(lectureRaw.data?.lectures)
+      ? lectureRaw.data.lectures
+      : [];
+
   return {
     total: numberValue(payload.total),
     week: numberValue(payload.week),
@@ -86,6 +116,7 @@ export async function fetchStudentPoints(): Promise<StudentPointsData> {
       attendance: numberValue(breakdown.attendance),
       interaction: numberValue(breakdown.interaction),
       assignment: numberValue(breakdown.assignment),
+      exam: numberValue(breakdown.exam),
     },
     rank: numberValue(payload.rank),
     studentsCount: numberValue(payload.students_count),
@@ -95,6 +126,18 @@ export async function fetchStudentPoints(): Promise<StudentPointsData> {
       course_code: String(course.course_code ?? ""),
       color: textOrNull(course.color),
       points: numberValue(course.points),
+    })),
+    byLecture: lectures.map((lecture) => ({
+      lecture_id: numberValue(lecture.lecture_id),
+      title: String(lecture.title ?? ""),
+      course_id: numberValue(lecture.course_id),
+      course_title: String(lecture.course_title ?? ""),
+      course_code: String(lecture.course_code ?? ""),
+      scheduled_at: textOrNull(lecture.scheduled_at),
+      attendance: numberValue(lecture.attendance_points),
+      interaction: numberValue(lecture.interaction_points),
+      exam: numberValue(lecture.exam_points),
+      total: numberValue(lecture.total_points),
     })),
     leaderboard: leaderboard.map((entry) => ({
       user_id: numberValue(entry.user_id),

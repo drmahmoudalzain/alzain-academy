@@ -2848,6 +2848,10 @@ export type Database = {
         Returns: Json
       }
       student_lecture_detail: { Args: { p_lecture_id: number }; Returns: Json }
+      student_lecture_points: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       student_lecture_interaction_answer: {
         Args: {
           p_choice_index?: number

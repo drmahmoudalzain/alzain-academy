@@ -47,6 +47,7 @@ export type StudentPointsSummary = {
     attendance: number;
     interaction: number;
     assignment: number;
+    exam: number;
   };
   rank: number;
   studentsCount: number;
@@ -153,6 +154,7 @@ export async function fetchStudentDashboard(): Promise<StudentDashboardData> {
           attendance: numberValue(breakdown.attendance),
           interaction: numberValue(breakdown.interaction),
           assignment: numberValue(breakdown.assignment),
+          exam: numberValue(breakdown.exam),
         },
         rank: numberValue(payload.rank),
         studentsCount: numberValue(payload.students_count),

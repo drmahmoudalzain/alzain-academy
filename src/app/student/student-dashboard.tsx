@@ -311,6 +311,15 @@ export function StudentDashboardPage() {
                               {formatCount(data.points.breakdown.interaction)}
                             </dd>
                           </div>
+                          <div className="flex items-center justify-between text-xs">
+                            <dt className="flex items-center gap-2 text-az-muted">
+                              <span className="h-2 w-2 rounded-full bg-az-owner" />
+                              الاختبارات
+                            </dt>
+                            <dd className="font-semibold text-az-ink">
+                              {formatCount(data.points.breakdown.exam)}
+                            </dd>
+                          </div>
                         </>
                       ) : null}
                       <div className="flex items-center justify-between text-xs">

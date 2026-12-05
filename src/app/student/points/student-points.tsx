@@ -16,11 +16,16 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Pill } from "@/components/ui/pill";
+import {
+  ResponsiveTable,
+  type TableColumn,
+} from "@/components/ui/responsive-table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/cn";
 import { useAuth } from "@/lib/auth/session";
 import { isOtherTrack } from "@/lib/auth/track";
 import { formatAbsoluteTime, formatCount } from "@/lib/owner/format";
+import type { PointsLecture } from "@/lib/student/points";
 import { useStudentPoints } from "@/lib/student/use-student-points";
 
 const TRACK_LABELS: Record<string, string> = {
@@ -131,6 +136,52 @@ function SourceCard({
     </Card>
   );
 }
+
+const LECTURE_COLUMNS: TableColumn<PointsLecture>[] = [
+  {
+    header: "المحاضرة",
+    primary: true,
+    cell: (lecture) => (
+      <span className="block">
+        <span className="block font-semibold">
+          {lecture.title || "محاضرة"}
+        </span>
+        <span className="mt-0.5 block text-[11px] text-az-muted">
+          {[lecture.course_code, lecture.course_title]
+            .filter(Boolean)
+            .join(" — ") || "—"}
+        </span>
+      </span>
+    ),
+  },
+  {
+    header: "التاريخ",
+    cell: (lecture) =>
+      lecture.scheduled_at
+        ? formatAbsoluteTime(lecture.scheduled_at)
+        : "—",
+  },
+  {
+    header: "الحضور",
+    cell: (lecture) => formatCount(lecture.attendance),
+  },
+  {
+    header: "التفاعل",
+    cell: (lecture) => formatCount(lecture.interaction),
+  },
+  {
+    header: "الاختبار",
+    cell: (lecture) => formatCount(lecture.exam),
+  },
+  {
+    header: "الإجمالي",
+    cell: (lecture) => (
+      <span className="font-bold text-az-ink">
+        {formatCount(lecture.total)}
+      </span>
+    ),
+  },
+];
 
 export function StudentPointsPage() {
   const { profile } = useAuth();
@@ -251,10 +302,13 @@ export function StudentPointsPage() {
 
           <section
             aria-label="مصادر النقاط"
-            className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
+            className={cn(
+              "grid gap-3 sm:grid-cols-2",
+              isOther ? "lg:grid-cols-3" : "lg:grid-cols-4",
+            )}
           >
             {loading ? (
-              Array.from({ length: 3 }).map((_, index) => (
+              Array.from({ length: isOther ? 3 : 4 }).map((_, index) => (
                 <Card key={index} className="p-4">
                   <Skeleton className="h-8 w-8 rounded-full" />
                   <Skeleton className="mt-3 h-6 w-20" />
@@ -308,6 +362,13 @@ export function StudentPointsPage() {
                   total={data?.total ?? 0}
                   color="bg-az-gold"
                   icon={ClipboardList}
+                />
+                <SourceCard
+                  label="الاختبارات"
+                  value={data?.breakdown.exam ?? 0}
+                  total={data?.total ?? 0}
+                  color="bg-az-owner"
+                  icon={FileText}
                 />
               </>
             )}
@@ -427,6 +488,41 @@ export function StudentPointsPage() {
               </CardContent>
             </Card>
           </div>
+
+          {!isOther ? (
+            <Card>
+              <CardHeader>
+                <CardTitle>نقاط المحاضرات</CardTitle>
+                {data ? (
+                  <Pill tone="neutral" size="sm">
+                    {formatCount(data.byLecture.length)}
+                  </Pill>
+                ) : null}
+              </CardHeader>
+              <CardContent>
+                {loading ? (
+                  <div className="space-y-2">
+                    <Skeleton className="h-10 w-full" />
+                    <Skeleton className="h-10 w-full" />
+                  </div>
+                ) : data && data.byLecture.length > 0 ? (
+                  <ResponsiveTable
+                    columns={LECTURE_COLUMNS}
+                    rows={data.byLecture}
+                    getRowKey={(lecture) => String(lecture.lecture_id)}
+                    caption="نقاط المحاضرات"
+                    emptyState="لا توجد نقاط محاضرات بعد."
+                  />
+                ) : (
+                  <EmptyState
+                    icon={Star}
+                    title="لا توجد نقاط محاضرات"
+                    description="ستظهر نقاط الحضور والتفاعل والاختبارات المرتبطة بالمحاضرات هنا."
+                  />
+                )}
+              </CardContent>
+            </Card>
+          ) : null}
 
           <Card>
             <CardHeader>
