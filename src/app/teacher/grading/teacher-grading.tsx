@@ -6,6 +6,7 @@ import {
   FileText,
   Loader2,
   RefreshCw,
+  Sparkles,
   Star,
   WifiOff,
 } from "lucide-react";
@@ -25,6 +26,10 @@ import { SkeletonStatCard, SkeletonTable } from "@/components/ui/skeleton";
 import { StatCard, StatGrid } from "@/components/ui/stat-card";
 import { cn } from "@/lib/cn";
 import { formatAbsoluteTime, formatCount } from "@/lib/owner/format";
+import {
+  suggestEssayGrade,
+  type EssayGradeSuggestion,
+} from "@/lib/teacher/ai-grading";
 import {
   fetchGradingDetail,
   gradeEssay,
@@ -464,7 +469,41 @@ function EssayGradeCard({
   const [feedback, setFeedback] = useState(essay.feedback ?? "");
   const [busy, setBusy] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
+  const [suggestion, setSuggestion] =
+    useState<EssayGradeSuggestion | null>(null);
+  const [aiRemaining, setAiRemaining] = useState<number | null>(null);
   const graded = essay.points !== null;
+
+  async function askAi() {
+    if (aiLoading) return;
+    setAiLoading(true);
+    setAiError(null);
+    try {
+      const result = await suggestEssayGrade({
+        attemptId,
+        questionId: essay.question_id,
+      });
+      if (!result.ok) {
+        setAiError(result.error);
+        return;
+      }
+      setSuggestion(result.suggestion);
+      setAiRemaining(result.remaining);
+    } catch {
+      setAiError("تعذّر توليد اقتراح التصحيح.");
+    } finally {
+      setAiLoading(false);
+    }
+  }
+
+  function applySuggestion() {
+    if (!suggestion) return;
+    setPoints(String(suggestion.points));
+    setFeedback(suggestion.feedback);
+    setSuggestion(null);
+  }
 
   async function save() {
     if (busy) return;
@@ -517,9 +556,25 @@ function EssayGradeCard({
             الدرجة القصوى: {formatCount(essay.max_points)}
           </p>
         </div>
-        <Pill tone={graded ? "success" : "warning"} size="sm" dot>
-          {graded ? "مصحح" : "بانتظار التصحيح"}
-        </Pill>
+        <div className="flex flex-wrap items-center gap-2">
+          <Pill tone={graded ? "success" : "warning"} size="sm" dot>
+            {graded ? "مصحح" : "بانتظار التصحيح"}
+          </Pill>
+          <Button
+            size="sm"
+            variant="gold"
+            onClick={() => void askAi()}
+            disabled={aiLoading || busy}
+            aria-busy={aiLoading}
+          >
+            {aiLoading ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+            ) : (
+              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
+            اقتراح AI
+          </Button>
+        </div>
       </div>
 
       <div className="mt-2 rounded-az-sm border border-az-line bg-az-subtle px-3 py-2 text-xs leading-6 text-az-ink">
@@ -527,6 +582,69 @@ function EssayGradeCard({
           ? essay.answer_text
           : "لم يجب الطالب عن هذا السؤال."}
       </div>
+
+      {aiError ? (
+        <p
+          role="alert"
+          className="mt-2 rounded-az-sm border border-az-danger/20 bg-az-danger-bg px-3 py-2 text-xs text-az-danger"
+        >
+          {aiError}
+        </p>
+      ) : null}
+
+      {suggestion ? (
+        <div className="mt-2 rounded-az-sm border border-az-gold/30 bg-az-gold/10 p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs font-bold text-az-ink">
+              اقتراح AI: {formatCount(suggestion.points)} /{" "}
+              {formatCount(essay.max_points)}
+            </p>
+            <Pill
+              tone={
+                suggestion.confidence === "high"
+                  ? "success"
+                  : suggestion.confidence === "low"
+                    ? "warning"
+                    : "info"
+              }
+              size="sm"
+            >
+              الثقة:{" "}
+              {suggestion.confidence === "high"
+                ? "عالية"
+                : suggestion.confidence === "low"
+                  ? "منخفضة"
+                  : "متوسطة"}
+            </Pill>
+          </div>
+          {suggestion.feedback ? (
+            <p className="mt-1 text-xs leading-6 text-az-ink">
+              {suggestion.feedback}
+            </p>
+          ) : null}
+          <div className="mt-2 flex flex-wrap justify-end gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setSuggestion(null)}
+            >
+              تجاهل
+            </Button>
+            <Button size="sm" onClick={applySuggestion}>
+              استخدام الاقتراح
+            </Button>
+          </div>
+          <p className="mt-1 text-[10px] text-az-muted">
+            اقتراح فقط. لن تُحفظ الدرجة إلا بعد ضغط «حفظ التصحيح».
+          </p>
+        </div>
+      ) : null}
+
+      {aiRemaining !== null ? (
+        <p className="mt-1 text-[10px] text-az-muted">
+          الحصة المتبقية اليوم: {formatCount(aiRemaining)} اقتراح.
+        </p>
+      ) : null}
 
       {localError ? (
         <p

@@ -2388,6 +2388,18 @@ export type Database = {
         Args: { p_conversation_id: number }
         Returns: undefined
       }
+      ai_essay_review_context: {
+        Args: { p_attempt_id: number; p_question_id: number }
+        Returns: Json
+      }
+      ai_essay_review_quota: {
+        Args: { p_attempt_id: number; p_question_id: number }
+        Returns: Json
+      }
+      ai_essay_review_record: {
+        Args: { p_attempt_id: number; p_question_id: number }
+        Returns: Json
+      }
       ai_generation_quota: {
         Args: { p_exam_id: number }
         Returns: Json
