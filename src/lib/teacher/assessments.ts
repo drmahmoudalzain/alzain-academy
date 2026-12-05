@@ -27,6 +27,7 @@ export type TeacherExam = {
   title: string;
   description: string | null;
   exam_kind: string;
+  audience: "bachelor" | "other";
   starts_at: string | null;
   ends_at: string | null;
   duration_min: number | null;
@@ -72,7 +73,7 @@ export async function fetchTeacherAssessments(): Promise<TeacherAssessmentsData>
     supabase
       .from("exams")
       .select(
-        "id, course_id, title, description, exam_kind, starts_at, ends_at, duration_min, is_published",
+        "id, course_id, title, description, exam_kind, audience, starts_at, ends_at, duration_min, is_published",
       )
       .in("course_id", courseIds)
       .order("starts_at", { ascending: false, nullsFirst: false }),
@@ -119,7 +120,7 @@ export async function fetchTeacherAssessments(): Promise<TeacherAssessmentsData>
     submissionCounts = new Map();
   }
 
-  const exams = (examsResult.data ?? []).map((exam) => {
+  const exams = (examsResult.data ?? []).map((exam): TeacherExam => {
     const course = courseMap.get(exam.course_id);
     return {
       id: exam.id,
@@ -127,6 +128,7 @@ export async function fetchTeacherAssessments(): Promise<TeacherAssessmentsData>
       title: exam.title,
       description: exam.description,
       exam_kind: exam.exam_kind,
+      audience: exam.audience === "other" ? "other" : "bachelor",
       starts_at: exam.starts_at,
       ends_at: exam.ends_at,
       duration_min: exam.duration_min,

@@ -8,6 +8,7 @@ import {
   RefreshCw,
   WifiOff,
 } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -146,6 +147,17 @@ const EXAM_COLUMNS: TableColumn<TeacherExam>[] = [
       >
         {exam.is_published ? "منشور" : "مسودة"}
       </Pill>
+    ),
+  },
+  {
+    header: "الأسئلة",
+    cell: (exam) => (
+      <Link
+        href={`/teacher/assessments?exam=${exam.id}`}
+        className="text-xs font-semibold text-az-navy underline-offset-4 hover:underline"
+      >
+        تحرير الأسئلة
+      </Link>
     ),
   },
 ];
@@ -313,11 +325,12 @@ export function TeacherAssessmentsPage() {
               <div>
                 <CardTitle>الاختبارات</CardTitle>
                 <p className="mt-1 text-[11px] text-az-muted">
-                  الاختبارات تُنشأ من بوابة الإدارة، وتظهر هنا للقراءة.
+                  يمكنك تحرير أسئلة الاختبارات من هنا؛ تظهر الاختبارات المنشورة
+                  للطلاب.
                 </p>
               </div>
-              <Pill tone="info" size="sm">
-                للقراءة فقط
+              <Pill tone="gold" size="sm">
+                تحرير متاح
               </Pill>
             </CardHeader>
             <CardContent>
