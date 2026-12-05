@@ -653,6 +653,7 @@ export type Database = {
       }
       exam_attempts: {
         Row: {
+          attempt_number: number
           exam_id: number
           graded_at: string | null
           id: number
@@ -664,6 +665,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          attempt_number?: number
           exam_id: number
           graded_at?: string | null
           id?: number
@@ -674,6 +676,7 @@ export type Database = {
           submitted_at?: string | null
         }
         Update: {
+          attempt_number?: number
           exam_id?: number
           graded_at?: string | null
           id?: number
@@ -747,6 +750,7 @@ export type Database = {
       }
       exams: {
         Row: {
+          audience: string
           course_id: number
           created_at: string
           description: string | null
@@ -756,11 +760,19 @@ export type Database = {
           id: number
           is_published: boolean
           lecture_id: number | null
+          max_attempts: number
+          passing_score: number | null
+          shuffle_options: boolean
+          shuffle_questions: boolean
+          show_correct_answers: boolean
+          show_score: boolean
           starts_at: string | null
+          target_points: number | null
           title: string
         }
         ComputedFields: never
         Insert: {
+          audience?: string
           course_id: number
           created_at?: string
           description?: string | null
@@ -770,10 +782,18 @@ export type Database = {
           id?: number
           is_published?: boolean
           lecture_id?: number | null
+          max_attempts?: number
+          passing_score?: number | null
+          shuffle_options?: boolean
+          shuffle_questions?: boolean
+          show_correct_answers?: boolean
+          show_score?: boolean
           starts_at?: string | null
+          target_points?: number | null
           title: string
         }
         Update: {
+          audience?: string
           course_id?: number
           created_at?: string
           description?: string | null
@@ -783,7 +803,14 @@ export type Database = {
           id?: number
           is_published?: boolean
           lecture_id?: number | null
+          max_attempts?: number
+          passing_score?: number | null
+          shuffle_options?: boolean
+          shuffle_questions?: boolean
+          show_correct_answers?: boolean
+          show_score?: boolean
           starts_at?: string | null
+          target_points?: number | null
           title?: string
         }
         Relationships: [
@@ -2256,6 +2283,72 @@ export type Database = {
         Args: { p_year_id?: number }
         Returns: Json
       }
+      assessment_create: {
+        Args: {
+          p_audience?: string | null
+          p_course_id: number
+          p_description?: string | null
+          p_duration_min?: number | null
+          p_ends_at?: string | null
+          p_lecture_id?: number | null
+          p_max_attempts?: number
+          p_passing_score?: number | null
+          p_shuffle_options?: boolean
+          p_shuffle_questions?: boolean
+          p_show_correct_answers?: boolean
+          p_show_score?: boolean
+          p_starts_at?: string | null
+          p_title: string
+        }
+        Returns: Json
+      }
+      assessment_delete: { Args: { p_exam_id: number }; Returns: Json }
+      assessment_delete_question: {
+        Args: { p_question_id: number }
+        Returns: Json
+      }
+      assessment_detail: { Args: { p_exam_id: number }; Returns: Json }
+      assessment_reorder_questions: {
+        Args: { p_exam_id: number; p_question_ids: number[] }
+        Returns: Json
+      }
+      assessment_save_question: {
+        Args: {
+          p_correct_index?: number | null
+          p_correct_indices?: Json | null
+          p_exam_id: number
+          p_options?: Json | null
+          p_points?: number
+          p_position?: number | null
+          p_question_id?: number | null
+          p_text: string
+          p_type?: string
+        }
+        Returns: Json
+      }
+      assessment_list: { Args: { p_course_id: number }; Returns: Json }
+      assessment_set_published: {
+        Args: { p_exam_id: number; p_published: boolean }
+        Returns: Json
+      }
+      assessment_update: {
+        Args: {
+          p_description?: string | null
+          p_duration_min?: number | null
+          p_ends_at?: string | null
+          p_exam_id: number
+          p_lecture_id?: number | null
+          p_max_attempts?: number
+          p_passing_score?: number | null
+          p_shuffle_options?: boolean
+          p_shuffle_questions?: boolean
+          p_show_correct_answers?: boolean
+          p_show_score?: boolean
+          p_starts_at?: string | null
+          p_title: string
+        }
+        Returns: Json
+      }
       ai_append_user_message: {
         Args: { p_content: string; p_conversation_id: number }
         Returns: {
@@ -2294,6 +2387,26 @@ export type Database = {
       ai_delete_last_assistant_message: {
         Args: { p_conversation_id: number }
         Returns: undefined
+      }
+      ai_essay_review_context: {
+        Args: { p_attempt_id: number; p_question_id: number }
+        Returns: Json
+      }
+      ai_essay_review_quota: {
+        Args: { p_attempt_id: number; p_question_id: number }
+        Returns: Json
+      }
+      ai_essay_review_record: {
+        Args: { p_attempt_id: number; p_question_id: number }
+        Returns: Json
+      }
+      ai_generation_quota: {
+        Args: { p_exam_id: number }
+        Returns: Json
+      }
+      ai_record_generation: {
+        Args: { p_exam_id: number; p_question_count: number }
+        Returns: Json
       }
       ai_public_settings: {
         Args: Record<PropertyKey, never>
@@ -2654,8 +2767,13 @@ export type Database = {
           phone: string
           platform_id: string
           role: string
+          track: string
           university_id: string
         }[]
+      }
+      owner_assessment_overview: {
+        Args: { p_level?: number | null; p_track?: string | null }
+        Returns: Json
       }
       reviewer_publication_assignments: {
         Args: Record<PropertyKey, never>
@@ -2680,6 +2798,28 @@ export type Database = {
       }
       student_assignment_submit: {
         Args: { p_assignment_id: number; p_text: string }
+        Returns: Json
+      }
+      student_assignment_quiz_submit: {
+        Args: { p_attempt_id: number }
+        Returns: Json
+      }
+      student_assignment_save_answer: {
+        Args: {
+          p_attempt_id: number
+          p_choice_index?: number
+          p_choice_indices?: Json
+          p_question_id: number
+          p_text?: string
+        }
+        Returns: Json
+      }
+      student_assignment_quizzes: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      student_assignment_take: {
+        Args: { p_exam_id: number }
         Returns: Json
       }
       student_assignments: { Args: Record<PropertyKey, never>; Returns: Json }
@@ -2732,6 +2872,23 @@ export type Database = {
         Returns: Json
       }
       teacher_dashboard: { Args: Record<PropertyKey, never>; Returns: Json }
+      teacher_grading_detail: {
+        Args: { p_attempt_id: number }
+        Returns: Json
+      }
+      teacher_grade_essay: {
+        Args: {
+          p_attempt_id: number
+          p_feedback?: string | null
+          p_points: number
+          p_question_id: number
+        }
+        Returns: Json
+      }
+      teacher_list_grading_queue: {
+        Args: { p_course_id?: number | null }
+        Returns: Json
+      }
       teacher_list_my_course_results: {
         Args: { p_semester_id?: number; p_year_id?: number }
         Returns: Json
