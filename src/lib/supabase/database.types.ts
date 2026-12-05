@@ -2751,6 +2751,10 @@ export type Database = {
           university_id: string
         }[]
       }
+      owner_assessment_overview: {
+        Args: { p_level?: number | null; p_track?: string | null }
+        Returns: Json
+      }
       reviewer_publication_assignments: {
         Args: Record<PropertyKey, never>
         Returns: Json
