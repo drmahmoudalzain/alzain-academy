@@ -7,7 +7,7 @@
 
 - **تاريخ الإنجاز:** 2026-12-05
 - **الفرع:** `feat/ASM-006-assessment-crud`
-- **Commit/PR:** سيُضاف بعد إنشاء PR.
+- **Commit/PR:** 983f280 · PR #68.
 - **الوصف:** إضافة `assessment_create/list/detail/update/set_published/delete` مع اشتقاق الجمهور والنوع من مسار المقرر، وصلاحيات الأستاذ/المالك، والتدقيق.
 - **التطبيق:** طُبّق عبر `supabase db push --remote`.
 - **التحقق:** اختبار كامل داخل transaction: إنشاء/قراءة/منع نشر بلا أسئلة/حذف/rollback.
