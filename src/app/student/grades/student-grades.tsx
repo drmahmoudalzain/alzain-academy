@@ -22,6 +22,8 @@ import {
 import { SearchInput } from "@/components/ui/search-input";
 import { SkeletonStatCard, SkeletonTable } from "@/components/ui/skeleton";
 import { StatCard, StatGrid } from "@/components/ui/stat-card";
+import { useAuth } from "@/lib/auth/session";
+import { isOtherTrack } from "@/lib/auth/track";
 import { formatCount } from "@/lib/owner/format";
 import type { StudentGradeCourse } from "@/lib/student/courses";
 import { useStudentCourses } from "@/lib/student/use-student-courses";
@@ -102,7 +104,31 @@ const COLUMNS: TableColumn<StudentGradeCourse>[] = [
   },
 ];
 
+const OTHER_COLUMNS: TableColumn<StudentGradeCourse>[] = [
+  COLUMNS[0]!,
+  {
+    header: "النقاط",
+    cell: (course) =>
+      `${formatCount(course.points_earned)} / ${formatCount(course.points_total || 300)}`,
+  },
+  {
+    header: "الحالة",
+    cell: (course) => (
+      <Pill
+        tone={course.status === "complete" ? "success" : "warning"}
+        size="sm"
+        dot
+      >
+        {course.status === "complete" ? "مكتمل" : "غير مكتمل"}
+      </Pill>
+    ),
+  },
+  COLUMNS[5]!,
+];
+
 export function StudentGradesPage() {
+  const { profile } = useAuth();
+  const isOther = isOtherTrack(profile?.track);
   const { status, data, courses, refresh } = useStudentCourses();
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<StudentGradeCourse | null>(null);
@@ -117,7 +143,9 @@ export function StudentGradesPage() {
     );
   }, [courses, query]);
 
-  const completed = courses.filter((course) => course.final_pct > 0);
+  const completed = courses.filter((course) =>
+    isOther ? course.status === "complete" : course.final_pct > 0,
+  );
   const distribution = [
     {
       label: "ممتاز",
@@ -158,7 +186,7 @@ export function StudentGradesPage() {
   ];
 
   const columns: TableColumn<StudentGradeCourse>[] = [
-    ...COLUMNS,
+    ...(isOther ? OTHER_COLUMNS : COLUMNS),
     {
       header: "إجراء",
       cell: (course) => (
@@ -199,6 +227,13 @@ export function StudentGradesPage() {
           تحديث
         </Button>
       </div>
+
+      {isOther ? (
+        <p className="rounded-az-sm border border-az-gold/25 bg-az-gold/10 px-3 py-2 text-xs leading-5 text-az-ink">
+          نظام مسارك: 10 واجبات × 30 نقطة = 300 نقطة لكل مقرر. تظهر النتيجة
+          غير مكتملة حتى تسليم 10 واجبات على الأقل.
+        </p>
+      ) : null}
 
       {status === "error" ? (
         <EmptyState
@@ -350,28 +385,57 @@ export function StudentGradesPage() {
                   {selected.letter}
                 </p>
               </div>
-              <Pill tone={letterTone(selected.letter)} size="md">
-                النتيجة النهائية {formatCount(selected.final_pct)}%
+              <Pill
+                tone={letterTone(selected.letter)}
+                size="md"
+              >
+                {isOther
+                  ? `${formatCount(selected.points_earned)} من ${formatCount(selected.points_total || 300)} نقطة`
+                  : `النتيجة النهائية ${formatCount(selected.final_pct)}%`}
               </Pill>
             </div>
 
-            <div className="space-y-3">
-              <ProgressRow
-                label="الحضور"
-                value={selected.attendance_pct}
-                color="bg-az-ok"
-              />
-              <ProgressRow
-                label="الاختبارات"
-                value={selected.exam_pct}
-                color="bg-az-info"
-              />
-              <ProgressRow
-                label="الواجبات"
-                value={selected.assignment_pct}
-                color="bg-az-gold"
-              />
-            </div>
+            {isOther ? (
+              <>
+                <ProgressRow
+                  label="النقاط"
+                  value={
+                    (selected.points_earned /
+                      (selected.points_total || 300)) *
+                    100
+                  }
+                  color="bg-az-gold"
+                />
+                <div className="flex items-center justify-between rounded-az-sm border border-az-line bg-az-subtle px-3 py-2 text-xs">
+                  <span className="text-az-muted">حالة المقرر</span>
+                  <Pill
+                    tone={selected.status === "complete" ? "success" : "warning"}
+                    size="sm"
+                    dot
+                  >
+                    {selected.status === "complete" ? "مكتمل" : "غير مكتمل"}
+                  </Pill>
+                </div>
+              </>
+            ) : (
+              <div className="space-y-3">
+                <ProgressRow
+                  label="الحضور"
+                  value={selected.attendance_pct}
+                  color="bg-az-ok"
+                />
+                <ProgressRow
+                  label="الاختبارات"
+                  value={selected.exam_pct}
+                  color="bg-az-info"
+                />
+                <ProgressRow
+                  label="الواجبات"
+                  value={selected.assignment_pct}
+                  color="bg-az-gold"
+                />
+              </div>
+            )}
 
             <dl className="grid grid-cols-3 gap-2 border-t border-az-line pt-3 text-center">
               <div>
@@ -381,9 +445,13 @@ export function StudentGradesPage() {
                 </dd>
               </div>
               <div>
-                <dt className="text-[11px] text-az-muted">الاختبارات</dt>
+                <dt className="text-[11px] text-az-muted">
+                  {isOther ? "النقاط" : "الاختبارات"}
+                </dt>
                 <dd className="mt-0.5 text-sm font-bold text-az-ink">
-                  {formatCount(selected.exams_count)}
+                  {isOther
+                    ? `${formatCount(selected.points_earned)} / ${formatCount(selected.points_total || 300)}`
+                    : formatCount(selected.exams_count)}
                 </dd>
               </div>
               <div>

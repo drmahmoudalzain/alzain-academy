@@ -9,6 +9,9 @@ export type StudentGradeCourse = {
   assignment_pct: number;
   attendance_pct: number;
   final_pct: number;
+  points_earned: number;
+  points_total: number;
+  status: "complete" | "incomplete" | null;
   letter: string;
   lectures_count: number;
   exams_count: number;
@@ -70,6 +73,14 @@ export async function fetchStudentGrades(): Promise<StudentGradesData> {
       assignment_pct: numberValue(course.assignment_pct),
       attendance_pct: numberValue(course.attendance_pct),
       final_pct: numberValue(course.final_pct),
+      points_earned: numberValue(course.points_earned),
+      points_total: numberValue(course.points_total),
+      status:
+        course.status === "complete"
+          ? "complete"
+          : course.status === "incomplete"
+            ? "incomplete"
+            : null,
       letter: String(course.letter ?? "—"),
       lectures_count: numberValue(course.lectures_count),
       exams_count: numberValue(course.exams_count),
