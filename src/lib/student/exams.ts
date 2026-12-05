@@ -17,6 +17,10 @@ export type StudentExam = {
   status: string;
   attempt_id: number | null;
   attempt_status: string | null;
+  attempt_number: number | null;
+  attempts_count: number;
+  attempts_left: number;
+  max_attempts: number;
   score: number | null;
   submitted_at: string | null;
 };
@@ -68,6 +72,10 @@ export type ExamTakeData = {
     durationMin: number | null;
     questionsCount: number;
     totalPoints: number;
+    showScore: boolean;
+    showCorrectAnswers: boolean;
+    attemptNumber: number;
+    maxAttempts: number;
   };
   questions: ExamQuestion[];
 };
@@ -175,6 +183,13 @@ export async function fetchStudentExams(): Promise<StudentExamsData> {
       attempt_id:
         exam.attempt_id === null ? null : numberValue(exam.attempt_id),
       attempt_status: textOrNull(exam.attempt_status),
+      attempt_number:
+        exam.attempt_number === null || exam.attempt_number === undefined
+          ? null
+          : numberValue(exam.attempt_number),
+      attempts_count: numberValue(exam.attempts_count),
+      attempts_left: numberValue(exam.attempts_left),
+      max_attempts: numberValue(exam.max_attempts) || 1,
       score: exam.score === null ? null : numberValue(exam.score),
       submitted_at: textOrNull(exam.submitted_at),
     })),
@@ -187,6 +202,9 @@ const EXAM_ERRORS: Record<string, string> = {
   exam_not_started: "لم يبدأ موعد الاختبار بعد.",
   exam_closed: "انتهى وقت الاختبار. لا يمكن بدء محاولة جديدة.",
   attempt_closed: "أُغلقت المحاولة أو تم تسليمها مسبقًا.",
+  max_attempts_reached: "استنفدت جميع محاولات هذا الاختبار.",
+  attempt_expired: "انتهى وقت هذه المحاولة.",
+  time_up: "انتهى وقت الاختبار. لا يمكن حفظ إجابات أو تسليم بعد الآن.",
   question_not_found: "لم يُعثر على السؤال.",
   invalid_answer: "الإجابة غير صالحة.",
 };
@@ -230,6 +248,10 @@ export async function takeExam(examId: number): Promise<ExamTakeData> {
         exam.duration_min === null ? null : numberValue(exam.duration_min),
       questionsCount: numberValue(exam.questions_count),
       totalPoints: numberValue(exam.total_points),
+      showScore: exam.show_score !== false,
+      showCorrectAnswers: exam.show_correct_answers !== false,
+      attemptNumber: numberValue(payload.attempt_number) || 1,
+      maxAttempts: numberValue(payload.max_attempts) || 1,
     },
     questions: questions.map((question) => ({
       id: numberValue(question.id),

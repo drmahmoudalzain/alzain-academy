@@ -174,6 +174,10 @@ export async function takeAssignment(
       durationMin: null,
       questionsCount: numberValue(exam.questions_count),
       totalPoints: numberValue(exam.total_points),
+      showScore: true,
+      showCorrectAnswers: true,
+      attemptNumber: 1,
+      maxAttempts: 1,
     },
     questions: questions.map<ExamQuestion>((question) => ({
       id: numberValue(question.id),

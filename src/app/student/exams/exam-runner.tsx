@@ -1,7 +1,7 @@
 "use client";
 
-import { CheckCircle2, Loader2 } from "lucide-react";
-import { useState } from "react";
+import { CheckCircle2, Clock, Loader2 } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
@@ -31,6 +31,27 @@ function isAnswered(question: ExamQuestion, answer: ExamAnswer): boolean {
   if (question.type === "essay") return answer.text.trim().length > 0;
   if (question.type === "multi") return answer.choice_indices.length > 0;
   return answer.choice_index !== null;
+}
+
+function remainingSeconds(
+  startedAt: string | null,
+  durationMin: number | null,
+): number | null {
+  if (!startedAt || !durationMin) return null;
+  const deadline = new Date(startedAt).getTime() + durationMin * 60_000;
+  if (Number.isNaN(deadline)) return null;
+  return Math.max(0, Math.floor((deadline - Date.now()) / 1000));
+}
+
+function formatRemaining(totalSeconds: number): string {
+  const seconds = Math.max(0, totalSeconds);
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  const rest = seconds % 60;
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return hours > 0
+    ? `${hours}:${pad(minutes)}:${pad(rest)}`
+    : `${pad(minutes)}:${pad(rest)}`;
 }
 
 type ExamRunnerProps = {
@@ -63,10 +84,19 @@ export function ExamRunner({
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [score, setScore] = useState<number | null>(null);
   const [submitted, setSubmitted] = useState(false);
+  const [remaining, setRemaining] = useState<number | null>(() =>
+    isAssignment
+      ? null
+      : remainingSeconds(take.attemptStartedAt, take.exam.durationMin),
+  );
+  const autoSubmitted = useRef(false);
+  const submitRef = useRef<() => void>(() => {});
 
   const answeredCount = take.questions.filter((question) =>
     isAnswered(question, answers[question.id]),
   ).length;
+  const timeUp = remaining !== null && remaining <= 0;
+  const locked = submitted || timeUp;
 
   async function persist(question: ExamQuestion, answer: ExamAnswer) {
     setSaving(true);
@@ -84,14 +114,14 @@ export function ExamRunner({
     next: ExamAnswer,
     persistNow = true,
   ) {
-    if (submitted) return;
+    if (locked) return;
     setAnswers((current) => ({ ...current, [question.id]: next }));
     if (persistNow) {
       void persist(question, next);
     }
   }
 
-  async function handleSubmit() {
+  const handleSubmit = useCallback(async () => {
     if (submitting) return;
     setSubmitting(true);
     setSubmitError(null);
@@ -110,7 +140,31 @@ export function ExamRunner({
     } finally {
       setSubmitting(false);
     }
-  }
+  }, [onSubmitted, submitAttempt, submitting, take.attemptId]);
+
+  useEffect(() => {
+    submitRef.current = handleSubmit;
+  }, [handleSubmit]);
+
+  useEffect(() => {
+    if (!take.attemptStartedAt || !take.exam.durationMin) return;
+
+    const tick = () => {
+      const next = remainingSeconds(
+        take.attemptStartedAt,
+        take.exam.durationMin,
+      );
+      setRemaining(next);
+      if (next !== null && next <= 0 && !autoSubmitted.current) {
+        autoSubmitted.current = true;
+        submitRef.current();
+      }
+    };
+
+    tick();
+    const timer = window.setInterval(tick, 1000);
+    return () => window.clearInterval(timer);
+  }, [take.attemptStartedAt, take.exam.durationMin, submitted]);
 
   return (
     <Modal
@@ -171,9 +225,16 @@ export function ExamRunner({
             <p className="mt-2 text-sm font-bold text-az-ok">
               {isAssignment ? "تم تسليم الواجب" : "تم تسليم الاختبار"}
             </p>
-            <p className="mt-1 text-xs text-az-ok">
-              نتيجتك: {formatCount(score)} من {formatCount(take.exam.totalPoints)}
-            </p>
+            {take.exam.showScore ? (
+              <p className="mt-1 text-xs text-az-ok">
+                نتيجتك: {formatCount(score)} من{" "}
+                {formatCount(take.exam.totalPoints)}
+              </p>
+            ) : (
+              <p className="mt-1 text-xs text-az-ok">
+                تم استلام إجاباتك. ستظهر النتيجة حسب إعدادات الاختبار.
+              </p>
+            )}
           </div>
         ) : (
           <>
@@ -192,11 +253,45 @@ export function ExamRunner({
               >
                 {saving ? "جارٍ الحفظ…" : "حفظ تلقائي"}
               </Pill>
+              {!isAssignment && take.exam.maxAttempts > 1 ? (
+                <Pill tone="neutral" size="sm">
+                  المحاولة {formatCount(take.exam.attemptNumber)} من{" "}
+                  {formatCount(take.exam.maxAttempts)}
+                </Pill>
+              ) : null}
+              {remaining !== null ? (
+                <Pill
+                  tone={
+                    remaining <= 60
+                      ? "danger"
+                      : remaining <= 300
+                        ? "warning"
+                        : "info"
+                  }
+                  size="sm"
+                  dot
+                >
+                  <Clock className="me-1 inline h-3 w-3" aria-hidden="true" />
+                  {remaining <= 0
+                    ? "انتهى الوقت"
+                    : `الوقت ${formatRemaining(remaining)}`}
+                </Pill>
+              ) : null}
               <span className="ms-auto">
                 أُجبت عن {formatCount(answeredCount)} من{" "}
                 {formatCount(take.exam.questionsCount)}
               </span>
             </div>
+
+            {timeUp && !submitted ? (
+              <p
+                role="alert"
+                className="rounded-az-sm border border-az-danger/20 bg-az-danger-bg px-3 py-2 text-xs leading-5 text-az-danger"
+              >
+                انتهى وقت الاختبار. يُسلّم النظام محاولتك تلقائيًا بالإجابات
+                المحفوظة.
+              </p>
+            ) : null}
 
             {saveError ? (
               <p
@@ -255,6 +350,7 @@ export function ExamRunner({
                           rows={4}
                           maxLength={5000}
                           value={answer.text}
+                          disabled={locked}
                           onChange={(event) =>
                             updateAnswer(
                               question,
@@ -291,6 +387,7 @@ export function ExamRunner({
                                   type={multi ? "checkbox" : "radio"}
                                   name={`question-${question.id}`}
                                   checked={checked}
+                                  disabled={locked}
                                   onChange={() => {
                                     if (multi) {
                                       const next = checked

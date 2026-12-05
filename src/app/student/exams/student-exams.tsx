@@ -356,6 +356,13 @@ export function StudentExamsPage() {
                               {formatCount(exam.questions_count)} سؤال ·{" "}
                               {formatCount(exam.total_points)} نقطة
                             </p>
+                            <p className="mt-1 text-[10px] text-az-muted">
+                              المحاولات: {formatCount(exam.attempts_count)} من{" "}
+                              {formatCount(exam.max_attempts)}
+                              {exam.attempts_left > 0
+                                ? ` · متبقٍ ${formatCount(exam.attempts_left)}`
+                                : " · مكتملة"}
+                            </p>
 
                             {exam.starts_at ? (
                               <p className="mt-1 text-[10px] text-az-muted">
@@ -368,9 +375,9 @@ export function StudentExamsPage() {
                               </p>
                             ) : null}
 
-                            {exam.status === "completed" ? (
+                            {exam.score !== null ? (
                               <p className="mt-2 text-xs font-bold text-az-ok">
-                                نتيجتك: {formatCount(exam.score)} من{" "}
+                                أفضل نتيجة: {formatCount(exam.score)} من{" "}
                                 {formatCount(exam.total_points)}
                               </p>
                             ) : null}
@@ -390,7 +397,9 @@ export function StudentExamsPage() {
                                     className="h-3.5 w-3.5"
                                     aria-hidden="true"
                                   />
-                                  ابدأ الاختبار
+                                  {exam.attempts_count > 0
+                                    ? "محاولة جديدة"
+                                    : "ابدأ الاختبار"}
                                 </Button>
                               ) : (
                                 <Button
@@ -497,6 +506,10 @@ export function StudentExamsPage() {
             <p className="text-xs leading-6 text-az-muted">
               تُحفظ الإجابات تلقائيًا أثناء الحل. بعد التأكيد تبدأ المحاولة
               ويُحسب وقتها من الآن.
+            </p>
+            <p className="text-xs font-semibold text-az-ink">
+              المحاولات المتبقية: {formatCount(startTarget.attempts_left)} من{" "}
+              {formatCount(startTarget.max_attempts)}
             </p>
           </div>
         ) : null}
