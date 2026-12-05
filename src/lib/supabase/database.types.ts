@@ -2747,6 +2747,16 @@ export type Database = {
         Args: { p_attempt_id: number }
         Returns: Json
       }
+      student_assignment_save_answer: {
+        Args: {
+          p_attempt_id: number
+          p_choice_index?: number
+          p_choice_indices?: Json
+          p_question_id: number
+          p_text?: string
+        }
+        Returns: Json
+      }
       student_assignment_quizzes: {
         Args: Record<PropertyKey, never>
         Returns: Json

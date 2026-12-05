@@ -5,154 +5,116 @@ import {
   ClipboardList,
   FileText,
   Loader2,
+  PlayCircle,
   RefreshCw,
-  Send,
+  Star,
   WifiOff,
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Select, Textarea } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
-import { Pill, type PillTone } from "@/components/ui/pill";
-import { SearchInput } from "@/components/ui/search-input";
+import { Pill } from "@/components/ui/pill";
 import { Skeleton, SkeletonStatCard } from "@/components/ui/skeleton";
 import { StatCard, StatGrid } from "@/components/ui/stat-card";
 import { cn } from "@/lib/cn";
 import { formatAbsoluteTime, formatCount } from "@/lib/owner/format";
 import {
-  submitAssignment,
-  type StudentAssignment,
+  takeAssignment,
+  type StudentAssignmentQuiz,
 } from "@/lib/student/assignments";
+import type { ExamTakeData } from "@/lib/student/exams";
 import { useStudentAssignments } from "@/lib/student/use-student-assignments";
+import { ExamRunner } from "../exams/exam-runner";
 
-const STATUS_META: Record<string, { label: string; tone: PillTone }> = {
-  pending: { label: "قيد الانتظار", tone: "warning" },
-  overdue: { label: "متأخر", tone: "danger" },
-  submitted: { label: "مُسلَّم", tone: "info" },
-  late: { label: "مُسلَّم متأخرًا", tone: "warning" },
-  graded: { label: "مُصحَّح", tone: "success" },
-};
-
-function statusMeta(status: string): { label: string; tone: PillTone } {
-  return STATUS_META[status] ?? { label: status || "—", tone: "neutral" };
-}
-
-type FilterTabProps = {
+function statusMeta(quiz: StudentAssignmentQuiz): {
   label: string;
-  count: number;
-  active: boolean;
-  onClick: () => void;
-};
-
-function FilterTab({ label, count, active, onClick }: FilterTabProps) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={active}
-      className={cn(
-        "inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors",
-        active
-          ? "border-az-gold bg-az-gold/10 text-az-ink"
-          : "border-az-line bg-az-surface text-az-muted hover:border-az-line-strong hover:text-az-ink",
-      )}
-    >
-      {label}
-      <span className="rounded-full bg-az-subtle px-1.5 text-[10px] font-bold text-az-muted">
-        {formatCount(count)}
-      </span>
-    </button>
-  );
+  tone: "success" | "warning" | "info" | "danger";
+} {
+  if (quiz.submitted_at) return { label: "مكتمل", tone: "success" };
+  if (quiz.attempt_status === "in_progress") {
+    return { label: "قيد الحل", tone: "warning" };
+  }
+  return { label: "لم يبدأ", tone: "info" };
 }
 
 export function StudentAssignmentsPage() {
-  const { status, assignments, courses, stats, refresh } =
-    useStudentAssignments();
-  const [courseFilter, setCourseFilter] = useState("all");
-  const [statusFilter, setStatusFilter] = useState("all");
-  const [query, setQuery] = useState("");
-
-  const [target, setTarget] = useState<StudentAssignment | null>(null);
-  const [text, setText] = useState("");
-  const [submitError, setSubmitError] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
+  const { status, quizzes, stats, refresh } = useStudentAssignments();
+  const [startTarget, setStartTarget] =
+    useState<StudentAssignmentQuiz | null>(null);
+  const [starting, setStarting] = useState(false);
+  const [startError, setStartError] = useState<string | null>(null);
+  const [takeData, setTakeData] = useState<ExamTakeData | null>(null);
   const [notice, setNotice] = useState<{
     kind: "success" | "error";
     text: string;
   } | null>(null);
 
   const loading = status === "loading";
+  const earnedPoints = quizzes.reduce(
+    (sum, quiz) => sum + (quiz.score ?? 0),
+    0,
+  );
 
-  const filtered = useMemo(() => {
-    const search = query.trim().toLowerCase();
-
-    return assignments.filter((assignment) => {
-      if (
-        courseFilter !== "all" &&
-        String(assignment.course_id) !== courseFilter
-      ) {
-        return false;
+  const groups = useMemo(() => {
+    const map = new Map<
+      number,
+      {
+        course_id: number;
+        course_title: string | null;
+        course_code: string | null;
+        rows: StudentAssignmentQuiz[];
       }
-      if (statusFilter !== "all" && assignment.status !== statusFilter) {
-        return false;
-      }
-      if (search) {
-        const haystack =
-          `${assignment.title} ${assignment.description ?? ""} ${assignment.course_title ?? ""} ${assignment.course_code ?? ""}`.toLowerCase();
-        if (!haystack.includes(search)) return false;
-      }
-      return true;
-    });
-  }, [assignments, courseFilter, statusFilter, query]);
-
-  function openSubmit(assignment: StudentAssignment) {
-    setTarget(assignment);
-    setText("");
-    setSubmitError(null);
-  }
-
-  async function handleSubmit() {
-    if (!target || submitting) return;
-    const value = text.trim();
-
-    if (value.length < 3) {
-      setSubmitError("اكتب ما لا يقل عن 3 أحرف في نص التسليم.");
-      return;
+    >();
+    for (const quiz of quizzes) {
+      const group = map.get(quiz.course_id) ?? {
+        course_id: quiz.course_id,
+        course_title: quiz.course_title,
+        course_code: quiz.course_code,
+        rows: [],
+      };
+      group.rows.push(quiz);
+      map.set(quiz.course_id, group);
     }
+    return [...map.values()];
+  }, [quizzes]);
 
-    setSubmitting(true);
-    setSubmitError(null);
-
+  async function startAttempt() {
+    if (!startTarget || starting) return;
+    setStarting(true);
+    setStartError(null);
     try {
-      const outcome = await submitAssignment(target.id, value);
-      if (!outcome.ok) {
-        setSubmitError(outcome.error);
-        return;
-      }
-
+      const data = await takeAssignment(startTarget.id);
+      setTakeData(data);
+      setStartTarget(null);
       setNotice({
         kind: "success",
-        text: `تم تسليم «${target.title}» بنجاح.`,
+        text: "بدأت الواجب. تُحفظ إجاباتك تلقائيًا.",
       });
-      setTarget(null);
-      await refresh();
+    } catch (error) {
+      setStartError(
+        error instanceof Error ? error.message : "تعذّر بدء الواجب.",
+      );
     } finally {
-      setSubmitting(false);
+      setStarting(false);
     }
+  }
+
+  function handleRunnerClose() {
+    setTakeData(null);
+    void refresh();
   }
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold text-az-ink">الواجبات</h2>
+          <h2 className="text-lg font-bold text-az-ink">واجباتي</h2>
           <p className="mt-1 text-xs text-az-muted">
-            تابع واجباتك ومواعيدها وسلّم إجابتك نصيًا.
+            واجبات مسارك: 10 واجبات × 30 نقطة = 300 نقطة للمقرر.
           </p>
         </div>
-
         <Button
           variant="outline"
           onClick={() => void refresh()}
@@ -196,327 +158,260 @@ export function StudentAssignmentsPage() {
                 <StatCard
                   label="إجمالي الواجبات"
                   value={formatCount(stats.total)}
-                  icon={ClipboardList}
+                  icon={FileText}
                   tone="navy"
+                />
+                <StatCard
+                  label="مكتملة"
+                  value={formatCount(stats.completed)}
+                  icon={CheckCircle2}
+                  tone="success"
                 />
                 <StatCard
                   label="قيد الانتظار"
                   value={formatCount(stats.pending)}
-                  icon={FileText}
+                  icon={ClipboardList}
                   tone="warning"
                 />
                 <StatCard
-                  label="مُسلَّم"
-                  value={formatCount(stats.submitted)}
-                  icon={Send}
-                  tone="info"
-                />
-                <StatCard
-                  label="مُصحَّح"
-                  value={formatCount(stats.graded)}
-                  icon={CheckCircle2}
-                  tone="success"
+                  label="النقاط المكتسبة"
+                  value={formatCount(earnedPoints)}
+                  icon={Star}
+                  tone="gold"
                 />
               </StatGrid>
             )}
           </section>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>واجباتي</CardTitle>
-              {status === "ready" ? (
-                <Pill tone="neutral" size="sm">
-                  {formatCount(filtered.length)} من{" "}
-                  {formatCount(assignments.length)}
-                </Pill>
-              ) : null}
-            </CardHeader>
+          {notice ? (
+            <div
+              role={notice.kind === "error" ? "alert" : "status"}
+              className={cn(
+                "rounded-az-sm border px-3 py-2 text-xs leading-5",
+                notice.kind === "error"
+                  ? "border-az-danger/20 bg-az-danger-bg text-az-danger"
+                  : "border-az-ok/20 bg-az-ok-bg text-az-ok",
+              )}
+            >
+              {notice.text}
+            </div>
+          ) : null}
 
-            <CardContent>
-              <div
-                className="flex flex-wrap gap-2"
-                role="group"
-                aria-label="تصفية حسب المقرر"
-              >
-                <FilterTab
-                  label="كل المقررات"
-                  count={assignments.length}
-                  active={courseFilter === "all"}
-                  onClick={() => setCourseFilter("all")}
-                />
-                {courses.map((course) => (
-                  <FilterTab
-                    key={course.id}
-                    label={
-                      [course.code, course.title].filter(Boolean).join(" — ") ||
-                      "مقرر"
-                    }
-                    count={
-                      assignments.filter(
-                        (assignment) =>
-                          assignment.course_id === course.id,
-                      ).length
-                    }
-                    active={courseFilter === String(course.id)}
-                    onClick={() => setCourseFilter(String(course.id))}
-                  />
-                ))}
-              </div>
-
-              <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                <SearchInput
-                  label="بحث في الواجبات"
-                  placeholder="بحث بالعنوان أو المقرر…"
-                  autoComplete="off"
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                />
-                <Select
-                  aria-label="تصفية حسب الحالة"
-                  value={statusFilter}
-                  onChange={(event) => setStatusFilter(event.target.value)}
-                >
-                  <option value="all">كل الحالات</option>
-                  <option value="pending">قيد الانتظار</option>
-                  <option value="overdue">متأخر</option>
-                  <option value="submitted">مُسلَّم</option>
-                  <option value="late">مُسلَّم متأخرًا</option>
-                  <option value="graded">مُصحَّح</option>
-                </Select>
-              </div>
-
-              {notice ? (
-                <div
-                  role={notice.kind === "error" ? "alert" : "status"}
-                  className={cn(
-                    "mt-3 rounded-az-sm border px-3 py-2 text-xs leading-5",
-                    notice.kind === "error"
-                      ? "border-az-danger/20 bg-az-danger-bg text-az-danger"
-                      : "border-az-ok/20 bg-az-ok-bg text-az-ok",
-                  )}
-                >
-                  {notice.text}
-                </div>
-              ) : null}
-
-              <div className="mt-4">
-                {loading ? (
-                  <div className="grid gap-3 md:grid-cols-2">
-                    {Array.from({ length: 4 }).map((_, index) => (
-                      <Card key={index} className="p-4">
-                        <Skeleton className="h-4 w-20" />
-                        <Skeleton className="mt-3 h-6 w-2/3" />
-                        <Skeleton className="mt-2 h-3 w-full" />
-                        <Skeleton className="mt-3 h-9 w-full" />
-                      </Card>
-                    ))}
-                  </div>
-                ) : filtered.length === 0 ? (
-                  <EmptyState
-                    icon={ClipboardList}
-                    title={
-                      assignments.length === 0
-                        ? "لا توجد واجبات مسجلة"
-                        : "لا توجد واجبات مطابقة"
-                    }
-                    description={
-                      assignments.length === 0
-                        ? "ستظهر واجباتك هنا فور إضافتها من قبل الأستاذ."
-                        : "جرّب تغيير المقرر أو الحالة أو كلمة البحث."
-                    }
-                  />
-                ) : (
-                  <ul className="grid gap-3 md:grid-cols-2">
-                    {filtered.map((assignment) => {
-                      const meta = statusMeta(assignment.status);
-                      const canSubmit =
-                        assignment.status === "pending" ||
-                        assignment.status === "overdue";
-
-                      return (
-                        <li key={assignment.id}>
-                          <Card className="flex h-full flex-col p-4">
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <Pill tone="info" size="sm">
-                                واجب
-                              </Pill>
-                              <Pill tone={meta.tone} size="sm" dot>
-                                {meta.label}
-                              </Pill>
-                            </div>
-
-                            <h3 className="mt-2 text-sm font-bold text-az-ink">
-                              {assignment.title || "واجب"}
-                            </h3>
-                            <p className="mt-0.5 text-[11px] text-az-muted">
-                              {[assignment.course_code, assignment.course_title]
-                                .filter(Boolean)
-                                .join(" — ") || "—"}
-                            </p>
-
-                            {assignment.description ? (
-                              <p className="mt-1 line-clamp-2 text-[11px] leading-5 text-az-muted">
-                                {assignment.description}
-                              </p>
-                            ) : null}
-
-                            <p className="mt-2 text-[11px] leading-5 text-az-muted">
-                              الدرجة القصوى:{" "}
-                              {formatCount(assignment.max_points)}
-                              {assignment.due_at
-                                ? ` · آخر موعد: ${formatAbsoluteTime(
-                                    assignment.due_at,
-                                  )}`
-                                : ""}
-                            </p>
-
-                            {assignment.submitted_at ? (
-                              <p className="mt-1 text-[10px] text-az-muted">
-                                سُلِّم في:{" "}
-                                {formatAbsoluteTime(assignment.submitted_at)}
-                              </p>
-                            ) : null}
-
-                            {assignment.points !== null &&
-                            assignment.status === "graded" ? (
-                              <p className="mt-2 text-xs font-bold text-az-ok">
-                                درجتك: {formatCount(assignment.points)} من{" "}
-                                {formatCount(assignment.max_points)}
-                              </p>
-                            ) : null}
-
-                            {assignment.feedback ? (
-                              <p className="mt-1 rounded-az-sm bg-az-subtle px-2 py-1.5 text-[11px] leading-5 text-az-muted">
-                                ملاحظة الأستاذ: {assignment.feedback}
-                              </p>
-                            ) : null}
-
-                            {assignment.submission_text ? (
-                              <div className="mt-2 rounded-az-sm border border-az-line bg-az-subtle px-2.5 py-2">
-                                <p className="text-[10px] font-semibold text-az-muted">
-                                  نصك المُسلَّم
+          {loading ? (
+            <div className="space-y-3">
+              <Skeleton className="h-40 w-full" />
+              <Skeleton className="h-40 w-full" />
+            </div>
+          ) : quizzes.length === 0 ? (
+            <EmptyState
+              icon={ClipboardList}
+              title="لا توجد واجبات متاحة"
+              description="ستظهر واجباتك هنا بعد نشرها من قبل الأستاذ."
+            />
+          ) : (
+            <div className="space-y-4">
+              {groups.map((group) => {
+                const courseCount =
+                  group.rows[0]?.course_quiz_count ?? group.rows.length;
+                const coursePoints = group.rows.reduce(
+                  (sum, row) => sum + row.total_points,
+                  0,
+                );
+                return (
+                  <Card key={group.course_id}>
+                    <CardHeader>
+                      <div>
+                        <CardTitle>
+                          {group.course_title ?? "مقرر"}
+                        </CardTitle>
+                        <p
+                          lang="en"
+                          dir="ltr"
+                          className="mt-0.5 text-[11px] text-az-muted"
+                        >
+                          {group.course_code ?? "—"}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <Pill
+                          tone={courseCount >= 10 ? "success" : "warning"}
+                          size="sm"
+                        >
+                          {formatCount(courseCount)} / 10 واجب
+                        </Pill>
+                        <Pill
+                          tone={coursePoints >= 300 ? "success" : "warning"}
+                          size="sm"
+                        >
+                          {formatCount(coursePoints)} / 300 نقطة
+                        </Pill>
+                      </div>
+                    </CardHeader>
+                    <CardContent>
+                      <ul className="divide-y divide-az-line rounded-az-sm border border-az-line">
+                        {group.rows.map((quiz) => {
+                          const meta = statusMeta(quiz);
+                          const completed = Boolean(quiz.submitted_at);
+                          return (
+                            <li
+                              key={quiz.id}
+                              className="flex flex-wrap items-center gap-3 px-3 py-3"
+                            >
+                              <div className="min-w-0 flex-1">
+                                <p className="text-xs font-bold text-az-ink">
+                                  {quiz.title || "واجب"}
                                 </p>
-                                <p className="mt-1 line-clamp-3 text-[11px] leading-5 text-az-ink">
-                                  {assignment.submission_text}
-                                </p>
+                                <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] text-az-muted">
+                                  <Pill tone={meta.tone} size="sm" dot>
+                                    {meta.label}
+                                  </Pill>
+                                  <span>
+                                    {formatCount(quiz.question_count)} سؤال ·{" "}
+                                    {formatCount(quiz.total_points)} / 30 نقطة
+                                  </span>
+                                  {quiz.submitted_at ? (
+                                    <span>
+                                      سُلّم:{" "}
+                                      {formatAbsoluteTime(quiz.submitted_at)}
+                                    </span>
+                                  ) : null}
+                                </div>
+                                {quiz.description ? (
+                                  <p className="mt-1 line-clamp-2 text-[11px] leading-5 text-az-muted">
+                                    {quiz.description}
+                                  </p>
+                                ) : null}
+                                {completed ? (
+                                  <p className="mt-1 text-[11px] font-bold text-az-ok">
+                                    نتيجتك: {formatCount(quiz.score)} من{" "}
+                                    {formatCount(quiz.total_points)}
+                                  </p>
+                                ) : null}
                               </div>
-                            ) : null}
-
-                            <div className="mt-auto pt-3">
-                              {canSubmit ? (
-                                <Button
-                                  size="sm"
-                                  variant="gold"
-                                  className="w-full"
-                                  onClick={() => openSubmit(assignment)}
-                                >
-                                  <Send
+                              <Button
+                                size="sm"
+                                variant={completed ? "outline" : "gold"}
+                                disabled={completed}
+                                onClick={() => {
+                                  setStartTarget(quiz);
+                                  setStartError(null);
+                                }}
+                              >
+                                {completed ? (
+                                  <CheckCircle2
                                     className="h-3.5 w-3.5"
                                     aria-hidden="true"
                                   />
-                                  تسليم الواجب
-                                </Button>
-                              ) : (
-                                <Button
-                                  size="sm"
-                                  variant="outline"
-                                  className="w-full"
-                                  disabled
-                                >
-                                  {meta.label}
-                                </Button>
-                              )}
-                            </div>
-                          </Card>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-              </div>
-            </CardContent>
-          </Card>
+                                ) : (
+                                  <PlayCircle
+                                    className="h-3.5 w-3.5"
+                                    aria-hidden="true"
+                                  />
+                                )}
+                                {completed
+                                  ? "مكتمل"
+                                  : quiz.attempt_status === "in_progress"
+                                    ? "متابعة"
+                                    : "ابدأ الواجب"}
+                              </Button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+          )}
         </>
       )}
 
       <Modal
-        open={target !== null}
+        open={startTarget !== null}
         onClose={() => {
-          if (!submitting) setTarget(null);
+          if (!starting) setStartTarget(null);
         }}
-        title="تسليم الواجب"
+        title="بدء الواجب"
         description={
-          target
-            ? `${target.title}${target.course_title ? ` — ${target.course_title}` : ""}`
+          startTarget
+            ? `${startTarget.title}${startTarget.course_title ? ` — ${startTarget.course_title}` : ""}`
             : undefined
         }
-        closeOnBackdrop={!submitting}
-        closeOnEscape={!submitting}
+        closeOnBackdrop={!starting}
+        closeOnEscape={!starting}
         footer={
           <>
             <Button
               variant="outline"
-              onClick={() => setTarget(null)}
-              disabled={submitting}
+              onClick={() => setStartTarget(null)}
+              disabled={starting}
             >
               إلغاء
             </Button>
             <Button
-              onClick={() => void handleSubmit()}
-              disabled={submitting}
-              aria-busy={submitting}
+              variant="gold"
+              onClick={() => void startAttempt()}
+              disabled={starting}
+              aria-busy={starting}
             >
-              {submitting ? (
-                <Loader2
-                  className="h-4 w-4 animate-spin"
-                  aria-hidden="true"
-                />
+              {starting ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
               ) : (
-                <Send className="h-4 w-4" aria-hidden="true" />
+                <PlayCircle className="h-4 w-4" aria-hidden="true" />
               )}
-              تسليم الواجب
+              بدء الواجب
             </Button>
           </>
         }
       >
-        <div className="space-y-3">
-          {submitError ? (
-            <p
-              role="alert"
-              className="rounded-az-sm border border-az-danger/20 bg-az-danger-bg px-3 py-2 text-xs leading-5 text-az-danger"
-            >
-              {submitError}
-            </p>
-          ) : null}
+        {startTarget ? (
+          <div className="space-y-3">
+            {startError ? (
+              <p
+                role="alert"
+                className="rounded-az-sm border border-az-danger/20 bg-az-danger-bg px-3 py-2 text-xs text-az-danger"
+              >
+                {startError}
+              </p>
+            ) : null}
 
-          <p className="text-xs leading-6 text-az-muted">
-            التسليم بنص مكتوب فقط. الحد الأدنى 3 أحرف.
-          </p>
+            <dl className="grid grid-cols-2 gap-2 text-center">
+              <div className="rounded-az-sm border border-az-line bg-az-subtle px-2 py-2">
+                <dt className="text-[11px] text-az-muted">الأسئلة</dt>
+                <dd className="mt-0.5 text-sm font-bold text-az-ink">
+                  {formatCount(startTarget.question_count)}
+                </dd>
+              </div>
+              <div className="rounded-az-sm border border-az-line bg-az-subtle px-2 py-2">
+                <dt className="text-[11px] text-az-muted">النقاط</dt>
+                <dd className="mt-0.5 text-sm font-bold text-az-ink">
+                  {formatCount(startTarget.total_points)} / 30
+                </dd>
+              </div>
+            </dl>
 
-          <div>
-            <label
-              htmlFor="assignment-text"
-              className="text-xs font-semibold text-az-ink"
-            >
-              نص التسليم
-            </label>
-            <Textarea
-              id="assignment-text"
-              className="mt-1.5"
-              rows={7}
-              maxLength={5000}
-              value={text}
-              onChange={(event) => setText(event.target.value)}
-              placeholder="اكتب إجابتك أو ملخص عملك هنا…"
-              disabled={submitting}
-              autoFocus
-            />
-            <p className="mt-1 text-[10px] text-az-muted">
-              {formatCount(text.trim().length)} حرف
+            <p className="text-xs leading-6 text-az-muted">
+              تُحفظ الإجابات تلقائيًا أثناء الحل. درجة الواجب 30 نقطة، وعليك
+              إكمال 10 واجبات لكل مقرر.
             </p>
           </div>
-        </div>
+        ) : null}
       </Modal>
+
+      {takeData ? (
+        <ExamRunner
+          take={takeData}
+          mode="assignment"
+          onClose={handleRunnerClose}
+          onSubmitted={() => {
+            setNotice({
+              kind: "success",
+              text: "تم تسليم الواجب بنجاح.",
+            });
+          }}
+        />
+      ) : null}
     </div>
   );
 }

@@ -3,21 +3,18 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   fetchStudentAssignments,
-  type StudentAssignment,
-  type StudentAssignmentCourse,
+  type StudentAssignmentQuiz,
 } from "./assignments";
 
 export type StudentAssignmentsStatus = "loading" | "ready" | "error";
 
 export function useStudentAssignments() {
   const [status, setStatus] = useState<StudentAssignmentsStatus>("loading");
-  const [assignments, setAssignments] = useState<StudentAssignment[]>([]);
-  const [courses, setCourses] = useState<StudentAssignmentCourse[]>([]);
+  const [quizzes, setQuizzes] = useState<StudentAssignmentQuiz[]>([]);
   const [stats, setStats] = useState({
     total: 0,
+    completed: 0,
     pending: 0,
-    submitted: 0,
-    graded: 0,
   });
 
   useEffect(() => {
@@ -26,8 +23,7 @@ export function useStudentAssignments() {
     void fetchStudentAssignments()
       .then((data) => {
         if (!active) return;
-        setAssignments(data.assignments);
-        setCourses(data.courses);
+        setQuizzes(data.quizzes);
         setStats(data.stats);
         setStatus("ready");
       })
@@ -45,8 +41,7 @@ export function useStudentAssignments() {
     setStatus("loading");
     try {
       const data = await fetchStudentAssignments();
-      setAssignments(data.assignments);
-      setCourses(data.courses);
+      setQuizzes(data.quizzes);
       setStats(data.stats);
       setStatus("ready");
     } catch {
@@ -54,5 +49,5 @@ export function useStudentAssignments() {
     }
   }, []);
 
-  return { status, assignments, courses, stats, refresh };
+  return { status, quizzes, stats, refresh };
 }

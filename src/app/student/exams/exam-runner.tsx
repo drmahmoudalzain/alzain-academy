@@ -8,6 +8,10 @@ import { Modal } from "@/components/ui/modal";
 import { Pill } from "@/components/ui/pill";
 import { cn } from "@/lib/cn";
 import {
+  saveAssignmentAnswer,
+  submitAssignment as submitAssignmentQuiz,
+} from "@/lib/student/assignments";
+import {
   saveExamAnswer,
   submitExam,
   type ExamAnswer,
@@ -33,9 +37,18 @@ type ExamRunnerProps = {
   take: ExamTakeData;
   onClose: () => void;
   onSubmitted: () => void;
+  mode?: "exam" | "assignment";
 };
 
-export function ExamRunner({ take, onClose, onSubmitted }: ExamRunnerProps) {
+export function ExamRunner({
+  take,
+  onClose,
+  onSubmitted,
+  mode = "exam",
+}: ExamRunnerProps) {
+  const isAssignment = mode === "assignment";
+  const saveAnswer = isAssignment ? saveAssignmentAnswer : saveExamAnswer;
+  const submitAttempt = isAssignment ? submitAssignmentQuiz : submitExam;
   const [answers, setAnswers] = useState<Record<number, ExamAnswer>>(() => {
     const initial: Record<number, ExamAnswer> = {};
     for (const question of take.questions) {
@@ -59,11 +72,7 @@ export function ExamRunner({ take, onClose, onSubmitted }: ExamRunnerProps) {
     setSaving(true);
     setSaveError(null);
     try {
-      const outcome = await saveExamAnswer(
-        take.attemptId,
-        question.id,
-        answer,
-      );
+      const outcome = await saveAnswer(take.attemptId, question.id, answer);
       if (!outcome.ok) setSaveError(outcome.error);
     } finally {
       setSaving(false);
@@ -88,7 +97,7 @@ export function ExamRunner({ take, onClose, onSubmitted }: ExamRunnerProps) {
     setSubmitError(null);
 
     try {
-      const outcome = await submitExam(take.attemptId);
+      const outcome = await submitAttempt(take.attemptId);
       if (!outcome.ok) {
         setSubmitError(outcome.error);
         return;
@@ -109,7 +118,7 @@ export function ExamRunner({ take, onClose, onSubmitted }: ExamRunnerProps) {
       onClose={() => {
         if (!submitting) onClose();
       }}
-      title={take.exam.title || "الاختبار"}
+      title={take.exam.title || (isAssignment ? "الواجب" : "الاختبار")}
       description={
         [take.exam.courseCode, take.exam.courseTitle]
           .filter(Boolean)
@@ -149,7 +158,7 @@ export function ExamRunner({ take, onClose, onSubmitted }: ExamRunnerProps) {
               إغلاق مؤقت
             </Button>
             <Button variant="success" onClick={() => setConfirming(true)}>
-              تسليم الاختبار
+              {isAssignment ? "تسليم الواجب" : "تسليم الاختبار"}
             </Button>
           </>
         )
@@ -160,7 +169,7 @@ export function ExamRunner({ take, onClose, onSubmitted }: ExamRunnerProps) {
           <div className="rounded-az-md border border-az-ok/20 bg-az-ok-bg p-4 text-center">
             <CheckCircle2 className="mx-auto h-8 w-8 text-az-ok" aria-hidden="true" />
             <p className="mt-2 text-sm font-bold text-az-ok">
-              تم تسليم الاختبار
+              {isAssignment ? "تم تسليم الواجب" : "تم تسليم الاختبار"}
             </p>
             <p className="mt-1 text-xs text-az-ok">
               نتيجتك: {formatCount(score)} من {formatCount(take.exam.totalPoints)}
@@ -170,7 +179,9 @@ export function ExamRunner({ take, onClose, onSubmitted }: ExamRunnerProps) {
           <>
             <div className="flex flex-wrap items-center gap-2 rounded-az-sm border border-az-line bg-az-subtle px-3 py-2 text-[11px] text-az-muted">
               <span>
-                {formatCount(take.exam.durationMin)} دقيقة ·{" "}
+                {!isAssignment && take.exam.durationMin
+                  ? `${formatCount(take.exam.durationMin)} دقيقة · `
+                  : ""}
                 {formatCount(take.exam.questionsCount)} سؤال ·{" "}
                 {formatCount(take.exam.totalPoints)} نقطة
               </span>
@@ -210,8 +221,9 @@ export function ExamRunner({ take, onClose, onSubmitted }: ExamRunnerProps) {
                 role="status"
                 className="rounded-az-sm border border-az-warn/25 bg-az-warn-bg px-3 py-2 text-xs leading-5 text-az-warn"
               >
-                هل أنت متأكد من تسليم الاختبار؟ لن تتمكن من تعديل الإجابات
-                بعد التسليم.
+                {isAssignment
+                  ? "هل أنت متأكد من تسليم الواجب؟ لن تتمكن من تعديل الإجابات بعد التسليم."
+                  : "هل أنت متأكد من تسليم الاختبار؟ لن تتمكن من تعديل الإجابات بعد التسليم."}
               </p>
             ) : null}
 
