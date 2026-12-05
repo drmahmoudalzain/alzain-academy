@@ -1,0 +1,71 @@
+"use client";
+
+import { FileText } from "lucide-react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { Suspense } from "react";
+import { QuestionEditor } from "@/components/assessments/question-editor";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Skeleton } from "@/components/ui/skeleton";
+import { AssignmentAuthoringPage } from "./assignment-authoring";
+
+function AssessmentEditorContent() {
+  const params = useSearchParams();
+  const raw = params.get("exam");
+
+  if (!raw) {
+    return <AssignmentAuthoringPage />;
+  }
+
+  const examId = Number(raw);
+  if (!Number.isInteger(examId) || examId <= 0) {
+    return (
+      <EmptyState
+        icon={FileText}
+        title="اختر تقييمًا"
+        description="افتح محرر الأسئلة من صفحة الواجبات."
+        action={
+          <Link
+            href="/teacher/assessments"
+            className="text-sm font-semibold text-az-navy underline-offset-4 hover:underline"
+          >
+            العودة إلى الواجبات
+          </Link>
+        }
+      />
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <Link
+        href="/teacher/assessments"
+        className="text-xs font-semibold text-az-navy underline-offset-4 hover:underline"
+      >
+        ← العودة إلى الواجبات
+      </Link>
+      <div>
+        <h2 className="text-lg font-bold text-az-ink">تحرير الأسئلة</h2>
+        <p className="mt-1 text-xs text-az-muted">
+          أضف الأسئلة وعدّلها ورتّبها قبل النشر.
+        </p>
+      </div>
+      <QuestionEditor examId={examId} />
+    </div>
+  );
+}
+
+export function AssessmentEditorPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="space-y-3">
+          <Skeleton className="h-8 w-40" />
+          <Skeleton className="h-64 w-full" />
+        </div>
+      }
+    >
+      <AssessmentEditorContent />
+    </Suspense>
+  );
+}
