@@ -157,6 +157,62 @@ export function OwnerDashboard() {
         </div>
       </section>
 
+      <section
+        aria-label="إدارة التقييمات"
+        className="grid gap-3 sm:grid-cols-3"
+      >
+        <Link
+          href="/owner/exams"
+          className="flex items-center gap-3 rounded-az-lg border border-az-gold/30 bg-az-gold/5 px-4 py-3 transition-colors hover:border-az-gold/60 hover:bg-az-gold/10"
+        >
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-az-surface text-az-gold-dark shadow-az-sm">
+            <FileText className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <span className="min-w-0">
+            <span className="block text-sm font-bold text-az-ink">
+              تحرير الاختبارات
+            </span>
+            <span className="mt-0.5 block text-[11px] text-az-muted">
+              إنشاء اختبار، إعداداته، وأسئلته
+            </span>
+          </span>
+        </Link>
+
+        <Link
+          href="/owner/assignments"
+          className="flex items-center gap-3 rounded-az-lg border border-az-gold/30 bg-az-gold/5 px-4 py-3 transition-colors hover:border-az-gold/60 hover:bg-az-gold/10"
+        >
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-az-surface text-az-gold-dark shadow-az-sm">
+            <ClipboardList className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <span className="min-w-0">
+            <span className="block text-sm font-bold text-az-ink">
+              الواجبات
+            </span>
+            <span className="mt-0.5 block text-[11px] text-az-muted">
+              تأليف واجبات المسارات الأخرى 10/300
+            </span>
+          </span>
+        </Link>
+
+        <Link
+          href="/owner/assessments"
+          className="flex items-center gap-3 rounded-az-lg border border-az-line bg-az-subtle px-4 py-3 transition-colors hover:border-az-gold/50 hover:bg-az-gold/10"
+        >
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-az-surface text-az-muted shadow-az-sm">
+            <FileBarChart className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <span className="min-w-0">
+            <span className="block text-sm font-bold text-az-ink">
+              تقرير التقييمات
+            </span>
+            <span className="mt-0.5 block text-[11px] text-az-muted">
+              النشر والتسليمات وامتثال 10/300
+            </span>
+          </span>
+        </Link>
+      </section>
+
       <section aria-labelledby="owner-stats-title">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 id="owner-stats-title" className="text-sm font-bold text-az-ink">
