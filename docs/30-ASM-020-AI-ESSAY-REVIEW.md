@@ -56,14 +56,17 @@
   - حارس الأستاذ.
   - rollback بلا بقايا.
 - ✅ `npm run check` — 39 صفحة.
-- ⚠️ لم يُجرَّ استدعاء مزود حقيقي لعدم إعداد المفتاح.
+- ✅ **اختبار مزود حقيقي بعد تفعيل المفتاح**:
+  - `gemini-3.5-flash-lite` أعاد اقتراح تصحيح 10/20 مع تعليل عربي.
+  - لم تُعتمد الدرجة تلقائيًا.
+  - حُذفت بيانات الاختبار المؤقتة.
 
 ## 5) التفعيل
 
 ```bash
 supabase secrets set GEMINI_API_KEY=...
 # اختياري
-supabase secrets set AI_MODEL=gemini-1.5-flash
+supabase secrets set AI_MODEL=gemini-3.5-flash-lite
 ```
 
 بدون المفتاح تعيد الدالة `ai_not_configured` والواجهة تعرض رسالة واضحة.

@@ -22,7 +22,7 @@
 `supabase/functions/ai-generate-questions/index.ts` — منشورة على الإنتاج.
 
 - تتحقق من الجلسة عبر RPC الحصص.
-- تقرأ `GEMINI_API_KEY` أو `AI_API_KEY`، و`AI_MODEL` (افتراضي `gemini-1.5-flash`).
+- تقرأ `GEMINI_API_KEY` أو `AI_API_KEY`، و`AI_MODEL` (المفعّل حاليًا `gemini-3.5-flash-lite`).
 - تبني Prompt عربيًا وتطلب JSON صالحًا.
 - تطبّع الأسئلة: `mcq`, `multi`, `truefalse`, `essay`.
 - تسجّل الاستخدام بعد النجاح فقط.
@@ -33,7 +33,7 @@
 ```bash
 supabase secrets set GEMINI_API_KEY=...
 # اختياري
-supabase secrets set AI_MODEL=gemini-1.5-flash
+supabase secrets set AI_MODEL=gemini-3.5-flash-lite
 ```
 
 بدون المفتاح تعيد الدالة `ai_not_configured` والواجهة تعرض رسالة واضحة.
@@ -61,7 +61,10 @@ supabase secrets set AI_MODEL=gemini-1.5-flash
   - أستاذ آخر ⇒ `not_allowed`.
   - rollback بلا بقايا.
 - ✅ `npm run check` — 39 صفحة.
-- ⚠️ لم يُجرَّ استدعاء حقيقي للمزود لعدم إعداد `GEMINI_API_KEY`.
+- ✅ **اختبار مزود حقيقي بعد تفعيل المفتاح**:
+  - `gemini-3.5-flash-lite` أعاد استجابة 200.
+  - الدالة أنشأت سؤالين صالحين عن أركان عقد البيع.
+  - حُذفت بيانات الاختبار المؤقتة.
 
 ## 5) التكلفة والحدود
 
