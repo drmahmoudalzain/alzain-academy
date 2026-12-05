@@ -8,6 +8,7 @@ import {
   Loader2,
   Plus,
   RefreshCw,
+  Sparkles,
   Trash2,
   WifiOff,
 } from "lucide-react";
@@ -22,6 +23,12 @@ import { Pill } from "@/components/ui/pill";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/cn";
 import { formatCount } from "@/lib/owner/format";
+import {
+  generateAiQuestions,
+  type AiQuestionDifficulty,
+  type AiQuestionType,
+  type GeneratedQuestion,
+} from "@/lib/shared/ai-questions";
 import {
   deleteAssessmentQuestion,
   fetchAssessmentDetail,
@@ -114,6 +121,18 @@ export function QuestionEditor({
     text: string;
   } | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+
+  const [aiOpen, setAiOpen] = useState(false);
+  const [aiTopic, setAiTopic] = useState("");
+  const [aiCount, setAiCount] = useState("3");
+  const [aiType, setAiType] = useState<AiQuestionType>("mixed");
+  const [aiDifficulty, setAiDifficulty] =
+    useState<AiQuestionDifficulty>("medium");
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
+  const [aiQuestions, setAiQuestions] = useState<GeneratedQuestion[]>([]);
+  const [aiRemaining, setAiRemaining] = useState<number | null>(null);
+  const [addingAiIndex, setAddingAiIndex] = useState<number | null>(null);
 
   const load = useCallback(async () => {
     setStatus("loading");
@@ -341,6 +360,85 @@ export function QuestionEditor({
     }
   }
 
+  function openAi() {
+    setAiOpen(true);
+    setAiError(null);
+    setAiQuestions([]);
+  }
+
+  async function generateQuestions() {
+    if (aiLoading) return;
+    const topic = aiTopic.trim();
+    const count = Number(aiCount);
+
+    setAiError(null);
+    if (!topic) {
+      setAiError("اكتب موضوع الأسئلة أولًا.");
+      return;
+    }
+    if (!Number.isInteger(count) || count < 1 || count > 10) {
+      setAiError("عدد الأسئلة يجب أن يكون بين 1 و10.");
+      return;
+    }
+
+    setAiLoading(true);
+    try {
+      const result = await generateAiQuestions({
+        examId,
+        topic,
+        count,
+        questionType: aiType,
+        difficulty: aiDifficulty,
+      });
+      if (!result.ok) {
+        setAiError(result.error);
+        return;
+      }
+      setAiQuestions(result.questions);
+      setAiRemaining(result.remaining);
+    } catch {
+      setAiError("تعذّر توليد الأسئلة. حاول مرة أخرى.");
+    } finally {
+      setAiLoading(false);
+    }
+  }
+
+  async function addGeneratedQuestion(
+    question: GeneratedQuestion,
+    index: number,
+  ) {
+    if (addingAiIndex !== null) return;
+    setAddingAiIndex(index);
+    setAiError(null);
+    try {
+      const result = await saveAssessmentQuestion({
+        examId,
+        questionId: null,
+        type: question.type,
+        text: question.text,
+        options: question.options,
+        correctIndex: question.type === "multi" ? null : question.correctIndex,
+        correctIndices:
+          question.type === "multi" ? question.correctIndices : [],
+        points: question.points,
+        position: null,
+      });
+      if (!result.ok) {
+        setAiError(result.error);
+        return;
+      }
+
+      setNotice({ kind: "success", text: "تمت إضافة السؤال المولّد." });
+      setAiQuestions((current) =>
+        current.filter((_, itemIndex) => itemIndex !== index),
+      );
+      await load();
+      onChanged?.();
+    } finally {
+      setAddingAiIndex(null);
+    }
+  }
+
   async function moveQuestion(index: number, direction: -1 | 1) {
     if (reordering) return;
     const target = index + direction;
@@ -402,6 +500,15 @@ export function QuestionEditor({
           <Button size="sm" variant="outline" onClick={() => void load()}>
             <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
             تحديث
+          </Button>
+          <Button
+            size="sm"
+            variant="gold"
+            onClick={openAi}
+            disabled={status !== "ready"}
+          >
+            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+            توليد AI
           </Button>
           <Button size="sm" onClick={openAdd} disabled={status !== "ready"}>
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
@@ -778,6 +885,212 @@ export function QuestionEditor({
             )}
           </div>
         ) : null}
+      </Modal>
+
+      <Modal
+        open={aiOpen}
+        onClose={() => {
+          if (!aiLoading) setAiOpen(false);
+        }}
+        title="توليد أسئلة بالذكاء الاصطناعي"
+        description="تُعرض الأسئلة كمسودات فقط، ولا تُحفظ حتى تضغط «إضافة»."
+        size="lg"
+        closeOnBackdrop={!aiLoading}
+        closeOnEscape={!aiLoading}
+        footer={
+          <>
+            <Button
+              variant="outline"
+              onClick={() => setAiOpen(false)}
+              disabled={aiLoading}
+            >
+              إغلاق
+            </Button>
+            {aiQuestions.length === 0 ? (
+              <Button
+                variant="gold"
+                onClick={() => void generateQuestions()}
+                disabled={aiLoading}
+                aria-busy={aiLoading}
+              >
+                {aiLoading ? (
+                  <Loader2
+                    className="h-4 w-4 animate-spin"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <Sparkles className="h-4 w-4" aria-hidden="true" />
+                )}
+                توليد الأسئلة
+              </Button>
+            ) : (
+              <Button
+                variant="outline"
+                onClick={() => setAiQuestions([])}
+                disabled={addingAiIndex !== null}
+              >
+                طلب دفعة أخرى
+              </Button>
+            )}
+          </>
+        }
+      >
+        <div className="space-y-4">
+          {aiError ? (
+            <p
+              role="alert"
+              className="rounded-az-sm border border-az-danger/20 bg-az-danger-bg px-3 py-2 text-xs leading-5 text-az-danger"
+            >
+              {aiError}
+            </p>
+          ) : null}
+
+          {aiRemaining !== null ? (
+            <p className="rounded-az-sm border border-az-line bg-az-subtle px-3 py-2 text-[11px] text-az-muted">
+              الحصة المتبقية اليوم: {formatCount(aiRemaining)} عملية توليد.
+            </p>
+          ) : null}
+
+          {aiQuestions.length === 0 ? (
+            <>
+              <Field id="ai-topic" label="موضوع الأسئلة" required>
+                <Textarea
+                  id="ai-topic"
+                  rows={3}
+                  value={aiTopic}
+                  onChange={(event) => setAiTopic(event.target.value)}
+                  disabled={aiLoading}
+                  placeholder="مثال: أركان عقد البيع وشروط صحته"
+                />
+              </Field>
+
+              <div className="grid gap-3 sm:grid-cols-3">
+                <Field id="ai-count" label="عدد الأسئلة" required>
+                  <Input
+                    id="ai-count"
+                    type="number"
+                    min={1}
+                    max={10}
+                    value={aiCount}
+                    onChange={(event) => setAiCount(event.target.value)}
+                    disabled={aiLoading}
+                  />
+                </Field>
+                <Field id="ai-type" label="نوع الأسئلة">
+                  <Select
+                    id="ai-type"
+                    value={aiType}
+                    onChange={(event) =>
+                      setAiType(event.target.value as AiQuestionType)
+                    }
+                    disabled={aiLoading}
+                  >
+                    <option value="mixed">مزيج</option>
+                    <option value="mcq">اختيار من متعدد</option>
+                    <option value="multi">متعدد الإجابات</option>
+                    <option value="truefalse">صح / خطأ</option>
+                    <option value="essay">مقالي</option>
+                  </Select>
+                </Field>
+                <Field id="ai-difficulty" label="المستوى">
+                  <Select
+                    id="ai-difficulty"
+                    value={aiDifficulty}
+                    onChange={(event) =>
+                      setAiDifficulty(
+                        event.target.value as AiQuestionDifficulty,
+                      )
+                    }
+                    disabled={aiLoading}
+                  >
+                    <option value="easy">سهل</option>
+                    <option value="medium">متوسط</option>
+                    <option value="hard">متقدم</option>
+                  </Select>
+                </Field>
+              </div>
+
+              <p className="text-[11px] leading-5 text-az-muted">
+                الحصة اليومية: 10 عمليات لكل أستاذ. الأسئلة الناتجة مسودات
+                تحتاج مراجعتك قبل الحفظ.
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="rounded-az-sm border border-az-warn/25 bg-az-warn-bg px-3 py-2 text-[11px] leading-5 text-az-warn">
+                راجع كل سؤال. لن يُحفظ أي سؤال إلا بعد ضغط «إضافة إلى
+                الاختبار».
+              </p>
+              <ol className="space-y-2">
+                {aiQuestions.map((question, index) => (
+                  <li
+                    key={`${question.type}-${index}-${question.text.slice(0, 20)}`}
+                    className="rounded-az-md border border-az-line bg-az-surface p-3"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-semibold text-az-ink">
+                          {index + 1}. {question.text}
+                        </p>
+                        <p className="mt-1 text-[10px] text-az-muted">
+                          {TYPE_LABELS[question.type]} ·{" "}
+                          {formatCount(question.points)} نقطة
+                        </p>
+                        {question.options.length > 0 ? (
+                          <ul className="mt-2 space-y-1">
+                            {question.options.map((option, optionIndex) => {
+                              const correct =
+                                question.type === "multi"
+                                  ? question.correctIndices.includes(optionIndex)
+                                  : question.correctIndex === optionIndex;
+                              return (
+                                <li
+                                  key={`${optionIndex}-${option}`}
+                                  className={cn(
+                                    "flex items-start gap-2 rounded-az-sm border px-2 py-1 text-xs",
+                                    correct
+                                      ? "border-az-ok/30 bg-az-ok-bg text-az-ok"
+                                      : "border-az-line text-az-muted",
+                                  )}
+                                >
+                                  <span className="mt-0.5 shrink-0 font-bold">
+                                    {correct ? "✓" : "•"}
+                                  </span>
+                                  <span>{option}</span>
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        ) : null}
+                      </div>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() =>
+                          void addGeneratedQuestion(question, index)
+                        }
+                        disabled={addingAiIndex !== null}
+                      >
+                        {addingAiIndex === index ? (
+                          <Loader2
+                            className="h-3.5 w-3.5 animate-spin"
+                            aria-hidden="true"
+                          />
+                        ) : (
+                          <Plus
+                            className="h-3.5 w-3.5"
+                            aria-hidden="true"
+                          />
+                        )}
+                        إضافة إلى الاختبار
+                      </Button>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </>
+          )}
+        </div>
       </Modal>
 
       <Modal

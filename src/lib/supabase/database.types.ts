@@ -2388,6 +2388,14 @@ export type Database = {
         Args: { p_conversation_id: number }
         Returns: undefined
       }
+      ai_generation_quota: {
+        Args: { p_exam_id: number }
+        Returns: Json
+      }
+      ai_record_generation: {
+        Args: { p_exam_id: number; p_question_count: number }
+        Returns: Json
+      }
       ai_public_settings: {
         Args: Record<PropertyKey, never>
         Returns: {
