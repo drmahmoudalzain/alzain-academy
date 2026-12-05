@@ -2654,6 +2654,7 @@ export type Database = {
           phone: string
           platform_id: string
           role: string
+          track: string
           university_id: string
         }[]
       }

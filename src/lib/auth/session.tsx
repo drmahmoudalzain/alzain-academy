@@ -19,6 +19,8 @@ export type AuthProfile = {
   role: string;
   name: string;
   platform_id: string | null;
+  track: string | null;
+  level: string | null;
   must_change_password: boolean;
 };
 
@@ -46,6 +48,8 @@ function fallbackProfile(user: User): AuthProfile | null {
     role,
     name,
     platform_id: typeof platformId === "string" ? platformId : null,
+    track: null,
+    level: null,
     must_change_password: false,
   };
 }
