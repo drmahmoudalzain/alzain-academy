@@ -2848,6 +2848,23 @@ export type Database = {
         Returns: Json
       }
       teacher_dashboard: { Args: Record<PropertyKey, never>; Returns: Json }
+      teacher_grading_detail: {
+        Args: { p_attempt_id: number }
+        Returns: Json
+      }
+      teacher_grade_essay: {
+        Args: {
+          p_attempt_id: number
+          p_feedback?: string | null
+          p_points: number
+          p_question_id: number
+        }
+        Returns: Json
+      }
+      teacher_list_grading_queue: {
+        Args: { p_course_id?: number | null }
+        Returns: Json
+      }
       teacher_list_my_course_results: {
         Args: { p_semester_id?: number; p_year_id?: number }
         Returns: Json
