@@ -7,7 +7,7 @@
 
 - **تاريخ الإنجاز:** 2026-12-05
 - **الفرع:** `feat/ASM-013-exam-settings`
-- **Commit/PR:** سيُضاف بعد إنشاء PR.
+- **Commit/PR:** `08b4272` · PR #75.
 - **الوصف:** إضافة `max_attempts`, `show_score`, `show_correct_answers`, `shuffle_questions`, `shuffle_options`, `passing_score` إلى `exams`، و`attempt_number` إلى `exam_attempts` مع ترحيل المحاولات الحالية إلى 1، واستبدال قيد المحاولة الواحدة بفهرس فريد لكل رقم محاولة.
 - **التحقق:** ترحيل مطبّق. اختبار DB: الافتراضيات، رفض القيم غير الصالحة، محاولتان 1 و2، رفض التكرار والرقم 0، ثم rollback. `npm run check` ناجح، 37 صفحة.
 - **ملاحظات:** إنفاذ `max_attempts` في RPC يأتي مع ASM-015. Rollback يفشل إذا وُجدت محاولات متعددة.
