@@ -61,7 +61,10 @@ export function LoginForm() {
     if (submittedRef.current || status !== "authenticated" || !profile) {
       return;
     }
-    router.replace(portalHome(profile.role, profile.platform_id));
+    const next = safeNextPath(
+      new URLSearchParams(window.location.search).get("next"),
+    );
+    router.replace(next ?? portalHome(profile.role, profile.platform_id));
   }, [status, profile, router]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
