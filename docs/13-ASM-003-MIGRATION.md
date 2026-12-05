@@ -2,7 +2,7 @@
 
 - **الملف:** `supabase/migrations/20261205000100_asm003_assessment_scope.sql`
 - **التراجع:** `supabase/rollback/20261205000100_asm003_assessment_scope.sql`
-- **الحالة:** جاهز للتطبيق بواسطة المالك بعد الاستعلام المسبق.
+- **الحالة:** ✅ مطبق ومتحقق منه على قاعدة الإنتاج بتاريخ 2026-12-05.
 
 ## ما يغيّره
 
@@ -11,6 +11,7 @@
 - يضيف trigger يمنع:
   - تقييم `audience='bachelor'` على مقرر غير بكالوريوس.
   - تقييم `audience='other'` على مقرر بكالوريوس.
+- يُقبل المسار `bachelor` المشترك إلى جانب `bachelor_m`/`bachelor_f` كجمهور بكالوريوس.
 - لا يحذف بيانات.
 
 ## 1) استعلام التحقق المسبق
@@ -80,3 +81,12 @@ where tgname = 'trg_exams_audience_course';
 - الملف يستخدم `begin/commit`.
 - لا يُطبّق على الإنتاج قبل تأكيد استعلام التحقق المسبق.
 - بعد التطبيق، ننتقل إلى ASM-004 (حراس RPCs).
+
+## نتيجة التطبيق (2026-12-05)
+
+- ✅ `supabase db push --remote` طُبّق بنجاح (ASM-002 + ASM-003).
+- ✅ الأعمدة موجودة: `audience text NOT NULL`, `target_points numeric NULL`.
+- ✅ التوزيع الحالي: اختباران فقط، كلاهما `audience='bachelor'` و`exam_kind='exam'` (واحد منشور وواحد غير منشور).
+- ✅ لا توجد تقييمات على مسارات `equiv`/`external`/`grad`.
+- ✅ trigger `trg_exams_audience_course` موجود.
+- ✅ اختبار الرفض: إدخال تقييم `audience='other'` على مقرر `bachelor_m` أعاد `assignment_audience_mismatch` وتم التراجع.

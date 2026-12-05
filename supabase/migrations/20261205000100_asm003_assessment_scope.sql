@@ -14,7 +14,7 @@ alter table public.exams
 -- Backfill audience from the course track.
 update public.exams e
    set audience = case
-     when c.track in ('bachelor_m', 'bachelor_f') then 'bachelor'
+     when c.track in ('bachelor', 'bachelor_m', 'bachelor_f') then 'bachelor'
      when c.track in ('equiv', 'external', 'grad') then 'other'
      else 'bachelor'
    end
@@ -92,7 +92,7 @@ begin
   end if;
 
   if new.audience = 'bachelor'
-     and v_track not in ('bachelor_m', 'bachelor_f') then
+     and v_track not in ('bachelor', 'bachelor_m', 'bachelor_f') then
     raise exception 'exam_audience_mismatch';
   end if;
 
