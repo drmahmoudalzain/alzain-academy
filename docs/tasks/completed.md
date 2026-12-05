@@ -7,7 +7,7 @@
 
 - **تاريخ الإنجاز:** 2026-12-05
 - **الفرع:** `feat/ASM-008-question-editor`
-- **Commit/PR:** سيُضاف بعد إنشاء PR.
+- **Commit/PR:** 352b36a · PR #70.
 - **الوصف:** إضافة طبقة بيانات `shared/assessments.ts` ومكوّن `QuestionEditor` (إضافة/تعديل/حذف/ترتيب) بأنواع mcq/multi/truefalse/essay، ومسار `/teacher/assessments?exam=` مع رابط من جدول اختبارات الأستاذ.
 - **التحقق:** `npm run check` ناجح، 37 صفحة ثابتة.
 - **ملاحظات:** واجهة فقط؛ لم يُجرَ اختبار حي بحساب أستاذ.
