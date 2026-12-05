@@ -33,6 +33,15 @@ export type AssessmentDetail = {
   questions: AssessmentQuestion[];
 };
 
+export type AssessmentCourse = {
+  id: number;
+  code: string;
+  title: string;
+  track: string;
+  level: number | null;
+  archived: boolean;
+};
+
 export type AssessmentSummary = {
   id: number;
   course_id: number;
@@ -270,6 +279,151 @@ export async function reorderAssessmentQuestions(
     { p_exam_id: examId, p_question_ids: questionIds },
   );
   if (error) return { ok: false, error: "تعذّر إعادة ترتيب الأسئلة." };
+
+  const raw = data as { ok?: boolean; error?: string } | null;
+  if (raw?.ok === false) {
+    return { ok: false, error: assessmentError(raw.error) };
+  }
+  return { ok: true };
+}
+
+export async function fetchAssessmentCourses(): Promise<AssessmentCourse[]> {
+  const { data, error } = await getSupabaseClient()
+    .from("courses")
+    .select("id, code, title, track, level, archived")
+    .eq("archived", false)
+    .order("code");
+
+  if (error) throw new Error("تعذّر تحميل المقررات.");
+
+  return (data ?? []).map((course) => ({
+    id: numberValue(course.id),
+    code: String(course.code ?? ""),
+    title: String(course.title ?? ""),
+    track: String(course.track ?? ""),
+    level: numberOrNull(course.level),
+    archived: course.archived === true,
+  }));
+}
+
+export async function fetchAssessments(
+  courseId: number,
+): Promise<AssessmentSummary[]> {
+  const { data, error } = await getSupabaseClient().rpc("assessment_list", {
+    p_course_id: courseId,
+  });
+  if (error) throw new Error("تعذّر تحميل التقييمات.");
+
+  const raw = data as {
+    ok?: boolean;
+    error?: string;
+    assessments?: Array<Record<string, unknown>>;
+  } | null;
+  if (raw?.ok === false) {
+    throw new Error(assessmentError(raw.error));
+  }
+
+  return (raw?.assessments ?? []).map((row) => ({
+    id: numberValue(row.id),
+    course_id: numberValue(row.course_id),
+    title: String(row.title ?? ""),
+    description: textOrNull(row.description),
+    audience: row.audience === "other" ? "other" : "bachelor",
+    exam_kind: String(row.exam_kind ?? "assignment"),
+    target_points: numberOrNull(row.target_points),
+    starts_at: textOrNull(row.starts_at),
+    ends_at: textOrNull(row.ends_at),
+    duration_min: numberOrNull(row.duration_min),
+    is_published: row.is_published === true,
+    lecture_id: numberOrNull(row.lecture_id),
+    lecture_title: textOrNull(row.lecture_title),
+    created_at: String(row.created_at ?? ""),
+    question_count: numberValue(row.question_count),
+    total_points: numberValue(row.total_points),
+    attempt_count: numberValue(row.attempt_count),
+  }));
+}
+
+export async function createAssessment(input: {
+  courseId: number;
+  title: string;
+  description?: string;
+}): Promise<{ ok: true; id: number } | { ok: false; error: string }> {
+  const { data, error } = await getSupabaseClient().rpc("assessment_create", {
+    p_course_id: input.courseId,
+    p_title: input.title,
+    p_description: input.description ?? "",
+    p_starts_at: null,
+    p_ends_at: null,
+    p_duration_min: null,
+    p_lecture_id: null,
+    p_audience: null,
+  });
+  if (error) return { ok: false, error: "تعذّر إنشاء التقييم." };
+
+  const raw = data as {
+    ok?: boolean;
+    error?: string;
+    data?: { id?: number };
+  } | null;
+  if (raw?.ok === false) {
+    return { ok: false, error: assessmentError(raw.error) };
+  }
+
+  return { ok: true, id: numberValue(raw?.data?.id) };
+}
+
+export async function updateAssessment(input: {
+  examId: number;
+  title: string;
+  description?: string;
+  startsAt?: string | null;
+  endsAt?: string | null;
+  durationMin?: number | null;
+  lectureId?: number | null;
+}): Promise<{ ok: true } | { ok: false; error: string }> {
+  const { data, error } = await getSupabaseClient().rpc("assessment_update", {
+    p_exam_id: input.examId,
+    p_title: input.title,
+    p_description: input.description ?? "",
+    p_starts_at: input.startsAt ?? null,
+    p_ends_at: input.endsAt ?? null,
+    p_duration_min: input.durationMin ?? null,
+    p_lecture_id: input.lectureId ?? null,
+  });
+  if (error) return { ok: false, error: "تعذّر حفظ الإعدادات." };
+
+  const raw = data as { ok?: boolean; error?: string } | null;
+  if (raw?.ok === false) {
+    return { ok: false, error: assessmentError(raw.error) };
+  }
+  return { ok: true };
+}
+
+export async function setAssessmentPublished(
+  examId: number,
+  published: boolean,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const { data, error } = await getSupabaseClient().rpc(
+    "assessment_set_published",
+    { p_exam_id: examId, p_published: published },
+  );
+  if (error) return { ok: false, error: "تعذّر تحديث حالة النشر." };
+
+  const raw = data as { ok?: boolean; error?: string } | null;
+  if (raw?.ok === false) {
+    return { ok: false, error: assessmentError(raw.error) };
+  }
+  return { ok: true };
+}
+
+export async function deleteAssessment(
+  examId: number,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const { data, error } = await getSupabaseClient().rpc("assessment_delete", {
+    p_exam_id: examId,
+  });
+  if (error) return { ok: false, error: "تعذّر حذف التقييم." };
 
   const raw = data as { ok?: boolean; error?: string } | null;
   if (raw?.ok === false) {

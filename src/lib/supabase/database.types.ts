@@ -2264,13 +2264,13 @@ export type Database = {
       }
       assessment_create: {
         Args: {
-          p_audience?: string
+          p_audience?: string | null
           p_course_id: number
-          p_description?: string
-          p_duration_min?: number
-          p_ends_at?: string
-          p_lecture_id?: number
-          p_starts_at?: string
+          p_description?: string | null
+          p_duration_min?: number | null
+          p_ends_at?: string | null
+          p_lecture_id?: number | null
+          p_starts_at?: string | null
           p_title: string
         }
         Returns: Json
@@ -2306,12 +2306,12 @@ export type Database = {
       }
       assessment_update: {
         Args: {
-          p_description?: string
-          p_duration_min?: number
-          p_ends_at?: string
+          p_description?: string | null
+          p_duration_min?: number | null
+          p_ends_at?: string | null
           p_exam_id: number
-          p_lecture_id?: number
-          p_starts_at?: string
+          p_lecture_id?: number | null
+          p_starts_at?: string | null
           p_title: string
         }
         Returns: Json
