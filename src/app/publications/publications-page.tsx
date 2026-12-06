@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  BookOpen,
   Eye,
   FileSearch,
   FileText,
@@ -14,7 +15,7 @@ import {
   WifiOff,
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClass } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
@@ -525,15 +526,24 @@ export function PublicationsPage() {
             تقديم الأبحاث، إسناد التحكيم، وتسجيل قرارات المحكّمين.
           </p>
         </div>
-        <Button
-          variant="outline"
-          onClick={() =>
-            void (activeTab === "owner" ? loadOwner() : loadReviewer())
-          }
-        >
-          <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-          تحديث
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <a
+            href="/publications/catalog/"
+            className={buttonClass({ variant: "outline" })}
+          >
+            <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+            الكتالوج العام
+          </a>
+          <Button
+            variant="outline"
+            onClick={() =>
+              void (activeTab === "owner" ? loadOwner() : loadReviewer())
+            }
+          >
+            <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+            تحديث
+          </Button>
+        </div>
       </div>
 
       <div className="flex flex-wrap gap-2">

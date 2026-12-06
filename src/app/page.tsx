@@ -62,6 +62,13 @@ export default function Home() {
                 <Smartphone className="h-4 w-4" />
                 تجربة لوحة التحكم
               </a>
+              <a
+                href="/publications/catalog/"
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-az-gold/35 bg-az-gold/10 px-5 text-sm font-semibold text-az-gold-light transition-colors hover:bg-az-gold/15"
+              >
+                <BookOpen className="h-4 w-4" />
+                الكتالوج العلمي
+              </a>
             </div>
           </div>
 

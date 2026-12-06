@@ -2787,6 +2787,14 @@ export type Database = {
         Args: { p_level?: number | null; p_track?: string | null }
         Returns: Json
       }
+      publication_catalog: {
+        Args: {
+          p_limit?: number | null
+          p_offset?: number | null
+          p_search?: string | null
+        }
+        Returns: Json
+      }
       publication_my_submissions: {
         Args: Record<PropertyKey, never>
         Returns: Json

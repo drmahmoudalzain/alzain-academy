@@ -458,6 +458,69 @@ export async function decidePublication(input: {
   };
 }
 
+export type CatalogPublication = {
+  id: number;
+  title: string;
+  abstract_ar: string | null;
+  abstract_en: string | null;
+  keywords: string | null;
+  published_at: string | null;
+  author_name: string;
+  author_position: string | null;
+};
+
+export type CatalogPage = {
+  rows: CatalogPublication[];
+  total: number;
+  limit: number;
+  offset: number;
+};
+
+export async function fetchPublicationCatalog(input?: {
+  search?: string;
+  limit?: number;
+  offset?: number;
+}): Promise<CatalogPage> {
+  const { data, error } = await getSupabaseClient().rpc(
+    "publication_catalog",
+    {
+      p_search: input?.search?.trim() || null,
+      p_limit: input?.limit ?? 24,
+      p_offset: input?.offset ?? 0,
+    },
+  );
+
+  if (error) throw new Error("تعذّر تحميل الكتالوج العلمي.");
+
+  const raw = data as {
+    ok?: boolean;
+    data?: Array<Record<string, unknown>>;
+    total?: number;
+    limit?: number;
+    offset?: number;
+  } | null;
+
+  if (raw?.ok !== true) {
+    throw new Error("تعذّر تحميل الكتالوج العلمي.");
+  }
+
+  return {
+    rows: (raw.data ?? []).map((row) => ({
+      id: numberValue(row.id),
+      title: String(row.title ?? ""),
+      abstract_ar: textOrNull(row.abstract_ar),
+      abstract_en: textOrNull(row.abstract_en),
+      keywords: textOrNull(row.keywords),
+      published_at: textOrNull(row.published_at),
+      author_name: String(row.author_name ?? "—"),
+      author_position: textOrNull(row.author_position),
+    })),
+    total: numberValue(raw.total),
+    limit: numberValue(raw.limit ?? input?.limit ?? 24),
+    offset: numberValue(raw.offset ?? input?.offset ?? 0),
+  };
+}
+
 export async function recordReviewDecision(input: {
   publicationId: number;
   scores: Record<string, number>;

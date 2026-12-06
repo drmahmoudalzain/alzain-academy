@@ -186,6 +186,11 @@ export const PORTALS: Record<PortalKey, PortalConfig> = {
         title: "الدعم",
         items: [
           { label: "المكتبة", icon: "library", href: "/library" },
+          {
+            label: "الكتالوج العلمي",
+            icon: "publication",
+            href: "/publications/catalog",
+          },
           { label: "المساعد الذكي", icon: "ai", href: "/ai-assistant" },
           { label: "الإشعارات", icon: "notifications", href: "/notifications" },
           { label: "المنتدى", icon: "forum", href: "/forum" },
