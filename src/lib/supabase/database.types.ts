@@ -2358,6 +2358,7 @@ export type Database = {
         Returns: Json
       }
       assessment_delete: { Args: { p_exam_id: number }; Returns: Json }
+      assessment_force_delete: { Args: { p_exam_id: number }; Returns: Json }
       assessment_delete_question: {
         Args: { p_question_id: number }
         Returns: Json
@@ -2626,6 +2627,18 @@ export type Database = {
         Returns: Json
       }
       management_delete_course: { Args: { p_course_id: number }; Returns: Json }
+      management_force_delete_course: {
+        Args: { p_course_id: number }
+        Returns: Json
+      }
+      management_force_delete_lecture: {
+        Args: { p_lecture_id: number }
+        Returns: Json
+      }
+      management_force_delete_user_cleanup: {
+        Args: { p_user_id: number }
+        Returns: Json
+      }
       management_delete_exam_question: {
         Args: { p_question_id: number }
         Returns: Json

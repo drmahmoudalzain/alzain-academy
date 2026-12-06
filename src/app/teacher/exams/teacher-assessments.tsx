@@ -29,6 +29,7 @@ import { isBachelorTrack } from "@/lib/auth/track";
 import { formatAbsoluteTime, formatCount } from "@/lib/owner/format";
 import {
   deleteAssessment,
+  forceDeleteAssessment,
   setAssessmentPublished,
 } from "@/lib/shared/assessments";
 import type {
@@ -252,12 +253,14 @@ export function TeacherAssessmentsPage({
     }
   }
 
-  async function removeExam(exam: TeacherExam) {
+  async function removeExam(exam: TeacherExam, force = false) {
     if (deletingId !== null) return;
     setDeletingId(exam.id);
     setNotice(null);
     try {
-      const outcome = await deleteAssessment(exam.id);
+      const outcome = force
+        ? await forceDeleteAssessment(exam.id)
+        : await deleteAssessment(exam.id);
       if (!outcome.ok) {
         setNotice({ kind: "error", text: outcome.error });
         return;
@@ -265,7 +268,9 @@ export function TeacherAssessmentsPage({
       setPendingDelete(null);
       setNotice({
         kind: "success",
-        text: `تم حذف «${exam.title}» نهائيًا.`,
+        text: force
+          ? `تم حذف «${exam.title}» مع محاولاته ودرجاته نهائيًا.`
+          : `تم حذف «${exam.title}» نهائيًا.`,
       });
       await refresh();
     } finally {
@@ -544,12 +549,28 @@ export function TeacherAssessmentsPage({
               )}
               حذف
             </Button>
+            <Button
+              variant="danger"
+              onClick={() =>
+                pendingDelete
+                  ? void removeExam(pendingDelete, true)
+                  : undefined
+              }
+              disabled={deletingId !== null}
+            >
+              {deletingId !== null ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Trash2 className="h-4 w-4" aria-hidden="true" />
+              )}
+              حذف مع المحاولات والدرجات
+            </Button>
           </>
         }
       >
         <p className="text-xs leading-6 text-az-muted">
-          لا يمكن حذف اختبار له محاولات. عند وجود محاولات استخدم «إغلاق» بدل
-          الحذف.
+          لا يمكن حذف اختبار له محاولات بالحذف العادي. استخدم «حذف مع المحاولات
+          والدرجات» لإزالة الاختبار وكل محاولاته ونقاطه نهائيًا.
         </p>
       </Modal>
     </div>

@@ -97,9 +97,9 @@ export function DeleteUserDialog({
     };
   }, [user.id]);
 
-  async function confirmDelete() {
+  async function confirmDelete(force = false) {
     if (busy || !preflight) return;
-    if (preflight.blockers.length > 0) {
+    if (!force && preflight.blockers.length > 0) {
       setError(preflight.blockers.join("، "));
       return;
     }
@@ -110,6 +110,7 @@ export function DeleteUserDialog({
       const result = await invokeOwnerAdmin({
         op: "delete_user",
         user_id: user.id,
+        force,
       });
 
       if (result.ok !== true) {
@@ -151,12 +152,16 @@ export function DeleteUserDialog({
       closeOnEscape={!busy}
       footer={
         <>
-          <Button variant="outline" onClick={onClose} disabled={busy}>
+          <Button
+            variant="outline"
+            onClick={onClose}
+            disabled={busy}
+          >
             إلغاء
           </Button>
           <Button
             variant="danger"
-            onClick={() => void confirmDelete()}
+            onClick={() => void confirmDelete(false)}
             disabled={busy || status !== "ready" || preflight?.blockers.length !== 0}
           >
             {busy ? (
@@ -166,6 +171,20 @@ export function DeleteUserDialog({
             )}
             حذف نهائي
           </Button>
+          {preflight && preflight.blockers.length > 0 ? (
+            <Button
+              variant="danger"
+              onClick={() => void confirmDelete(true)}
+              disabled={busy}
+            >
+              {busy ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Trash2 className="h-4 w-4" aria-hidden="true" />
+              )}
+              حذف مع البيانات المرتبطة
+            </Button>
+          ) : null}
         </>
       }
     >
@@ -212,13 +231,18 @@ export function DeleteUserDialog({
               <div className="rounded-az-sm border border-az-danger/20 bg-az-danger-bg px-3 py-2 text-xs leading-6 text-az-danger">
                 <p className="flex items-center gap-1.5 font-bold">
                   <AlertTriangle className="h-4 w-4" aria-hidden="true" />
-                  الحذف غير متاح
+                  الحذف العادي غير متاح
                 </p>
                 <ul className="mt-1 list-inside list-disc">
                   {preflight.blockers.map((blocker) => (
                     <li key={blocker}>{blocker}</li>
                   ))}
                 </ul>
+                <p className="mt-2 font-bold">
+                  يمكنك الحذف مع البيانات المرتبطة، وسيُحذف معه كل ما يخص هذا
+                  المستخدم: المقررات والمحاضرات والاختبارات والدرجات والنقاط
+                  والمؤلفات. لا يمكن التراجع.
+                </p>
               </div>
             ) : (
               <p className="rounded-az-sm border border-az-warn/25 bg-az-warn-bg px-3 py-2 text-xs leading-5 text-az-warn">

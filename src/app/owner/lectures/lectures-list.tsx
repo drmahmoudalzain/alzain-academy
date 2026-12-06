@@ -334,6 +334,35 @@ export function LecturesList() {
     }
   }
 
+  async function confirmForceDeleteLecture() {
+    if (!deleteTarget || deleteBusy) return;
+    setDeleteBusy(true);
+    setDeleteError(null);
+    try {
+      const { data, error } = await getSupabaseClient().rpc(
+        "management_force_delete_lecture",
+        { p_lecture_id: deleteTarget.id },
+      );
+      if (error) {
+        setDeleteError("تعذّر حذف المحاضرة مع بياناتها.");
+        return;
+      }
+      const raw = data as { ok?: boolean; error?: string } | null;
+      if (raw?.ok !== true) {
+        setDeleteError(String(raw?.error ?? "تعذّر حذف المحاضرة مع بياناتها."));
+        return;
+      }
+      setDeleteTarget(null);
+      setNotice({
+        kind: "success",
+        text: `تم حذف «${deleteTarget.title}» وكل بياناتها نهائيًا.`,
+      });
+      await refresh();
+    } finally {
+      setDeleteBusy(false);
+    }
+  }
+
   const columns: TableColumn<OwnerLecture>[] = [
     ...COLUMNS,
     {
@@ -661,13 +690,27 @@ export function LecturesList() {
               )}
               حذف نهائي
             </Button>
+            {deleteBlockers.length > 0 ? (
+              <Button
+                variant="danger"
+                onClick={() => void confirmForceDeleteLecture()}
+                disabled={deleteBusy || deleteStatus !== "ready"}
+              >
+                {deleteBusy ? (
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Trash2 className="h-4 w-4" aria-hidden="true" />
+                )}
+                حذف مع البيانات المرتبطة
+              </Button>
+            ) : null}
           </>
         }
       >
         <div className="space-y-3">
           <p className="rounded-az-sm border border-az-danger/20 bg-az-danger-bg px-3 py-2 text-xs leading-5 text-az-danger">
-            لا يمكن التراجع. الحذف مسموح فقط إذا لم توجد سجلات حضور أو اختبارات
-            مرتبطة.
+            لا يمكن التراجع. الحذف العادي مسموح فقط إذا لم توجد سجلات حضور أو
+            اختبارات مرتبطة، ويمكن الحذف مع البيانات المرتبطة عند الحاجة.
           </p>
 
           {deleteError ? (

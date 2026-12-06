@@ -454,6 +454,22 @@ export async function updateAssessment(input: {
   return { ok: true };
 }
 
+export async function forceDeleteAssessment(
+  examId: number,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const { data, error } = await getSupabaseClient().rpc(
+    "assessment_force_delete",
+    { p_exam_id: examId },
+  );
+  if (error) return { ok: false, error: "تعذّر حذف التقييم مع بياناته." };
+
+  const raw = data as { ok?: boolean; error?: string } | null;
+  if (raw?.ok === false) {
+    return { ok: false, error: assessmentError(raw.error) };
+  }
+  return { ok: true };
+}
+
 export async function setAssessmentPublished(
   examId: number,
   published: boolean,

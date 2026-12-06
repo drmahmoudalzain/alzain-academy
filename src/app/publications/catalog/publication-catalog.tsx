@@ -13,6 +13,7 @@ import {
   WifiOff,
 } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -20,7 +21,10 @@ import { Modal } from "@/components/ui/modal";
 import { Pill } from "@/components/ui/pill";
 import { SearchInput } from "@/components/ui/search-input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { portalKeyFor } from "@/lib/auth/login";
+import { useAuth } from "@/lib/auth/session";
 import { formatCount, formatDate } from "@/lib/owner/format";
+import { PORTALS } from "@/lib/portals";
 import {
   fetchPublicationCatalog,
   type CatalogPublication,
@@ -46,6 +50,12 @@ function excerpt(item: CatalogPublication): string {
 }
 
 export function PublicationCatalog() {
+  const router = useRouter();
+  const { profile } = useAuth();
+  const portalKey = portalKeyFor(profile?.role, profile?.platform_id);
+  const homeHref = portalKey ? PORTALS[portalKey].homeHref : "/";
+  const homeLabel = portalKey ? "بوابتي" : "الرئيسية";
+  const loginHref = portalKey ? homeHref : "/login/";
   const [searchInput, setSearchInput] = useState("");
   const [query, setQuery] = useState("");
   const [rows, setRows] = useState<CatalogPublication[]>([]);
@@ -138,11 +148,19 @@ export function PublicationCatalog() {
     }
   }
 
+  function goBack() {
+    if (typeof window !== "undefined" && window.history.length > 1) {
+      router.back();
+      return;
+    }
+    router.push(homeHref);
+  }
+
   return (
     <div className="min-h-dvh bg-az-bg">
       <header className="border-b border-white/10 bg-az-navy-deep text-white">
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-4 sm:px-8">
-          <Link href="/" className="flex items-center gap-3">
+          <Link href={homeHref} className="flex items-center gap-3">
             <span className="grid h-10 w-10 place-items-center rounded-az-md border border-az-gold/40 bg-az-gold/15 text-az-gold-light">
               <Scale className="h-5 w-5" aria-hidden="true" />
             </span>
@@ -156,17 +174,24 @@ export function PublicationCatalog() {
             </span>
           </Link>
           <nav className="flex items-center gap-2 text-xs font-semibold">
-            <Link
-              href="/"
+            <button
+              type="button"
+              onClick={goBack}
               className="rounded-full border border-white/15 px-3 py-1.5 text-white/75 transition-colors hover:bg-white/10 hover:text-white"
             >
-              الرئيسية
+              رجوع
+            </button>
+            <Link
+              href={homeHref}
+              className="rounded-full border border-white/15 px-3 py-1.5 text-white/75 transition-colors hover:bg-white/10 hover:text-white"
+            >
+              {homeLabel}
             </Link>
             <Link
-              href="/login/"
+              href={loginHref}
               className="rounded-full bg-az-gold px-3 py-1.5 text-az-navy-deep transition-colors hover:bg-az-gold-light"
             >
-              تسجيل الدخول
+              {portalKey ? "الدخول إلى بوابتي" : "تسجيل الدخول"}
             </Link>
           </nav>
         </div>
@@ -378,8 +403,8 @@ export function PublicationCatalog() {
       <footer className="border-t border-az-line bg-az-surface">
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-2 px-5 py-5 text-[11px] text-az-muted sm:px-8">
           <span>أكاديمية آل الزين للعلوم القانونية والعدلية</span>
-          <Link href="/login/" className="font-semibold hover:text-az-ink">
-            الدخول إلى المنصة
+          <Link href={loginHref} className="font-semibold hover:text-az-ink">
+            {portalKey ? "الدخول إلى بوابتي" : "الدخول إلى المنصة"}
           </Link>
         </div>
       </footer>

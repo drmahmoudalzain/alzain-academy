@@ -29,6 +29,7 @@ import {
   deleteAssessment,
   fetchAssessmentCourses,
   fetchAssessments,
+  forceDeleteAssessment,
   setAssessmentPublished,
   updateAssessment,
   type AssessmentCourse,
@@ -265,18 +266,23 @@ export function AssignmentAuthoringPage({
     }
   }
 
-  async function removeAssessment(item: AssessmentSummary) {
+  async function removeAssessment(item: AssessmentSummary, force = false) {
     if (deletingId !== null) return;
     setDeletingId(item.id);
     setNotice(null);
     try {
-      const result = await deleteAssessment(item.id);
+      const result = force
+        ? await forceDeleteAssessment(item.id)
+        : await deleteAssessment(item.id);
       if (!result.ok) {
         setNotice({ kind: "error", text: result.error });
         return;
       }
       setPendingDelete(null);
-      setNotice({ kind: "success", text: "تم حذف الواجب." });
+      setNotice({
+        kind: "success",
+        text: force ? "تم حذف الواجب مع محاولاته ودرجاته." : "تم حذف الواجب.",
+      });
       await loadAssessments(courseId);
     } finally {
       setDeletingId(null);
@@ -657,11 +663,28 @@ export function AssignmentAuthoringPage({
               )}
               حذف
             </Button>
+            <Button
+              variant="danger"
+              onClick={() =>
+                pendingDelete
+                  ? void removeAssessment(pendingDelete, true)
+                  : undefined
+              }
+              disabled={deletingId !== null}
+            >
+              {deletingId !== null ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Trash2 className="h-4 w-4" aria-hidden="true" />
+              )}
+              حذف مع المحاولات والدرجات
+            </Button>
           </>
         }
       >
         <p className="text-xs leading-6 text-az-muted">
-          سيُحذف الواجب وأسئلته نهائيًا. لا يمكن التراجع.
+          سيُحذف الواجب وأسئلته نهائيًا. استخدم «حذف مع المحاولات والدرجات»
+          لإزالة محاولات الطلاب ونقاطه أيضًا.
         </p>
       </Modal>
     </div>

@@ -258,6 +258,35 @@ export function CoursesList() {
     }
   }
 
+  async function confirmForceDeleteCourse() {
+    if (!deleteTarget || deleteBusy) return;
+    setDeleteBusy(true);
+    setDeleteError(null);
+    try {
+      const { data, error } = await getSupabaseClient().rpc(
+        "management_force_delete_course",
+        { p_course_id: deleteTarget.id },
+      );
+      if (error) {
+        setDeleteError("تعذّر حذف المقرر مع بياناته.");
+        return;
+      }
+      const raw = data as { ok?: boolean; error?: string } | null;
+      if (raw?.ok !== true) {
+        setDeleteError(String(raw?.error ?? "تعذّر حذف المقرر مع بياناته."));
+        return;
+      }
+      setDeleteTarget(null);
+      setNotice({
+        kind: "success",
+        text: `تم حذف «${deleteTarget.title}» وكل بياناته نهائيًا.`,
+      });
+      await refresh();
+    } finally {
+      setDeleteBusy(false);
+    }
+  }
+
   function handleCourseSaved(message: string) {
     setFormOpen(false);
     setEditing(null);
@@ -557,12 +586,27 @@ export function CoursesList() {
               )}
               حذف نهائي
             </Button>
+            {deleteBlockers.length > 0 ? (
+              <Button
+                variant="danger"
+                onClick={() => void confirmForceDeleteCourse()}
+                disabled={deleteBusy || deleteStatus !== "ready"}
+              >
+                {deleteBusy ? (
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Trash2 className="h-4 w-4" aria-hidden="true" />
+                )}
+                حذف مع البيانات المرتبطة
+              </Button>
+            ) : null}
           </>
         }
       >
         <div className="space-y-3">
           <p className="rounded-az-sm border border-az-danger/20 bg-az-danger-bg px-3 py-2 text-xs leading-5 text-az-danger">
-            لا يمكن التراجع. الحذف مسموح فقط إذا لم توجد ارتباطات.
+            لا يمكن التراجع. الحذف العادي مسموح فقط إذا لم توجد ارتباطات، ويمكن
+            الحذف مع البيانات المرتبطة عند الحاجة.
           </p>
 
           {deleteError ? (

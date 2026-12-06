@@ -233,24 +233,34 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
     case "delete_user": {
       const userId = Number(body.user_id)
+      const force = body.force === true
       if (!userId) return fail('invalid_payload')
-      const preflight = await data.rpc('management_preflight_delete_user', { p_user_id: userId })
-      if (preflight.error || !preflight.data?.ok) {
-        return fail(String(preflight.data?.error ?? preflight.error?.message ?? 'preflight_failed'))
-      }
-      const blockers = preflight.data.data?.blockers ?? []
-      if (blockers.length > 0) {
-        return json(200, {
-          ok: false,
-          error: 'لا يمكن الحذف قبل إعادة إسناد المقررات أو المؤلفات',
-          code: 'blockers',
-          data: preflight.data.data,
-        })
-      }
 
       const profile = await loadProfile(data, userId)
       if (!profile) return fail('user_not_found')
       const authId = profile.auth_id ?? null
+
+      if (force) {
+        const cleanup = await data.rpc('management_force_delete_user_cleanup', { p_user_id: userId })
+        if (cleanup.error || !cleanup.data?.ok) {
+          return fail(String(cleanup.data?.error ?? cleanup.error?.message ?? 'force_cleanup_failed'))
+        }
+      } else {
+        const preflight = await data.rpc('management_preflight_delete_user', { p_user_id: userId })
+        if (preflight.error || !preflight.data?.ok) {
+          return fail(String(preflight.data?.error ?? preflight.error?.message ?? 'preflight_failed'))
+        }
+        const blockers = preflight.data.data?.blockers ?? []
+        if (blockers.length > 0) {
+          return json(200, {
+            ok: false,
+            error: 'لا يمكن الحذف قبل إعادة إسناد المقررات أو المؤلفات',
+            code: 'blockers',
+            data: preflight.data.data,
+          })
+        }
+      }
+
       const logged = await data.rpc('management_log_auth_delete', { p_user_id: userId, p_auth_id: authId })
       if (logged.error || !logged.data?.ok) return fail('audit_failed')
 

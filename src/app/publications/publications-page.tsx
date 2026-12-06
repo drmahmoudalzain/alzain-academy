@@ -18,6 +18,7 @@ import {
   Users,
   WifiOff,
 } from "lucide-react";
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -773,13 +774,13 @@ export function PublicationsPage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <a
+          <Link
             href="/publications/catalog/"
             className={buttonClass({ variant: "outline" })}
           >
             <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
             الكتالوج العام
-          </a>
+          </Link>
           <Button
             variant="outline"
             onClick={() =>
