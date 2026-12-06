@@ -82,8 +82,11 @@ export function UserFormModal({ user, onClose, onSaved }: UserFormModalProps) {
       return;
     }
 
-    if (!trimmedEmail) {
-      fail("البريد الإلكتروني مطلوب.");
+    if (
+      trimmedEmail &&
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)
+    ) {
+      fail("صيغة البريد الإلكتروني غير صحيحة.");
       return;
     }
 
@@ -112,7 +115,7 @@ export function UserFormModal({ user, onClose, onSaved }: UserFormModalProps) {
           platform_id: allocation.platformId,
           password,
           name: trimmedName,
-          email: trimmedEmail,
+          email: trimmedEmail || null,
           phone: phone.trim() || null,
           role,
           track: isStudent ? track : null,
@@ -266,9 +269,8 @@ export function UserFormModal({ user, onClose, onSaved }: UserFormModalProps) {
 
           <Field
             id="user-form-email"
-            label="البريد للمراسلة"
-            hint="مطلوب للمراسلة وتسجيل الدخول."
-            required
+            label="البريد الإلكتروني (اختياري)"
+            hint="اختياري للمراسلة؛ تسجيل الدخول يتم برمز المنصة."
           >
             <Input
               id="user-form-email"
@@ -278,7 +280,6 @@ export function UserFormModal({ user, onClose, onSaved }: UserFormModalProps) {
               onChange={(event) => setEmail(event.target.value)}
               autoComplete="email"
               aria-describedby="user-form-email-hint"
-              required
             />
           </Field>
 

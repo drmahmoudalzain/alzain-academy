@@ -2612,7 +2612,7 @@ export type Database = {
       management_create_user_profile: {
         Args: {
           p_auth_id: string
-          p_email: string
+          p_email?: string | null
           p_gender?: string
           p_level?: number
           p_name: string
@@ -2798,7 +2798,7 @@ export type Database = {
       }
       management_update_user: {
         Args: {
-          p_email: string
+          p_email?: string | null
           p_gender?: string
           p_level?: number
           p_name: string
