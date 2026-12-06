@@ -250,6 +250,142 @@ export async function setAnonymizedFile(
   return { ok: true };
 }
 
+export type MyPublication = {
+  id: number;
+  title: string;
+  abstract_ar: string | null;
+  abstract_en: string | null;
+  keywords: string | null;
+  status: string;
+  manuscript_file: string | null;
+  editor_note: string | null;
+  decision_note: string | null;
+  created_at: string;
+  updated_at: string;
+  published_at: string | null;
+};
+
+export async function fetchMyPublications(): Promise<MyPublication[]> {
+  const { data, error } = await getSupabaseClient().rpc(
+    "publication_my_submissions",
+  );
+
+  if (error) throw new Error("تعذّر تحميل أبحاثك.");
+
+  const raw = data as {
+    ok?: boolean;
+    error?: string;
+    data?: Array<Record<string, unknown>>;
+  } | null;
+
+  if (raw?.ok === false) {
+    throw new Error(String(raw.error || "تعذّر تحميل أبحاثك."));
+  }
+
+  return (raw?.data ?? []).map((row) => ({
+    id: numberValue(row.id),
+    title: String(row.title ?? ""),
+    abstract_ar: textOrNull(row.abstract_ar),
+    abstract_en: textOrNull(row.abstract_en),
+    keywords: textOrNull(row.keywords),
+    status: String(row.status ?? "submitted"),
+    manuscript_file: textOrNull(row.manuscript_file),
+    editor_note: textOrNull(row.editor_note),
+    decision_note: textOrNull(row.decision_note),
+    created_at: String(row.created_at ?? ""),
+    updated_at: String(row.updated_at ?? ""),
+    published_at: textOrNull(row.published_at),
+  }));
+}
+
+function safePublicationFileName(name: string): string {
+  return name
+    .normalize("NFKD")
+    .replace(/[^\w.\-]+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(-120);
+}
+
+export async function submitPublication(input: {
+  title: string;
+  abstractAr?: string;
+  abstractEn?: string;
+  keywords?: string;
+  file: File;
+}): Promise<{ ok: true; id: number } | { ok: false; error: string }> {
+  const supabase = getSupabaseClient();
+  const { data: userData, error: userError } = await supabase.auth.getUser();
+  const userId = userData.user?.id;
+  if (userError || !userId) {
+    return { ok: false, error: "انتهت الجلسة. سجّل الدخول من جديد." };
+  }
+  if (input.file.size > 25 * 1024 * 1024) {
+    return { ok: false, error: "حجم الملف يجب ألا يتجاوز 25 ميجابايت." };
+  }
+
+  const path = `submissions/${userId}-${Date.now()}-${
+    safePublicationFileName(input.file.name) || "manuscript"
+  }`;
+
+  const { error: uploadError } = await supabase.storage
+    .from("publications")
+    .upload(path, input.file, {
+      contentType: input.file.type || "application/octet-stream",
+      upsert: false,
+    });
+
+  if (uploadError) {
+    return { ok: false, error: "تعذّر رفع ملف البحث." };
+  }
+
+  const { data, error } = await supabase.rpc("publication_submit", {
+    p_title: input.title,
+    p_abstract_ar: input.abstractAr ?? null,
+    p_abstract_en: input.abstractEn ?? null,
+    p_keywords: input.keywords ?? null,
+    p_manuscript_file: path,
+  });
+
+  if (error) {
+    await supabase.storage.from("publications").remove([path]);
+    return { ok: false, error: "تعذّر حفظ البحث. حاول مرة أخرى." };
+  }
+
+  const raw = data as {
+    ok?: boolean;
+    error?: string;
+    data?: { id?: number };
+  } | null;
+
+  if (raw?.ok !== true) {
+    await supabase.storage.from("publications").remove([path]);
+    const key = String(raw?.error ?? "");
+    if (key === "not_allowed") {
+      return { ok: false, error: "تقديم الأبحاث متاح للأساتذة فقط." };
+    }
+    if (key === "title_required") {
+      return { ok: false, error: "عنوان البحث مطلوب." };
+    }
+    if (key === "manuscript_required") {
+      return { ok: false, error: "ملف البحث مطلوب." };
+    }
+    return { ok: false, error: "تعذّر حفظ البحث." };
+  }
+
+  return { ok: true, id: numberValue(raw.data?.id) };
+}
+
+export async function createPublicationFileUrl(
+  path: string,
+): Promise<string | null> {
+  const { data, error } = await getSupabaseClient()
+    .storage.from("publications")
+    .createSignedUrl(path, 300);
+  if (error || !data?.signedUrl) return null;
+  return data.signedUrl;
+}
+
 export async function recordReviewDecision(input: {
   publicationId: number;
   scores: Record<string, number>;

@@ -1,12 +1,14 @@
 "use client";
 
 import {
+  Eye,
   FileSearch,
   FileText,
   Loader2,
   RefreshCw,
   Scale,
   Send,
+  Upload,
   Users,
   WifiOff,
 } from "lucide-react";
@@ -27,12 +29,16 @@ import {
   AXIS_LABELS,
   SCORE_AXES,
   assignReviewers,
+  createPublicationFileUrl,
+  fetchMyPublications,
   fetchReviewBlob,
   fetchReviewQueue,
   fetchReviewerAssignments,
   fetchReviewerCandidates,
   recordReviewDecision,
   setAnonymizedFile,
+  submitPublication,
+  type MyPublication,
   type ReviewBlob,
   type ReviewQueueItem,
   type ReviewerAssignment,
@@ -68,14 +74,14 @@ function statusMeta(status: string | null): { label: string; tone: PillTone } {
     : { label: "—", tone: "neutral" };
 }
 
-type Tab = "owner" | "reviewer";
+type Tab = "owner" | "reviewer" | "author";
 
 export function PublicationsPage() {
   const { profile } = useAuth();
   const isOwner = portalKeyFor(profile?.role, profile?.platform_id) === "owner";
   const isTeacher = profile?.role === "teacher";
   const [tab, setTab] = useState<Tab | null>(null);
-  const activeTab: Tab = tab ?? (isOwner ? "owner" : "reviewer");
+  const activeTab: Tab = tab ?? (isOwner ? "owner" : "author");
 
   // ---------- owner ----------
   const [queue, setQueue] = useState<ReviewQueueItem[] | null>(null);
@@ -115,6 +121,37 @@ export function PublicationsPage() {
   const [notes, setNotes] = useState("");
   const [reviewBusy, setReviewBusy] = useState(false);
   const [reviewError, setReviewError] = useState<string | null>(null);
+
+  // ---------- author ----------
+  const [myPublications, setMyPublications] = useState<MyPublication[] | null>(
+    null,
+  );
+  const [myStatus, setMyStatus] = useState<"loading" | "ready" | "error">(
+    "loading",
+  );
+  const [myNotice, setMyNotice] = useState<{
+    kind: "success" | "error";
+    text: string;
+  } | null>(null);
+  const [submitOpen, setSubmitOpen] = useState(false);
+  const [submitTitle, setSubmitTitle] = useState("");
+  const [submitAbstractAr, setSubmitAbstractAr] = useState("");
+  const [submitAbstractEn, setSubmitAbstractEn] = useState("");
+  const [submitKeywords, setSubmitKeywords] = useState("");
+  const [submitFile, setSubmitFile] = useState<File | null>(null);
+  const [submitBusy, setSubmitBusy] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+
+  const loadAuthor = useCallback(async () => {
+    setMyStatus("loading");
+    try {
+      const rows = await fetchMyPublications();
+      setMyPublications(rows);
+      setMyStatus("ready");
+    } catch {
+      setMyStatus("error");
+    }
+  }, []);
 
   const loadOwner = useCallback(async () => {
     try {
@@ -172,6 +209,19 @@ export function PublicationsPage() {
           if (!active) return;
           setQueue([]);
           setQueueError(true);
+        });
+    }
+
+    if (isTeacher) {
+      void fetchMyPublications()
+        .then((rows) => {
+          if (!active) return;
+          setMyPublications(rows);
+          setMyStatus("ready");
+        })
+        .catch(() => {
+          if (!active) return;
+          setMyStatus("error");
         });
     }
 
@@ -351,6 +401,61 @@ export function PublicationsPage() {
     }
   }
 
+  function openSubmit() {
+    setSubmitTitle("");
+    setSubmitAbstractAr("");
+    setSubmitAbstractEn("");
+    setSubmitKeywords("");
+    setSubmitFile(null);
+    setSubmitError(null);
+    setSubmitOpen(true);
+  }
+
+  async function saveSubmission() {
+    if (submitBusy) return;
+    const title = submitTitle.trim();
+    if (!title) {
+      setSubmitError("عنوان البحث مطلوب.");
+      return;
+    }
+    if (!submitFile) {
+      setSubmitError("ملف البحث مطلوب.");
+      return;
+    }
+
+    setSubmitBusy(true);
+    setSubmitError(null);
+    try {
+      const outcome = await submitPublication({
+        title,
+        abstractAr: submitAbstractAr,
+        abstractEn: submitAbstractEn,
+        keywords: submitKeywords,
+        file: submitFile,
+      });
+      if (!outcome.ok) {
+        setSubmitError(outcome.error);
+        return;
+      }
+      setSubmitOpen(false);
+      setMyNotice({
+        kind: "success",
+        text: "تم تقديم البحث بنجاح. سيظهر في قائمة أبحاثك.",
+      });
+      await loadAuthor();
+    } finally {
+      setSubmitBusy(false);
+    }
+  }
+
+  async function viewMyFile(path: string | null) {
+    if (!path) return;
+    const url = await createPublicationFileUrl(path);
+    if (url) window.open(url, "_blank", "noopener,noreferrer");
+    else
+      setMyNotice({ kind: "error", text: "تعذّر تجهيز رابط الملف." });
+  }
+
   if (!isOwner && !isTeacher) {
     return (
       <EmptyState
@@ -367,7 +472,7 @@ export function PublicationsPage() {
         <div>
           <h2 className="text-lg font-bold text-az-ink">النشر العلمي</h2>
           <p className="mt-1 text-xs text-az-muted">
-            مسار المالك لإسناد التحكيم ومسار المحكّم لتسجيل القرار.
+            تقديم الأبحاث، إسناد التحكيم، وتسجيل قرارات المحكّمين.
           </p>
         </div>
         <Button
@@ -400,6 +505,21 @@ export function PublicationsPage() {
         {isTeacher ? (
           <button
             type="button"
+            onClick={() => setTab("author")}
+            aria-pressed={activeTab === "author"}
+            className={cn(
+              "rounded-full border px-3 py-1.5 text-xs font-semibold",
+              activeTab === "author"
+                ? "border-az-gold bg-az-gold/10 text-az-ink"
+                : "border-az-line bg-az-surface text-az-muted",
+            )}
+          >
+            أبحاثي
+          </button>
+        ) : null}
+        {isTeacher ? (
+          <button
+            type="button"
             onClick={() => setTab("reviewer")}
             aria-pressed={activeTab === "reviewer"}
             className={cn(
@@ -413,6 +533,127 @@ export function PublicationsPage() {
           </button>
         ) : null}
       </div>
+
+      {activeTab === "author" && isTeacher ? (
+        <Card>
+          <CardHeader>
+            <div>
+              <CardTitle>أبحاثي</CardTitle>
+              <p className="mt-1 text-[11px] text-az-muted">
+                قدّم بحثًا وتابع حالته وقرارات المحرر.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {myPublications ? (
+                <Pill tone="neutral" size="sm">
+                  {formatCount(myPublications.length)}
+                </Pill>
+              ) : null}
+              <Button size="sm" onClick={openSubmit}>
+                <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                تقديم بحث
+              </Button>
+            </div>
+          </CardHeader>
+          <CardContent>
+            {myNotice ? (
+              <div
+                role={myNotice.kind === "error" ? "alert" : "status"}
+                className={cn(
+                  "mb-3 rounded-az-sm border px-3 py-2 text-xs",
+                  myNotice.kind === "error"
+                    ? "border-az-danger/20 bg-az-danger-bg text-az-danger"
+                    : "border-az-ok/20 bg-az-ok-bg text-az-ok",
+                )}
+              >
+                {myNotice.text}
+              </div>
+            ) : null}
+
+            {myStatus === "loading" ? (
+              <div className="space-y-2">
+                <Skeleton className="h-16 w-full" />
+                <Skeleton className="h-16 w-full" />
+              </div>
+            ) : myStatus === "error" ? (
+              <EmptyState
+                icon={WifiOff}
+                title="تعذّر تحميل أبحاثك"
+                description="أعد المحاولة."
+                action={
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => void loadAuthor()}
+                  >
+                    إعادة المحاولة
+                  </Button>
+                }
+              />
+            ) : !myPublications || myPublications.length === 0 ? (
+              <EmptyState
+                icon={FileText}
+                title="لا توجد أبحاث مقدمة"
+                description="قدّم بحثك الأول من زر «تقديم بحث»."
+                action={
+                  <Button size="sm" onClick={openSubmit}>
+                    <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                    تقديم بحث
+                  </Button>
+                }
+              />
+            ) : (
+              <ul className="divide-y divide-az-line rounded-az-sm border border-az-line">
+                {myPublications.map((item) => {
+                  const meta = statusMeta(item.status);
+                  return (
+                    <li
+                      key={item.id}
+                      className="flex flex-wrap items-start gap-3 px-3 py-3"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs font-bold text-az-ink">
+                          {item.title || `بحث #${item.id}`}
+                        </p>
+                        <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] text-az-muted">
+                          <Pill tone={meta.tone} size="sm">
+                            {meta.label}
+                          </Pill>
+                          <span>
+                            مقدّم: {formatAbsoluteTime(item.created_at)}
+                          </span>
+                          {item.published_at ? (
+                            <span>
+                              نُشر: {formatAbsoluteTime(item.published_at)}
+                            </span>
+                          ) : null}
+                        </div>
+                        {item.decision_note ? (
+                          <p className="mt-1.5 rounded-az-sm border border-az-line bg-az-subtle px-2 py-1.5 text-[11px] leading-5 text-az-muted">
+                            قرار المحرر: {item.decision_note}
+                          </p>
+                        ) : null}
+                      </div>
+                      <div className="flex shrink-0 flex-wrap gap-1.5">
+                        {item.manuscript_file ? (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => void viewMyFile(item.manuscript_file)}
+                          >
+                            <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                            الملف
+                          </Button>
+                        ) : null}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+      ) : null}
 
       {activeTab === "owner" && isOwner ? (
         <Card>
@@ -897,6 +1138,116 @@ export function PublicationsPage() {
               </Field>
             </>
           )}
+        </div>
+      </Modal>
+
+      <Modal
+        open={submitOpen}
+        onClose={() => {
+          if (!submitBusy) setSubmitOpen(false);
+        }}
+        title="تقديم بحث"
+        size="lg"
+        closeOnBackdrop={!submitBusy}
+        closeOnEscape={!submitBusy}
+        footer={
+          <>
+            <Button
+              variant="outline"
+              onClick={() => setSubmitOpen(false)}
+              disabled={submitBusy}
+            >
+              إلغاء
+            </Button>
+            <Button
+              onClick={() => void saveSubmission()}
+              disabled={submitBusy}
+              aria-busy={submitBusy}
+            >
+              {submitBusy ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Upload className="h-4 w-4" aria-hidden="true" />
+              )}
+              تقديم البحث
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          {submitError ? (
+            <p
+              role="alert"
+              className="rounded-az-sm border border-az-danger/20 bg-az-danger-bg px-3 py-2 text-xs leading-5 text-az-danger"
+            >
+              {submitError}
+            </p>
+          ) : null}
+
+          <Field id="submit-title" label="عنوان البحث" required>
+            <Input
+              id="submit-title"
+              value={submitTitle}
+              onChange={(event) => setSubmitTitle(event.target.value)}
+              disabled={submitBusy}
+              maxLength={250}
+            />
+          </Field>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field id="submit-abstract-ar" label="الملخص العربي">
+              <Textarea
+                id="submit-abstract-ar"
+                rows={4}
+                value={submitAbstractAr}
+                onChange={(event) => setSubmitAbstractAr(event.target.value)}
+                disabled={submitBusy}
+              />
+            </Field>
+            <Field id="submit-abstract-en" label="Abstract (EN)">
+              <Textarea
+                id="submit-abstract-en"
+                rows={4}
+                value={submitAbstractEn}
+                onChange={(event) => setSubmitAbstractEn(event.target.value)}
+                disabled={submitBusy}
+                dir="ltr"
+                className="text-left"
+              />
+            </Field>
+          </div>
+
+          <Field id="submit-keywords" label="الكلمات المفتاحية">
+            <Input
+              id="submit-keywords"
+              value={submitKeywords}
+              onChange={(event) => setSubmitKeywords(event.target.value)}
+              disabled={submitBusy}
+              placeholder="قانون، عقد، التزام…"
+            />
+          </Field>
+
+          <Field id="submit-file" label="ملف البحث (PDF/DOCX حتى 25MB)" required>
+            <Input
+              id="submit-file"
+              type="file"
+              accept=".pdf,.doc,.docx"
+              onChange={(event) =>
+                setSubmitFile(event.target.files?.[0] ?? null)
+              }
+              disabled={submitBusy}
+            />
+            {submitFile ? (
+              <p className="mt-1 text-[10px] text-az-muted">
+                {submitFile.name} · {Math.round(submitFile.size / 1024)} KB
+              </p>
+            ) : null}
+          </Field>
+
+          <p className="rounded-az-sm border border-dashed border-az-line bg-az-subtle px-3 py-2 text-[11px] leading-5 text-az-muted">
+            بعد التقديم يظهر البحث في قائمة أبحاثك بحالة «مُقدَّم»، ثم يتولى
+            المالك إسناد المحكّمين.
+          </p>
         </div>
       </Modal>
     </div>

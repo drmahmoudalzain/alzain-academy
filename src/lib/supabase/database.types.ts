@@ -2779,6 +2779,20 @@ export type Database = {
         Args: { p_level?: number | null; p_track?: string | null }
         Returns: Json
       }
+      publication_my_submissions: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      publication_submit: {
+        Args: {
+          p_abstract_ar?: string | null
+          p_abstract_en?: string | null
+          p_keywords?: string | null
+          p_manuscript_file?: string | null
+          p_title: string
+        }
+        Returns: Json
+      }
       reviewer_publication_assignments: {
         Args: Record<PropertyKey, never>
         Returns: Json
