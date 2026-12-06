@@ -2642,6 +2642,14 @@ export type Database = {
         Args: { p_user_id: number }
         Returns: Json
       }
+      management_decide_publication: {
+        Args: {
+          p_note?: string | null
+          p_publication_id: number
+          p_status: string
+        }
+        Returns: Json
+      }
       management_publication_review_queue: {
         Args: Record<PropertyKey, never>
         Returns: Json

@@ -4,12 +4,19 @@ export type ReviewQueueItem = {
   id: number;
   title: string;
   status: string;
+  author_name: string | null;
+  manuscript_file: string | null;
   anonymized_file: string | null;
+  decision_note: string | null;
+  editor_note: string | null;
+  published_at: string | null;
   round: number | null;
   assigned_at: string | null;
   decision_deadline_at: string | null;
   revision_deadline_at: string | null;
   final_status: string | null;
+  final_total_score: number | null;
+  average_recommendation: number | null;
 };
 
 export type ReviewerCandidate = {
@@ -96,18 +103,30 @@ export async function fetchReviewQueue(): Promise<ReviewQueueItem[]> {
     id: numberValue(row.id),
     title: String(row.title ?? ""),
     status: String(row.status ?? "submitted"),
+    author_name: textOrNull(row.author_name),
+    manuscript_file: textOrNull(row.manuscript_file),
     anonymized_file: textOrNull(row.anonymized_file),
+    decision_note: textOrNull(row.decision_note),
+    editor_note: textOrNull(row.editor_note),
+    published_at: textOrNull(row.published_at),
     round: row.round === null ? null : numberValue(row.round),
     assigned_at: textOrNull(row.assigned_at),
     decision_deadline_at: textOrNull(row.decision_deadline_at),
     revision_deadline_at: textOrNull(row.revision_deadline_at),
     final_status: textOrNull(row.final_status),
+    final_total_score:
+      row.final_total_score === null || row.final_total_score === undefined
+        ? null
+        : numberValue(row.final_total_score),
+    average_recommendation:
+      row.average_recommendation === null ||
+      row.average_recommendation === undefined
+        ? null
+        : numberValue(row.average_recommendation),
   }));
 }
 
-export async function fetchReviewerCandidates(): Promise<
-  ReviewerCandidate[]
-> {
+export async function fetchReviewerCandidates(): Promise<ReviewerCandidate[]> {
   const { data, error } = await getSupabaseClient().rpc(
     "management_publication_reviewer_candidates",
   );
@@ -218,8 +237,7 @@ export async function assignReviewers(
     const key = String(raw.error ?? "");
     return {
       ok: false,
-      error:
-        ASSIGN_ERRORS[key] ?? "تعذّر إسناد المحكّمين. تحقّق من البيانات.",
+      error: ASSIGN_ERRORS[key] ?? "تعذّر إسناد المحكّمين. تحقّق من البيانات.",
     };
   }
 
@@ -384,6 +402,60 @@ export async function createPublicationFileUrl(
     .createSignedUrl(path, 300);
   if (error || !data?.signedUrl) return null;
   return data.signedUrl;
+}
+
+export type PublicationDecisionStatus =
+  "accepted" | "rejected" | "revisions" | "published";
+
+export async function decidePublication(input: {
+  publicationId: number;
+  status: PublicationDecisionStatus;
+  note: string;
+}): Promise<
+  | { ok: true; status: string; publishedAt: string | null }
+  | { ok: false; error: string }
+> {
+  const { data, error } = await getSupabaseClient().rpc(
+    "management_decide_publication",
+    {
+      p_publication_id: input.publicationId,
+      p_status: input.status,
+      p_note: input.note,
+    },
+  );
+
+  if (error) {
+    return { ok: false, error: "تعذّر حفظ القرار. حاول مرة أخرى." };
+  }
+
+  const raw = data as {
+    ok?: boolean;
+    error?: string;
+    data?: { status?: string; published_at?: string | null };
+  } | null;
+
+  if (raw?.ok !== true) {
+    const key = String(raw?.error ?? "");
+    if (key === "not_found") {
+      return { ok: false, error: "البحث غير موجود." };
+    }
+    if (key === "invalid_status") {
+      return { ok: false, error: "القرار غير صالح." };
+    }
+    if (key === "must_accept_first") {
+      return { ok: false, error: "يجب قبول البحث قبل نشره." };
+    }
+    if (key === "not_allowed") {
+      return { ok: false, error: "هذا الإجراء متاح للمالك فقط." };
+    }
+    return { ok: false, error: "تعذّر حفظ القرار." };
+  }
+
+  return {
+    ok: true,
+    status: String(raw.data?.status ?? input.status),
+    publishedAt: textOrNull(raw.data?.published_at),
+  };
 }
 
 export async function recordReviewDecision(input: {

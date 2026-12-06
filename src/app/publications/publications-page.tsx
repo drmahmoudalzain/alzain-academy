@@ -4,6 +4,7 @@ import {
   Eye,
   FileSearch,
   FileText,
+  Gavel,
   Loader2,
   RefreshCw,
   Scale,
@@ -30,6 +31,7 @@ import {
   SCORE_AXES,
   assignReviewers,
   createPublicationFileUrl,
+  decidePublication,
   fetchMyPublications,
   fetchReviewBlob,
   fetchReviewQueue,
@@ -39,6 +41,7 @@ import {
   setAnonymizedFile,
   submitPublication,
   type MyPublication,
+  type PublicationDecisionStatus,
   type ReviewBlob,
   type ReviewQueueItem,
   type ReviewerAssignment,
@@ -101,6 +104,15 @@ export function PublicationsPage() {
   const [assignBusy, setAssignBusy] = useState(false);
   const [assignError, setAssignError] = useState<string | null>(null);
 
+  const [decisionTarget, setDecisionTarget] = useState<ReviewQueueItem | null>(
+    null,
+  );
+  const [decisionStatus, setDecisionStatus] =
+    useState<PublicationDecisionStatus>("accepted");
+  const [decisionNote, setDecisionNote] = useState("");
+  const [decisionBusy, setDecisionBusy] = useState(false);
+  const [decisionError, setDecisionError] = useState<string | null>(null);
+
   // ---------- reviewer ----------
   const [assignments, setAssignments] = useState<ReviewerAssignment[] | null>(
     null,
@@ -112,8 +124,9 @@ export function PublicationsPage() {
     text: string;
   } | null>(null);
 
-  const [reviewTarget, setReviewTarget] =
-    useState<ReviewerAssignment | null>(null);
+  const [reviewTarget, setReviewTarget] = useState<ReviewerAssignment | null>(
+    null,
+  );
   const [blob, setBlob] = useState<ReviewBlob | null>(null);
   const [blobError, setBlobError] = useState<string | null>(null);
   const [scores, setScores] = useState<Record<string, string>>({});
@@ -282,10 +295,7 @@ export function PublicationsPage() {
     setAssignBusy(true);
     setAssignError(null);
     try {
-      const outcome = await setAnonymizedFile(
-        assignTarget.id,
-        anonFile.trim(),
-      );
+      const outcome = await setAnonymizedFile(assignTarget.id, anonFile.trim());
       if (!outcome.ok) {
         setAssignError(outcome.error);
         return;
@@ -334,6 +344,49 @@ export function PublicationsPage() {
     }
   }
 
+  function openDecision(item: ReviewQueueItem) {
+    setDecisionTarget(item);
+    setDecisionStatus(item.status === "accepted" ? "published" : "accepted");
+    setDecisionNote(item.decision_note ?? "");
+    setDecisionError(null);
+  }
+
+  async function saveDecision() {
+    if (!decisionTarget || decisionBusy) return;
+
+    setDecisionBusy(true);
+    setDecisionError(null);
+    try {
+      const outcome = await decidePublication({
+        publicationId: decisionTarget.id,
+        status: decisionStatus,
+        note: decisionNote,
+      });
+      if (!outcome.ok) {
+        setDecisionError(outcome.error);
+        return;
+      }
+      setDecisionTarget(null);
+      setQueueNotice({
+        kind: "success",
+        text:
+          outcome.status === "published"
+            ? `تم نشر «${decisionTarget.title}».`
+            : `تم حفظ قرار «${decisionTarget.title}».`,
+      });
+      await loadOwner();
+    } finally {
+      setDecisionBusy(false);
+    }
+  }
+
+  async function viewManuscript(path: string | null) {
+    if (!path) return;
+    const url = await createPublicationFileUrl(path);
+    if (url) window.open(url, "_blank", "noopener,noreferrer");
+    else setQueueNotice({ kind: "error", text: "تعذّر تجهيز رابط الملف." });
+  }
+
   async function openReview(assignment: ReviewerAssignment) {
     setReviewTarget(assignment);
     setBlob(null);
@@ -353,9 +406,7 @@ export function PublicationsPage() {
       setBlob(packet);
     } catch (error) {
       setBlobError(
-        error instanceof Error
-          ? error.message
-          : "تعذّر تحميل ملف التحكيم.",
+        error instanceof Error ? error.message : "تعذّر تحميل ملف التحكيم.",
       );
     }
   }
@@ -452,8 +503,7 @@ export function PublicationsPage() {
     if (!path) return;
     const url = await createPublicationFileUrl(path);
     if (url) window.open(url, "_blank", "noopener,noreferrer");
-    else
-      setMyNotice({ kind: "error", text: "تعذّر تجهيز رابط الملف." });
+    else setMyNotice({ kind: "error", text: "تعذّر تجهيز رابط الملف." });
   }
 
   if (!isOwner && !isTeacher) {
@@ -639,7 +689,9 @@ export function PublicationsPage() {
                           <Button
                             size="sm"
                             variant="outline"
-                            onClick={() => void viewMyFile(item.manuscript_file)}
+                            onClick={() =>
+                              void viewMyFile(item.manuscript_file)
+                            }
                           >
                             <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                             الملف
@@ -723,6 +775,9 @@ export function PublicationsPage() {
                           <Pill tone={meta.tone} size="sm">
                             {meta.label}
                           </Pill>
+                          {item.author_name ? (
+                            <span>المؤلف: {item.author_name}</span>
+                          ) : null}
                           {item.round ? (
                             <span>الجولة {formatCount(item.round)}</span>
                           ) : (
@@ -748,16 +803,48 @@ export function PublicationsPage() {
                               {formatAbsoluteTime(item.decision_deadline_at)}
                             </span>
                           ) : null}
+                          {item.published_at ? (
+                            <span>
+                              نُشر: {formatAbsoluteTime(item.published_at)}
+                            </span>
+                          ) : null}
                         </div>
+                        {item.decision_note ? (
+                          <p className="mt-1.5 rounded-az-sm border border-az-line bg-az-subtle px-2 py-1.5 text-[11px] leading-5 text-az-muted">
+                            قرار المحرر: {item.decision_note}
+                          </p>
+                        ) : null}
                       </div>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => openAssign(item)}
-                      >
-                        <Users className="h-3.5 w-3.5" aria-hidden="true" />
-                        إسناد محكّمين
-                      </Button>
+                      <div className="flex shrink-0 flex-wrap gap-1.5">
+                        {item.manuscript_file ? (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() =>
+                              void viewManuscript(item.manuscript_file)
+                            }
+                          >
+                            <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                            الملف
+                          </Button>
+                        ) : null}
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => openDecision(item)}
+                        >
+                          <Gavel className="h-3.5 w-3.5" aria-hidden="true" />
+                          قرار التحرير
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => openAssign(item)}
+                        >
+                          <Users className="h-3.5 w-3.5" aria-hidden="true" />
+                          إسناد محكّمين
+                        </Button>
+                      </div>
                     </li>
                   );
                 })}
@@ -893,10 +980,7 @@ export function PublicationsPage() {
               aria-busy={assignBusy}
             >
               {assignBusy ? (
-                <Loader2
-                  className="h-4 w-4 animate-spin"
-                  aria-hidden="true"
-                />
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
               ) : (
                 <Users className="h-4 w-4" aria-hidden="true" />
               )}
@@ -917,8 +1001,8 @@ export function PublicationsPage() {
 
           {eligibleReviewers.length < 2 ? (
             <p className="rounded-az-sm border border-az-warn/25 bg-az-warn-bg px-3 py-2 text-xs text-az-warn">
-              لا يوجد محكّمان مؤهلان بمؤهلات تحكيم مسجلة. سجّل مؤهلات
-              المحكّمين أولًا.
+              لا يوجد محكّمان مؤهلان بمؤهلات تحكيم مسجلة. سجّل مؤهلات المحكّمين
+              أولًا.
             </p>
           ) : null}
 
@@ -982,8 +1066,113 @@ export function PublicationsPage() {
           </Field>
 
           <p className="text-[11px] leading-5 text-az-muted">
-            الإسناد يتطلب ملف تحكيم مجهولًا ومؤهلات تحكيم مسجلة للمحكّمين
-            وفق قواعد المنصة.
+            الإسناد يتطلب ملف تحكيم مجهولًا ومؤهلات تحكيم مسجلة للمحكّمين وفق
+            قواعد المنصة.
+          </p>
+        </div>
+      </Modal>
+
+      {/* Owner: editorial decision */}
+      <Modal
+        open={decisionTarget !== null}
+        onClose={() => {
+          if (!decisionBusy) setDecisionTarget(null);
+        }}
+        title="قرار التحرير"
+        description={decisionTarget?.title}
+        closeOnBackdrop={!decisionBusy}
+        closeOnEscape={!decisionBusy}
+        footer={
+          <>
+            <Button
+              variant="outline"
+              onClick={() => setDecisionTarget(null)}
+              disabled={decisionBusy}
+            >
+              إلغاء
+            </Button>
+            <Button
+              onClick={() => void saveDecision()}
+              disabled={decisionBusy}
+              aria-busy={decisionBusy}
+            >
+              {decisionBusy ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Gavel className="h-4 w-4" aria-hidden="true" />
+              )}
+              حفظ القرار
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          {decisionError ? (
+            <p
+              role="alert"
+              className="rounded-az-sm border border-az-danger/20 bg-az-danger-bg px-3 py-2 text-xs text-az-danger"
+            >
+              {decisionError}
+            </p>
+          ) : null}
+
+          {decisionTarget ? (
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-az-muted">
+              <Pill tone={statusMeta(decisionTarget.status).tone} size="sm">
+                {statusMeta(decisionTarget.status).label}
+              </Pill>
+              {decisionTarget.author_name ? (
+                <span>المؤلف: {decisionTarget.author_name}</span>
+              ) : null}
+              {decisionTarget.final_total_score !== null ? (
+                <span>
+                  معدل التحكيم: {formatCount(decisionTarget.final_total_score)}
+                  /50
+                </span>
+              ) : null}
+            </div>
+          ) : null}
+
+          <Field id="publication-decision-status" label="القرار" required>
+            <Select
+              id="publication-decision-status"
+              value={decisionStatus}
+              onChange={(event) =>
+                setDecisionStatus(
+                  event.target.value as PublicationDecisionStatus,
+                )
+              }
+              disabled={decisionBusy}
+            >
+              <option value="accepted">قبول</option>
+              <option value="revisions">طلب تعديلات</option>
+              <option value="rejected">رفض</option>
+              <option
+                value="published"
+                disabled={decisionTarget?.status !== "accepted"}
+              >
+                نشر
+              </option>
+            </Select>
+          </Field>
+
+          <Field
+            id="publication-decision-note"
+            label="ملاحظة القرار"
+            hint="تظهر للمؤلف في لوحة «أبحاثي»."
+          >
+            <Textarea
+              id="publication-decision-note"
+              rows={4}
+              value={decisionNote}
+              onChange={(event) => setDecisionNote(event.target.value)}
+              disabled={decisionBusy}
+            />
+          </Field>
+
+          <p className="rounded-az-sm border border-dashed border-az-line bg-az-subtle px-3 py-2 text-[11px] leading-5 text-az-muted">
+            لا يمكن النشر قبل القبول. عند النشر يُسجَّل تاريخ النشر ويظهر البحث
+            للقرّاء في الكتالوج العام لاحقًا.
           </p>
         </div>
       </Modal>
@@ -1018,10 +1207,7 @@ export function PublicationsPage() {
               aria-busy={reviewBusy}
             >
               {reviewBusy ? (
-                <Loader2
-                  className="h-4 w-4 animate-spin"
-                  aria-hidden="true"
-                />
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
               ) : (
                 <Send className="h-4 w-4" aria-hidden="true" />
               )}
@@ -1227,7 +1413,11 @@ export function PublicationsPage() {
             />
           </Field>
 
-          <Field id="submit-file" label="ملف البحث (PDF/DOCX حتى 25MB)" required>
+          <Field
+            id="submit-file"
+            label="ملف البحث (PDF/DOCX حتى 25MB)"
+            required
+          >
             <Input
               id="submit-file"
               type="file"
@@ -1245,8 +1435,8 @@ export function PublicationsPage() {
           </Field>
 
           <p className="rounded-az-sm border border-dashed border-az-line bg-az-subtle px-3 py-2 text-[11px] leading-5 text-az-muted">
-            بعد التقديم يظهر البحث في قائمة أبحاثك بحالة «مُقدَّم»، ثم يتولى
-            المالك إسناد المحكّمين.
+            بعد التقديم يظهر البحث في قائمة أبحاثك بحالة «مُقدَّم»، ثم يتولى المالك
+            إسناد المحكّمين.
           </p>
         </div>
       </Modal>
