@@ -17,6 +17,10 @@ export type ReviewQueueItem = {
   final_status: string | null;
   final_total_score: number | null;
   average_recommendation: number | null;
+  reviewer1_id: number | null;
+  reviewer1_name: string | null;
+  reviewer2_id: number | null;
+  reviewer2_name: string | null;
   revision_count: number;
   last_revision_at: string | null;
   last_revision_note: string | null;
@@ -126,6 +130,16 @@ export async function fetchReviewQueue(): Promise<ReviewQueueItem[]> {
       row.average_recommendation === undefined
         ? null
         : numberValue(row.average_recommendation),
+    reviewer1_id:
+      row.reviewer1_id === null || row.reviewer1_id === undefined
+        ? null
+        : numberValue(row.reviewer1_id),
+    reviewer1_name: textOrNull(row.reviewer1_name),
+    reviewer2_id:
+      row.reviewer2_id === null || row.reviewer2_id === undefined
+        ? null
+        : numberValue(row.reviewer2_id),
+    reviewer2_name: textOrNull(row.reviewer2_name),
     revision_count: numberValue(row.revision_count),
     last_revision_at: textOrNull(row.last_revision_at),
     last_revision_note: textOrNull(row.last_revision_note),
@@ -218,19 +232,23 @@ const ASSIGN_ERRORS: Record<string, string> = {
   anonymized_file_required: "ملف التحكيم المجهول غير معيّن لهذا البحث.",
   reviewer_credentials_required: "أحد المحكّمين بلا مؤهلات تحكيم مسجلة.",
   reviewer_not_eligible: "أحد المحكّمين غير مؤهل (أستاذ نشط).",
+  reviewer_conflict: "أحد المحكّمين لديه تعارض مصالح مسجل مع هذا البحث.",
+  invalid_deadline: "مهلة التحكيم يجب أن تكون بين 1 و180 يومًا.",
 };
 
 export async function assignReviewers(
   publicationId: number,
   reviewer1: number,
   reviewer2: number,
+  deadlineDays = 30,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const { data, error } = await getSupabaseClient().rpc(
-    "management_assign_publication_reviewers",
+    "management_assign_publication_reviewers_v2",
     {
       p_publication_id: publicationId,
       p_reviewer1: reviewer1,
       p_reviewer2: reviewer2,
+      p_deadline_days: deadlineDays,
     },
   );
 
@@ -594,6 +612,347 @@ export async function fetchPublicationCatalog(input?: {
     total: numberValue(raw.total),
     limit: numberValue(raw.limit ?? input?.limit ?? 24),
     offset: numberValue(raw.offset ?? input?.offset ?? 0),
+  };
+}
+
+export type ReviewerCredential = {
+  id: number;
+  name: string;
+  position: string | null;
+  academic_rank: string | null;
+  specialization: string | null;
+  verified_at: string | null;
+  active: boolean;
+};
+
+export async function fetchReviewerCredentials(): Promise<
+  ReviewerCredential[]
+> {
+  const { data, error } = await getSupabaseClient().rpc(
+    "management_publication_reviewer_credentials",
+  );
+
+  if (error) throw new Error("تعذّر تحميل مؤهلات المحكّمين.");
+
+  const payload = unwrap(data);
+  const rows = Array.isArray(payload)
+    ? payload
+    : Array.isArray(payload.data)
+      ? payload.data
+      : [];
+
+  return (rows as Array<Record<string, unknown>>).map((row) => ({
+    id: numberValue(row.id),
+    name: String(row.name ?? ""),
+    position: textOrNull(row.position),
+    academic_rank: textOrNull(row.academic_rank),
+    specialization: textOrNull(row.specialization),
+    verified_at: textOrNull(row.verified_at),
+    active: row.active === true,
+  }));
+}
+
+function credentialsError(key: string): string {
+  if (key === "not_allowed") return "هذا الإجراء متاح للمالك فقط.";
+  if (key === "credentials_required")
+    return "الرتبة العلمية والتخصص مطلوبان.";
+  if (key === "reviewer_not_eligible") return "المستخدم ليس أستاذًا نشطًا.";
+  if (key === "reviewer_has_open_assignments")
+    return "لا يمكن إزالة المؤهلات لوجود مهام تحكيم مفتوحة.";
+  return "تعذّر حفظ مؤهلات المحكّم.";
+}
+
+export async function saveReviewerCredentials(input: {
+  reviewerId: number;
+  academicRank: string;
+  specialization: string;
+}): Promise<{ ok: true } | { ok: false; error: string }> {
+  const { data, error } = await getSupabaseClient().rpc(
+    "management_set_publication_reviewer_credentials",
+    {
+      p_reviewer_id: input.reviewerId,
+      p_academic_rank: input.academicRank,
+      p_specialization: input.specialization,
+    },
+  );
+
+  if (error) return { ok: false, error: "تعذّر حفظ مؤهلات المحكّم." };
+
+  const raw = data as { ok?: boolean; error?: string } | null;
+  if (raw?.ok === false) {
+    return { ok: false, error: credentialsError(String(raw.error ?? "")) };
+  }
+  return { ok: true };
+}
+
+export async function clearReviewerCredentials(
+  reviewerId: number,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const { data, error } = await getSupabaseClient().rpc(
+    "management_clear_publication_reviewer_credentials",
+    { p_reviewer_id: reviewerId },
+  );
+
+  if (error) return { ok: false, error: "تعذّر إزالة مؤهلات المحكّم." };
+
+  const raw = data as { ok?: boolean; error?: string } | null;
+  if (raw?.ok === false) {
+    return { ok: false, error: credentialsError(String(raw.error ?? "")) };
+  }
+  return { ok: true };
+}
+
+export type PublicationConflict = {
+  reviewer_id: number;
+  reviewer_name: string;
+  reason: string;
+  created_at: string;
+};
+
+export async function fetchPublicationConflicts(
+  publicationId: number,
+): Promise<PublicationConflict[]> {
+  const { data, error } = await getSupabaseClient().rpc(
+    "management_publication_conflicts",
+    { p_publication_id: publicationId },
+  );
+
+  if (error) throw new Error("تعذّر تحميل تعارضات المصالح.");
+
+  const payload = unwrap(data);
+  const rows = Array.isArray(payload)
+    ? payload
+    : Array.isArray(payload.data)
+      ? payload.data
+      : [];
+
+  return (rows as Array<Record<string, unknown>>).map((row) => ({
+    reviewer_id: numberValue(row.reviewer_id),
+    reviewer_name: String(row.reviewer_name ?? ""),
+    reason: String(row.reason ?? ""),
+    created_at: String(row.created_at ?? ""),
+  }));
+}
+
+export async function savePublicationConflict(input: {
+  publicationId: number;
+  reviewerId: number;
+  reason: string;
+}): Promise<{ ok: true } | { ok: false; error: string }> {
+  const { data, error } = await getSupabaseClient().rpc(
+    "management_set_publication_conflict",
+    {
+      p_publication_id: input.publicationId,
+      p_reviewer_id: input.reviewerId,
+      p_reason: input.reason,
+    },
+  );
+
+  if (error) return { ok: false, error: "تعذّر حفظ تعارض المصالح." };
+
+  const raw = data as { ok?: boolean; error?: string } | null;
+  if (raw?.ok === false) {
+    const key = String(raw.error ?? "");
+    if (key === "reason_required") return { ok: false, error: "سبب التعارض مطلوب." };
+    if (key === "reviewer_not_eligible")
+      return { ok: false, error: "المستخدم ليس أستاذًا." };
+    return { ok: false, error: "تعذّر حفظ تعارض المصالح." };
+  }
+  return { ok: true };
+}
+
+export async function clearPublicationConflict(input: {
+  publicationId: number;
+  reviewerId: number;
+}): Promise<{ ok: true } | { ok: false; error: string }> {
+  const { data, error } = await getSupabaseClient().rpc(
+    "management_clear_publication_conflict",
+    {
+      p_publication_id: input.publicationId,
+      p_reviewer_id: input.reviewerId,
+    },
+  );
+
+  if (error) return { ok: false, error: "تعذّر إزالة تعارض المصالح." };
+
+  const raw = data as { ok?: boolean; error?: string } | null;
+  if (raw?.ok === false) {
+    return { ok: false, error: "تعذّر إزالة تعارض المصالح." };
+  }
+  return { ok: true };
+}
+
+export async function extendReviewDeadline(input: {
+  publicationId: number;
+  days: number;
+}): Promise<
+  | { ok: true; decisionDeadlineAt: string | null }
+  | { ok: false; error: string }
+> {
+  const { data, error } = await getSupabaseClient().rpc(
+    "management_extend_publication_review_deadline",
+    {
+      p_publication_id: input.publicationId,
+      p_days: input.days,
+    },
+  );
+
+  if (error) return { ok: false, error: "تعذّر تمديد المهلة." };
+
+  const raw = data as {
+    ok?: boolean;
+    error?: string;
+    data?: { decision_deadline_at?: string | null };
+  } | null;
+
+  if (raw?.ok !== true) {
+    const key = String(raw?.error ?? "");
+    if (key === "invalid_days")
+      return { ok: false, error: "عدد الأيام يجب أن يكون بين 1 و90." };
+    if (key === "assignment_not_found")
+      return { ok: false, error: "لا يوجد إسناد تحكيم لهذا البحث." };
+    if (key === "review_finalized")
+      return { ok: false, error: "اكتمل التحكيم ولا يمكن تمديده." };
+    return { ok: false, error: "تعذّر تمديد المهلة." };
+  }
+
+  return {
+    ok: true,
+    decisionDeadlineAt: textOrNull(raw.data?.decision_deadline_at),
+  };
+}
+
+export async function reassignReviewer(input: {
+  publicationId: number;
+  slot: 1 | 2;
+  reviewerId: number;
+}): Promise<{ ok: true } | { ok: false; error: string }> {
+  const { data, error } = await getSupabaseClient().rpc(
+    "management_reassign_publication_reviewer",
+    {
+      p_publication_id: input.publicationId,
+      p_slot: input.slot,
+      p_reviewer: input.reviewerId,
+    },
+  );
+
+  if (error) return { ok: false, error: "تعذّر إعادة إسناد المحكّم." };
+
+  const raw = data as { ok?: boolean; error?: string } | null;
+  if (raw?.ok === false) {
+    const key = String(raw.error ?? "");
+    if (key === "reviewer_already_decided")
+      return { ok: false, error: "المحكّم الحالي سجّل قراره بالفعل." };
+    if (key === "reviewer_conflict")
+      return { ok: false, error: "المحكّم الجديد لديه تعارض مصالح." };
+    if (key === "distinct_reviewers_required")
+      return { ok: false, error: "اختر محكّمًا مختلفًا عن المحكّم الآخر." };
+    if (key === "reviewer_credentials_required")
+      return { ok: false, error: "المحكّم الجديد بلا مؤهلات مسجلة." };
+    if (key === "review_finalized")
+      return { ok: false, error: "اكتمل التحكيم ولا يمكن إعادة الإسناد." };
+    return { ok: false, error: "تعذّر إعادة إسناد المحكّم." };
+  }
+  return { ok: true };
+}
+
+export async function sendReviewReminders(): Promise<
+  { ok: true; sent: number } | { ok: false; error: string }
+> {
+  const { data, error } = await getSupabaseClient().rpc(
+    "management_send_publication_review_reminders",
+  );
+
+  if (error) return { ok: false, error: "تعذّر إرسال التذكيرات." };
+
+  const raw = data as {
+    ok?: boolean;
+    error?: string;
+    data?: { sent?: number };
+  } | null;
+
+  if (raw?.ok !== true) {
+    return { ok: false, error: "تعذّر إرسال التذكيرات." };
+  }
+
+  return { ok: true, sent: numberValue(raw.data?.sent) };
+}
+
+export type ReviewerPerformance = {
+  id: number;
+  name: string;
+  assignments: number;
+  completed: number;
+  avg_score: number;
+  on_time: number;
+  overdue: number;
+};
+
+export type PublicationMonth = {
+  month: string;
+  submitted: number;
+  published: number;
+};
+
+export type PublicationStats = {
+  total: number;
+  submitted: number;
+  under_review: number;
+  revisions: number;
+  accepted: number;
+  published: number;
+  rejected: number;
+  overdue: number;
+  due_soon: number;
+  avg_review_days: number;
+  avg_publish_days: number;
+  acceptance_rate: number;
+  reviewers: ReviewerPerformance[];
+  monthly: PublicationMonth[];
+};
+
+export async function fetchPublicationStatistics(): Promise<PublicationStats> {
+  const { data, error } = await getSupabaseClient().rpc(
+    "management_publication_statistics",
+  );
+
+  if (error) throw new Error("تعذّر تحميل إحصاءات النشر.");
+
+  const payload = unwrap(data);
+  const reviewers = Array.isArray(payload.reviewers)
+    ? (payload.reviewers as Array<Record<string, unknown>>)
+    : [];
+  const monthly = Array.isArray(payload.monthly)
+    ? (payload.monthly as Array<Record<string, unknown>>)
+    : [];
+
+  return {
+    total: numberValue(payload.total),
+    submitted: numberValue(payload.submitted),
+    under_review: numberValue(payload.under_review),
+    revisions: numberValue(payload.revisions),
+    accepted: numberValue(payload.accepted),
+    published: numberValue(payload.published),
+    rejected: numberValue(payload.rejected),
+    overdue: numberValue(payload.overdue),
+    due_soon: numberValue(payload.due_soon),
+    avg_review_days: numberValue(payload.avg_review_days),
+    avg_publish_days: numberValue(payload.avg_publish_days),
+    acceptance_rate: numberValue(payload.acceptance_rate),
+    reviewers: reviewers.map((row) => ({
+      id: numberValue(row.id),
+      name: String(row.name ?? ""),
+      assignments: numberValue(row.assignments),
+      completed: numberValue(row.completed),
+      avg_score: numberValue(row.avg_score),
+      on_time: numberValue(row.on_time),
+      overdue: numberValue(row.overdue),
+    })),
+    monthly: monthly.map((row) => ({
+      month: String(row.month ?? ""),
+      submitted: numberValue(row.submitted),
+      published: numberValue(row.published),
+    })),
   };
 }
 
