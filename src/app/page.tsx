@@ -100,6 +100,12 @@ export default function Home() {
                 المكتبة
               </Link>
               <Link
+                href="/guide/"
+                className="rounded-full border border-white/15 px-3 py-1.5 text-white/75 transition-colors hover:bg-white/10 hover:text-white"
+              >
+                دليل المستخدم
+              </Link>
+              <Link
                 href="/login/"
                 className="rounded-full bg-az-gold px-4 py-1.5 text-az-navy-deep transition-colors hover:bg-az-gold-light"
               >
@@ -308,6 +314,9 @@ export default function Home() {
             </Link>
             <Link href="/library/" className="hover:text-az-ink">
               المكتبة
+            </Link>
+            <Link href="/guide/" className="hover:text-az-ink">
+              دليل المستخدم
             </Link>
             <Link href="/login/" className="font-semibold text-az-ink">
               تسجيل الدخول

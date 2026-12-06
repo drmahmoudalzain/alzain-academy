@@ -4,6 +4,7 @@ import {
   Bell,
   BookOpen,
   CalendarDays,
+  CircleHelp,
   ClipboardList,
   FileBarChart,
   FileText,
@@ -40,5 +41,6 @@ export const NAV_ICONS: Record<NavIcon, LucideIcon> = {
   archive: Archive,
   publication: FileText,
   account: UserRound,
+  help: CircleHelp,
   settings: Settings,
 };

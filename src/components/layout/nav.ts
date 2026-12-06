@@ -17,6 +17,7 @@ export type NavIcon =
   | "archive"
   | "publication"
   | "account"
+  | "help"
   | "settings";
 
 export type NavAudience = "bachelor" | "other";

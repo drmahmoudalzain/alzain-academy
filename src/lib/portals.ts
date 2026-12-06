@@ -23,6 +23,7 @@ export const PORTALS: Record<PortalKey, PortalConfig> = {
         items: [
           { label: "لوحة التحكم", icon: "home", href: "/owner" },
           { label: "حسابي", icon: "account", href: "/account" },
+          { label: "دليل المستخدم", icon: "help", href: "/guide" },
           { label: "المساعد الذكي", icon: "ai", href: "/ai-assistant" },
         ],
       },
@@ -90,6 +91,7 @@ export const PORTALS: Record<PortalKey, PortalConfig> = {
         items: [
           { label: "لوحة التحكم", icon: "home", href: "/teacher" },
           { label: "حسابي", icon: "account", href: "/account" },
+          { label: "دليل المستخدم", icon: "help", href: "/guide" },
         ],
       },
       {
@@ -128,6 +130,7 @@ export const PORTALS: Record<PortalKey, PortalConfig> = {
         items: [
           { label: "لوحة التحكم", icon: "home", href: "/assistant" },
           { label: "حسابي", icon: "account", href: "/account" },
+          { label: "دليل المستخدم", icon: "help", href: "/guide" },
         ],
       },
       {
@@ -154,6 +157,7 @@ export const PORTALS: Record<PortalKey, PortalConfig> = {
         items: [
           { label: "لوحة التحكم", icon: "home", href: "/student" },
           { label: "حسابي", icon: "account", href: "/account" },
+          { label: "دليل المستخدم", icon: "help", href: "/guide" },
         ],
       },
       {
