@@ -28,6 +28,8 @@ export type ReviewerCandidate = {
   position: string | null;
   academic_rank: string | null;
   specialization: string | null;
+  verified_at: string | null;
+  has_credentials: boolean;
 };
 
 export type ReviewerAssignment = {
@@ -35,6 +37,15 @@ export type ReviewerAssignment = {
   round: number;
   decision_deadline_at: string | null;
   decided: boolean;
+  conflict_declared: boolean;
+  conflict_reason: string | null;
+};
+
+export type ReviewerConflict = {
+  reviewer_id: number;
+  reviewer_name: string;
+  reason: string;
+  created_at: string;
 };
 
 export type ReviewBlob = {
@@ -154,6 +165,8 @@ export async function fetchReviewerCandidates(): Promise<ReviewerCandidate[]> {
     position: textOrNull(row.position),
     academic_rank: textOrNull(row.academic_rank),
     specialization: textOrNull(row.specialization),
+    verified_at: textOrNull(row.verified_at),
+    has_credentials: row.has_credentials === true,
   }));
 }
 
@@ -180,6 +193,8 @@ export async function fetchReviewerAssignments(): Promise<
     round: numberValue(row.round),
     decision_deadline_at: textOrNull(row.decision_deadline_at),
     decided: row.decided === true,
+    conflict_declared: row.conflict_declared === true,
+    conflict_reason: textOrNull(row.conflict_reason),
   }));
 }
 
@@ -193,6 +208,11 @@ export async function fetchReviewBlob(
 
   if (error) {
     throw new Error("تعذّر تحميل ملف التحكيم.");
+  }
+
+  const raw = data as { ok?: boolean; error?: string } | null;
+  if (raw?.ok === false && raw.error === "conflict_declared") {
+    throw new Error("أعلنت تعارض مصالح في هذا البحث، فلا يمكنك فتح ملف التحكيم.");
   }
 
   const payload = unwrap(data);
@@ -218,6 +238,7 @@ const ASSIGN_ERRORS: Record<string, string> = {
   anonymized_file_required: "ملف التحكيم المجهول غير معيّن لهذا البحث.",
   reviewer_credentials_required: "أحد المحكّمين بلا مؤهلات تحكيم مسجلة.",
   reviewer_not_eligible: "أحد المحكّمين غير مؤهل (أستاذ نشط).",
+  reviewer_conflict: "أحد المحكّمين أعلن تعارض مصالح في هذا البحث.",
 };
 
 export async function assignReviewers(
@@ -269,6 +290,127 @@ export async function setAnonymizedFile(
       ok: false,
       error: String(raw.error || "تعذّر حفظ ملف التحكيم."),
     };
+  }
+
+  return { ok: true };
+}
+
+export async function saveReviewerCredentials(input: {
+  userId: number;
+  academicRank: string;
+  specialization: string;
+}): Promise<{ ok: true } | { ok: false; error: string }> {
+  const { data, error } = await getSupabaseClient().rpc(
+    "management_save_publication_reviewer_credentials",
+    {
+      p_user_id: input.userId,
+      p_academic_rank: input.academicRank,
+      p_specialization: input.specialization,
+    },
+  );
+
+  if (error) {
+    return { ok: false, error: "تعذّر حفظ مؤهلات المحكّم." };
+  }
+
+  const raw = data as { ok?: boolean; error?: string } | null;
+  if (raw?.ok !== true) {
+    const key = String(raw?.error ?? "");
+    if (key === "invalid_input") {
+      return { ok: false, error: "الدرجة العلمية والتخصص مطلوبان." };
+    }
+    if (key === "user_not_found") {
+      return { ok: false, error: "الأستاذ غير موجود أو غير نشط." };
+    }
+    if (key === "not_allowed") {
+      return { ok: false, error: "هذا الإجراء متاح للمالك فقط." };
+    }
+    return { ok: false, error: "تعذّر حفظ مؤهلات المحكّم." };
+  }
+
+  return { ok: true };
+}
+
+export async function clearReviewerCredentials(
+  userId: number,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const { data, error } = await getSupabaseClient().rpc(
+    "management_clear_publication_reviewer_credentials",
+    { p_user_id: userId },
+  );
+
+  if (error) {
+    return { ok: false, error: "تعذّر حذف مؤهلات المحكّم." };
+  }
+
+  const raw = data as { ok?: boolean; error?: string } | null;
+  if (raw?.ok !== true) {
+    const key = String(raw?.error ?? "");
+    if (key === "not_allowed") {
+      return { ok: false, error: "هذا الإجراء متاح للمالك فقط." };
+    }
+    if (key === "credentials_not_found") {
+      return { ok: false, error: "لا توجد مؤهلات مسجلة لهذا الأستاذ." };
+    }
+    return { ok: false, error: "تعذّر حذف مؤهلات المحكّم." };
+  }
+
+  return { ok: true };
+}
+
+export async function fetchPublicationConflicts(
+  publicationId: number,
+): Promise<ReviewerConflict[]> {
+  const { data, error } = await getSupabaseClient().rpc(
+    "management_publication_reviewer_conflicts",
+    { p_publication_id: publicationId },
+  );
+
+  if (error) {
+    throw new Error("تعذّر تحميل تعارضات المصالح.");
+  }
+
+  const payload = unwrap(data);
+  const rows = Array.isArray(payload)
+    ? payload
+    : Array.isArray(payload.data)
+      ? payload.data
+      : [];
+
+  return (rows as Array<Record<string, unknown>>).map((row) => ({
+    reviewer_id: numberValue(row.reviewer_id),
+    reviewer_name: String(row.reviewer_name ?? ""),
+    reason: String(row.reason ?? ""),
+    created_at: String(row.created_at ?? ""),
+  }));
+}
+
+export async function declarePublicationConflict(input: {
+  publicationId: number;
+  reason: string;
+}): Promise<{ ok: true } | { ok: false; error: string }> {
+  const { data, error } = await getSupabaseClient().rpc(
+    "reviewer_declare_publication_conflict",
+    {
+      p_publication_id: input.publicationId,
+      p_reason: input.reason,
+    },
+  );
+
+  if (error) {
+    return { ok: false, error: "تعذّر تسجيل تعارض المصالح." };
+  }
+
+  const raw = data as { ok?: boolean; error?: string } | null;
+  if (raw?.ok !== true) {
+    const key = String(raw?.error ?? "");
+    if (key === "reason_required") {
+      return { ok: false, error: "سبب تعارض المصالح مطلوب." };
+    }
+    if (key === "not_allowed") {
+      return { ok: false, error: "لا يمكنك الإبلاغ عن تعارض في هذا البحث." };
+    }
+    return { ok: false, error: "تعذّر تسجيل تعارض المصالح." };
   }
 
   return { ok: true };
@@ -636,6 +778,12 @@ export async function recordReviewDecision(input: {
     }
     if (key === "invalid_recommendation") {
       return { ok: false, error: "التوصية غير صالحة." };
+    }
+    if (key === "conflict_declared") {
+      return {
+        ok: false,
+        error: "أعلنت تعارض مصالح في هذا البحث، فلا يمكنك تسجيل قرار تحكيم.",
+      };
     }
     return { ok: false, error: "تعذّر حفظ قرار التحكيم." };
   }

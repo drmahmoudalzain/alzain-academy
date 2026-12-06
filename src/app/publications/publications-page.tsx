@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  BadgeCheck,
   BookOpen,
   Eye,
   FileSearch,
@@ -10,6 +11,8 @@ import {
   RefreshCw,
   Scale,
   Send,
+  ShieldAlert,
+  Trash2,
   Upload,
   Users,
   WifiOff,
@@ -31,14 +34,18 @@ import {
   AXIS_LABELS,
   SCORE_AXES,
   assignReviewers,
+  clearReviewerCredentials,
   createPublicationFileUrl,
+  declarePublicationConflict,
   decidePublication,
   fetchMyPublications,
+  fetchPublicationConflicts,
   fetchReviewBlob,
   fetchReviewQueue,
   fetchReviewerAssignments,
   fetchReviewerCandidates,
   recordReviewDecision,
+  saveReviewerCredentials,
   setAnonymizedFile,
   submitPublication,
   submitPublicationRevision,
@@ -48,6 +55,7 @@ import {
   type ReviewQueueItem,
   type ReviewerAssignment,
   type ReviewerCandidate,
+  type ReviewerConflict,
 } from "@/lib/shared/publications";
 
 const STATUS_META: Record<string, { label: string; tone: PillTone }> = {
@@ -79,7 +87,7 @@ function statusMeta(status: string | null): { label: string; tone: PillTone } {
     : { label: "—", tone: "neutral" };
 }
 
-type Tab = "owner" | "reviewer" | "author";
+type Tab = "owner" | "reviewers" | "reviewer" | "author";
 
 export function PublicationsPage() {
   const { profile } = useAuth();
@@ -115,6 +123,18 @@ export function PublicationsPage() {
   const [decisionBusy, setDecisionBusy] = useState(false);
   const [decisionError, setDecisionError] = useState<string | null>(null);
 
+  const [credentialTarget, setCredentialTarget] =
+    useState<ReviewerCandidate | null>(null);
+  const [credentialRank, setCredentialRank] = useState("");
+  const [credentialSpecialization, setCredentialSpecialization] = useState("");
+  const [credentialBusy, setCredentialBusy] = useState(false);
+  const [credentialError, setCredentialError] = useState<string | null>(null);
+  const [reviewerNotice, setReviewerNotice] = useState<{
+    kind: "success" | "error";
+    text: string;
+  } | null>(null);
+  const [conflicts, setConflicts] = useState<ReviewerConflict[] | null>(null);
+
   // ---------- reviewer ----------
   const [assignments, setAssignments] = useState<ReviewerAssignment[] | null>(
     null,
@@ -136,6 +156,12 @@ export function PublicationsPage() {
   const [notes, setNotes] = useState("");
   const [reviewBusy, setReviewBusy] = useState(false);
   const [reviewError, setReviewError] = useState<string | null>(null);
+
+  const [conflictTarget, setConflictTarget] =
+    useState<ReviewerAssignment | null>(null);
+  const [conflictReason, setConflictReason] = useState("");
+  const [conflictBusy, setConflictBusy] = useState(false);
+  const [conflictError, setConflictError] = useState<string | null>(null);
 
   // ---------- author ----------
   const [myPublications, setMyPublications] = useState<MyPublication[] | null>(
@@ -286,6 +312,65 @@ export function PublicationsPage() {
   const eligibleReviewers = candidates.filter(
     (candidate) => candidate.academic_rank && candidate.specialization,
   );
+  const conflictReviewerIds = new Set(
+    (conflicts ?? []).map((conflict) => conflict.reviewer_id),
+  );
+  const assignableReviewers = eligibleReviewers.filter(
+    (candidate) => !conflictReviewerIds.has(candidate.id),
+  );
+
+  function openCredentials(candidate: ReviewerCandidate) {
+    setCredentialTarget(candidate);
+    setCredentialRank(candidate.academic_rank ?? "");
+    setCredentialSpecialization(candidate.specialization ?? "");
+    setCredentialError(null);
+  }
+
+  async function saveCredentials() {
+    if (!credentialTarget || credentialBusy) return;
+    const rank = credentialRank.trim();
+    const specialization = credentialSpecialization.trim();
+    if (!rank || !specialization) {
+      setCredentialError("الدرجة العلمية والتخصص مطلوبان.");
+      return;
+    }
+
+    setCredentialBusy(true);
+    setCredentialError(null);
+    try {
+      const outcome = await saveReviewerCredentials({
+        userId: credentialTarget.id,
+        academicRank: rank,
+        specialization,
+      });
+      if (!outcome.ok) {
+        setCredentialError(outcome.error);
+        return;
+      }
+      setCredentialTarget(null);
+      setReviewerNotice({
+        kind: "success",
+        text: `تم حفظ مؤهلات ${credentialTarget.name}.`,
+      });
+      await loadOwner();
+    } finally {
+      setCredentialBusy(false);
+    }
+  }
+
+  async function removeCredentials(candidate: ReviewerCandidate) {
+    setReviewerNotice(null);
+    const outcome = await clearReviewerCredentials(candidate.id);
+    if (!outcome.ok) {
+      setReviewerNotice({ kind: "error", text: outcome.error });
+      return;
+    }
+    setReviewerNotice({
+      kind: "success",
+      text: `تم حذف مؤهلات ${candidate.name}.`,
+    });
+    await loadOwner();
+  }
 
   function openAssign(item: ReviewQueueItem) {
     setAssignTarget(item);
@@ -293,6 +378,10 @@ export function PublicationsPage() {
     setReviewer2("");
     setAnonFile(item.anonymized_file ?? "");
     setAssignError(null);
+    setConflicts(null);
+    void fetchPublicationConflicts(item.id)
+      .then((rows) => setConflicts(rows))
+      .catch(() => setConflicts([]));
   }
 
   async function saveAnonymizedFile() {
@@ -395,6 +484,42 @@ export function PublicationsPage() {
     const url = await createPublicationFileUrl(path);
     if (url) window.open(url, "_blank", "noopener,noreferrer");
     else setQueueNotice({ kind: "error", text: "تعذّر تجهيز رابط الملف." });
+  }
+
+  function openConflict(assignment: ReviewerAssignment) {
+    setConflictTarget(assignment);
+    setConflictReason("");
+    setConflictError(null);
+  }
+
+  async function saveConflict() {
+    if (!conflictTarget || conflictBusy) return;
+    const reason = conflictReason.trim();
+    if (!reason) {
+      setConflictError("سبب تعارض المصالح مطلوب.");
+      return;
+    }
+
+    setConflictBusy(true);
+    setConflictError(null);
+    try {
+      const outcome = await declarePublicationConflict({
+        publicationId: conflictTarget.publication_id,
+        reason,
+      });
+      if (!outcome.ok) {
+        setConflictError(outcome.error);
+        return;
+      }
+      setConflictTarget(null);
+      setReviewNotice({
+        kind: "success",
+        text: "تم تسجيل تعارض المصالح وإشعار إدارة النشر.",
+      });
+      await loadReviewer();
+    } finally {
+      setConflictBusy(false);
+    }
   }
 
   async function openReview(assignment: ReviewerAssignment) {
@@ -583,7 +708,7 @@ export function PublicationsPage() {
           <Button
             variant="outline"
             onClick={() =>
-              void (activeTab === "owner" ? loadOwner() : loadReviewer())
+              void (activeTab === "reviewer" ? loadReviewer() : loadOwner())
             }
           >
             <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
@@ -606,6 +731,21 @@ export function PublicationsPage() {
             )}
           >
             إدارة التحكيم
+          </button>
+        ) : null}
+        {isOwner ? (
+          <button
+            type="button"
+            onClick={() => setTab("reviewers")}
+            aria-pressed={activeTab === "reviewers"}
+            className={cn(
+              "rounded-full border px-3 py-1.5 text-xs font-semibold",
+              activeTab === "reviewers"
+                ? "border-az-gold bg-az-gold/10 text-az-ink"
+                : "border-az-line bg-az-surface text-az-muted",
+            )}
+          >
+            المحكّمون
           </button>
         ) : null}
         {isTeacher ? (
@@ -951,6 +1091,119 @@ export function PublicationsPage() {
         </Card>
       ) : null}
 
+      {activeTab === "reviewers" && isOwner ? (
+        <Card>
+          <CardHeader>
+            <div>
+              <CardTitle>مؤهلات المحكّمين</CardTitle>
+              <p className="mt-1 text-[11px] text-az-muted">
+                لا يمكن إسناد التحكيم إلا لأستاذ نشط له درجة علمية وتخصص
+                معتمدان.
+              </p>
+            </div>
+            <Pill tone="neutral" size="sm">
+              {formatCount(candidates.length)}
+            </Pill>
+          </CardHeader>
+          <CardContent>
+            {reviewerNotice ? (
+              <div
+                role={reviewerNotice.kind === "error" ? "alert" : "status"}
+                className={cn(
+                  "mb-3 rounded-az-sm border px-3 py-2 text-xs",
+                  reviewerNotice.kind === "error"
+                    ? "border-az-danger/20 bg-az-danger-bg text-az-danger"
+                    : "border-az-ok/20 bg-az-ok-bg text-az-ok",
+                )}
+              >
+                {reviewerNotice.text}
+              </div>
+            ) : null}
+
+            {candidates.length === 0 ? (
+              <EmptyState
+                icon={Users}
+                title="لا يوجد أساتذة نشطون"
+                description="أضف أساتذة من بوابة المستخدمين أولًا."
+              />
+            ) : (
+              <ul className="divide-y divide-az-line rounded-az-sm border border-az-line">
+                {candidates.map((candidate) => (
+                  <li
+                    key={candidate.id}
+                    className="flex flex-wrap items-center gap-3 px-3 py-3"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-bold text-az-ink">
+                        {candidate.name}
+                      </p>
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] text-az-muted">
+                        {candidate.position ? (
+                          <span>{candidate.position}</span>
+                        ) : null}
+                        {candidate.has_credentials ? (
+                          <>
+                            <Pill tone="success" size="sm" dot>
+                              مؤهل
+                            </Pill>
+                            <span>
+                              {candidate.academic_rank} —{" "}
+                              {candidate.specialization}
+                            </span>
+                            {candidate.verified_at ? (
+                              <span>
+                                اعتماد:{" "}
+                                {formatAbsoluteTime(candidate.verified_at)}
+                              </span>
+                            ) : null}
+                          </>
+                        ) : (
+                          <Pill tone="warning" size="sm" dot>
+                            غير مؤهل
+                          </Pill>
+                        )}
+                      </div>
+                    </div>
+                    <div className="flex shrink-0 flex-wrap gap-1.5">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => openCredentials(candidate)}
+                      >
+                        {candidate.has_credentials ? (
+                          <BadgeCheck
+                            className="h-3.5 w-3.5"
+                            aria-hidden="true"
+                          />
+                        ) : (
+                          <ShieldAlert
+                            className="h-3.5 w-3.5"
+                            aria-hidden="true"
+                          />
+                        )}
+                        {candidate.has_credentials
+                          ? "تعديل المؤهلات"
+                          : "تسجيل المؤهلات"}
+                      </Button>
+                      {candidate.has_credentials ? (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => void removeCredentials(candidate)}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          إزالة
+                        </Button>
+                      ) : null}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+      ) : null}
+
       {activeTab === "reviewer" && isTeacher ? (
         <Card>
           <CardHeader>
@@ -1025,6 +1278,11 @@ export function PublicationsPage() {
                         >
                           {assignment.decided ? "تم القرار" : "بانتظار قرارك"}
                         </Pill>
+                        {assignment.conflict_declared ? (
+                          <Pill tone="danger" size="sm" dot>
+                            تعارض مصالح
+                          </Pill>
+                        ) : null}
                         {assignment.decision_deadline_at ? (
                           <span>
                             المهلة:{" "}
@@ -1034,16 +1292,44 @@ export function PublicationsPage() {
                           </span>
                         ) : null}
                       </div>
+                      {assignment.conflict_declared &&
+                      assignment.conflict_reason ? (
+                        <p className="mt-1.5 rounded-az-sm border border-az-danger/20 bg-az-danger-bg px-2 py-1.5 text-[11px] leading-5 text-az-danger">
+                          تعارض معلن: {assignment.conflict_reason}
+                        </p>
+                      ) : null}
                     </div>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      disabled={assignment.decided}
-                      onClick={() => void openReview(assignment)}
-                    >
-                      <FileText className="h-3.5 w-3.5" aria-hidden="true" />
-                      {assignment.decided ? "مكتمل" : "مراجعة"}
-                    </Button>
+                    <div className="flex shrink-0 flex-wrap gap-1.5">
+                      {!assignment.decided &&
+                      !assignment.conflict_declared ? (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => openConflict(assignment)}
+                        >
+                          <ShieldAlert
+                            className="h-3.5 w-3.5"
+                            aria-hidden="true"
+                          />
+                          تعارض مصالح
+                        </Button>
+                      ) : null}
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={
+                          assignment.decided || assignment.conflict_declared
+                        }
+                        onClick={() => void openReview(assignment)}
+                      >
+                        <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+                        {assignment.conflict_declared
+                          ? "موقوف"
+                          : assignment.decided
+                            ? "مكتمل"
+                            : "مراجعة"}
+                      </Button>
+                    </div>
                   </li>
                 ))}
               </ul>
@@ -1096,10 +1382,23 @@ export function PublicationsPage() {
             </p>
           ) : null}
 
-          {eligibleReviewers.length < 2 ? (
+          {conflicts && conflicts.length > 0 ? (
+            <div className="rounded-az-sm border border-az-danger/20 bg-az-danger-bg px-3 py-2 text-[11px] leading-6 text-az-danger">
+              <p className="font-bold">تعارضات مصالح معلنة لهذا البحث:</p>
+              <ul className="mt-1 list-inside list-disc">
+                {conflicts.map((conflict) => (
+                  <li key={conflict.reviewer_id}>
+                    {conflict.reviewer_name}: {conflict.reason}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+
+          {assignableReviewers.length < 2 ? (
             <p className="rounded-az-sm border border-az-warn/25 bg-az-warn-bg px-3 py-2 text-xs text-az-warn">
-              لا يوجد محكّمان مؤهلان بمؤهلات تحكيم مسجلة. سجّل مؤهلات المحكّمين
-              أولًا.
+              لا يوجد محكّمان مؤهلان متاحان (بمؤهلات مسجلة ودون تعارض مصالح).
+              راجع مؤهلات المحكّمين أو التعارضات المعلنة.
             </p>
           ) : null}
 
@@ -1109,10 +1408,10 @@ export function PublicationsPage() {
                 id="publication-reviewer1"
                 value={reviewer1}
                 onChange={(event) => setReviewer1(event.target.value)}
-                disabled={assignBusy}
+                disabled={assignBusy || conflicts === null}
               >
                 <option value="">— اختر —</option>
-                {eligibleReviewers.map((candidate) => (
+                {assignableReviewers.map((candidate) => (
                   <option key={candidate.id} value={candidate.id}>
                     {candidate.name} — {candidate.academic_rank}
                   </option>
@@ -1124,10 +1423,10 @@ export function PublicationsPage() {
                 id="publication-reviewer2"
                 value={reviewer2}
                 onChange={(event) => setReviewer2(event.target.value)}
-                disabled={assignBusy}
+                disabled={assignBusy || conflicts === null}
               >
                 <option value="">— اختر —</option>
-                {eligibleReviewers.map((candidate) => (
+                {assignableReviewers.map((candidate) => (
                   <option key={candidate.id} value={candidate.id}>
                     {candidate.name} — {candidate.academic_rank}
                   </option>
@@ -1270,6 +1569,151 @@ export function PublicationsPage() {
           <p className="rounded-az-sm border border-dashed border-az-line bg-az-subtle px-3 py-2 text-[11px] leading-5 text-az-muted">
             لا يمكن النشر قبل القبول. عند النشر يُسجَّل تاريخ النشر ويظهر البحث
             للقرّاء في الكتالوج العام لاحقًا.
+          </p>
+        </div>
+      </Modal>
+
+      {/* Owner: reviewer credentials */}
+      <Modal
+        open={credentialTarget !== null}
+        onClose={() => {
+          if (!credentialBusy) setCredentialTarget(null);
+        }}
+        title="مؤهلات المحكّم"
+        description={credentialTarget?.name}
+        closeOnBackdrop={!credentialBusy}
+        closeOnEscape={!credentialBusy}
+        footer={
+          <>
+            <Button
+              variant="outline"
+              onClick={() => setCredentialTarget(null)}
+              disabled={credentialBusy}
+            >
+              إلغاء
+            </Button>
+            <Button
+              onClick={() => void saveCredentials()}
+              disabled={credentialBusy}
+              aria-busy={credentialBusy}
+            >
+              {credentialBusy ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <BadgeCheck className="h-4 w-4" aria-hidden="true" />
+              )}
+              حفظ المؤهلات
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          {credentialError ? (
+            <p
+              role="alert"
+              className="rounded-az-sm border border-az-danger/20 bg-az-danger-bg px-3 py-2 text-xs text-az-danger"
+            >
+              {credentialError}
+            </p>
+          ) : null}
+
+          <Field id="reviewer-rank" label="الدرجة العلمية" required>
+            <Input
+              id="reviewer-rank"
+              value={credentialRank}
+              onChange={(event) => setCredentialRank(event.target.value)}
+              disabled={credentialBusy}
+              placeholder="أستاذ / أستاذ مشارك / أستاذ مساعد…"
+            />
+          </Field>
+
+          <Field id="reviewer-specialization" label="التخصص" required>
+            <Input
+              id="reviewer-specialization"
+              value={credentialSpecialization}
+              onChange={(event) =>
+                setCredentialSpecialization(event.target.value)
+              }
+              disabled={credentialBusy}
+              placeholder="القانون الخاص / القانون العام…"
+            />
+          </Field>
+
+          <p className="rounded-az-sm border border-dashed border-az-line bg-az-subtle px-3 py-2 text-[11px] leading-5 text-az-muted">
+            يُسجَّل الاعتماد باسم المالك وتاريخه تلقائيًا، ولا يستطيع الإسناد
+            إلا لمن له مؤهلات معتمدة.
+          </p>
+        </div>
+      </Modal>
+
+      {/* Reviewer: conflict of interest */}
+      <Modal
+        open={conflictTarget !== null}
+        onClose={() => {
+          if (!conflictBusy) setConflictTarget(null);
+        }}
+        title="الإبلاغ عن تعارض مصالح"
+        description={
+          conflictTarget
+            ? titles[conflictTarget.publication_id] ||
+              `بحث #${conflictTarget.publication_id}`
+            : undefined
+        }
+        closeOnBackdrop={!conflictBusy}
+        closeOnEscape={!conflictBusy}
+        footer={
+          <>
+            <Button
+              variant="outline"
+              onClick={() => setConflictTarget(null)}
+              disabled={conflictBusy}
+            >
+              إلغاء
+            </Button>
+            <Button
+              variant="danger"
+              onClick={() => void saveConflict()}
+              disabled={conflictBusy}
+              aria-busy={conflictBusy}
+            >
+              {conflictBusy ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <ShieldAlert className="h-4 w-4" aria-hidden="true" />
+              )}
+              تسجيل التعارض
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          {conflictError ? (
+            <p
+              role="alert"
+              className="rounded-az-sm border border-az-danger/20 bg-az-danger-bg px-3 py-2 text-xs text-az-danger"
+            >
+              {conflictError}
+            </p>
+          ) : null}
+
+          <Field
+            id="conflict-reason"
+            label="سبب تعارض المصالح"
+            required
+            hint="مثال: صلة قرابة بالمؤلف، زمالة بحثية، منافسة أكاديمية."
+          >
+            <Textarea
+              id="conflict-reason"
+              rows={4}
+              value={conflictReason}
+              onChange={(event) => setConflictReason(event.target.value)}
+              disabled={conflictBusy}
+            />
+          </Field>
+
+          <p className="rounded-az-sm border border-az-danger/20 bg-az-danger-bg px-3 py-2 text-[11px] leading-6 text-az-danger">
+            بعد التسجيل يُشعر المالك، ويُمنع فتح ملف التحكيم أو تسجيل قرار
+            لهذا البحث.
           </p>
         </div>
       </Modal>

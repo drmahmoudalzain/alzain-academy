@@ -2693,12 +2693,28 @@ export type Database = {
         }
         Returns: Json
       }
+      management_clear_publication_reviewer_credentials: {
+        Args: { p_user_id: number }
+        Returns: Json
+      }
       management_publication_review_queue: {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
       management_publication_reviewer_candidates: {
         Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      management_publication_reviewer_conflicts: {
+        Args: { p_publication_id: number }
+        Returns: Json
+      }
+      management_save_publication_reviewer_credentials: {
+        Args: {
+          p_academic_rank: string
+          p_specialization: string
+          p_user_id: number
+        }
         Returns: Json
       }
       management_remove_enrollment: {
@@ -2857,6 +2873,13 @@ export type Database = {
           p_manuscript_file?: string | null
           p_note?: string | null
           p_publication_id: number
+        }
+        Returns: Json
+      }
+      reviewer_declare_publication_conflict: {
+        Args: {
+          p_publication_id: number
+          p_reason: string
         }
         Returns: Json
       }
