@@ -1710,14 +1710,18 @@ export type Database = {
           author_id: number
           created_at: string
           decision_note: string | null
+          doi: string | null
           editor_note: string | null
           id: number
+          issue: string | null
           keywords: string | null
           manuscript_file: string | null
+          pages: string | null
           published_at: string | null
           status: string
           title: string
           updated_at: string
+          volume: string | null
         }
         ComputedFields: never
         Insert: {
@@ -1728,14 +1732,18 @@ export type Database = {
           author_id: number
           created_at?: string
           decision_note?: string | null
+          doi?: string | null
           editor_note?: string | null
           id?: number
+          issue?: string | null
           keywords?: string | null
           manuscript_file?: string | null
+          pages?: string | null
           published_at?: string | null
           status?: string
           title: string
           updated_at?: string
+          volume?: string | null
         }
         Update: {
           abstract_ar?: string | null
@@ -1745,14 +1753,18 @@ export type Database = {
           author_id?: number
           created_at?: string
           decision_note?: string | null
+          doi?: string | null
           editor_note?: string | null
           id?: number
+          issue?: string | null
           keywords?: string | null
           manuscript_file?: string | null
+          pages?: string | null
           published_at?: string | null
           status?: string
           title?: string
           updated_at?: string
+          volume?: string | null
         }
         Relationships: [
           {
@@ -2733,6 +2745,16 @@ export type Database = {
         Args: { p_file: string; p_publication_id: number }
         Returns: Json
       }
+      management_set_publication_bibliographic: {
+        Args: {
+          p_doi?: string | null
+          p_issue?: string | null
+          p_pages?: string | null
+          p_publication_id: number
+          p_volume?: string | null
+        }
+        Returns: Json
+      }
       management_set_publication_reviewer_credentials: {
         Args: {
           p_academic_rank: string
@@ -2874,6 +2896,10 @@ export type Database = {
           p_note?: string | null
           p_publication_id: number
         }
+        Returns: Json
+      }
+      publication_timeline: {
+        Args: { p_publication_id: number }
         Returns: Json
       }
       reviewer_declare_publication_conflict: {

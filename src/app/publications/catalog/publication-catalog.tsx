@@ -3,6 +3,8 @@
 import {
   BookOpen,
   CalendarDays,
+  Check,
+  Copy,
   FileText,
   Loader2,
   Scale,
@@ -53,6 +55,7 @@ export function PublicationCatalog() {
   );
   const [loadingMore, setLoadingMore] = useState(false);
   const [selected, setSelected] = useState<CatalogPublication | null>(null);
+  const [citationCopied, setCitationCopied] = useState(false);
 
   const loadFirst = useCallback(async (term: string) => {
     setStatus("loading");
@@ -118,6 +121,20 @@ export function PublicationCatalog() {
       setStatus((current) => (current === "ready" ? "ready" : "error"));
     } finally {
       setLoadingMore(false);
+    }
+  }
+
+  function openItem(item: CatalogPublication) {
+    setSelected(item);
+    setCitationCopied(false);
+  }
+
+  async function copyCitation(text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCitationCopied(true);
+    } catch {
+      setCitationCopied(false);
     }
   }
 
@@ -278,7 +295,26 @@ export function PublicationCatalog() {
                           {formatDate(item.published_at)}
                         </span>
                       ) : null}
+                      {item.volume || item.issue || item.pages ? (
+                        <span>
+                          {item.volume ? `المجلد ${item.volume}` : ""}
+                          {item.issue ? ` · العدد ${item.issue}` : ""}
+                          {item.pages ? ` · ص ${item.pages}` : ""}
+                        </span>
+                      ) : null}
                     </div>
+
+                    {item.doi ? (
+                      <a
+                        href={`https://doi.org/${item.doi}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        dir="ltr"
+                        className="mt-1.5 inline-flex w-fit items-center gap-1 text-[11px] font-semibold text-az-info hover:underline"
+                      >
+                        DOI: {item.doi}
+                      </a>
+                    ) : null}
 
                     {excerpt(item) ? (
                       <p className="mt-3 flex-1 text-xs leading-6 text-az-muted">
@@ -303,7 +339,7 @@ export function PublicationCatalog() {
                       <Button
                         size="sm"
                         variant="outline"
-                        onClick={() => setSelected(item)}
+                        onClick={() => openItem(item)}
                       >
                         <FileText
                           className="h-3.5 w-3.5"
@@ -413,9 +449,65 @@ export function PublicationCatalog() {
               </section>
             ) : null}
 
+            {selected.doi ||
+            selected.volume ||
+            selected.issue ||
+            selected.pages ? (
+              <section>
+                <h3 className="text-xs font-bold text-az-ink">
+                  بيانات النشر
+                </h3>
+                <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-az-muted">
+                  {selected.doi ? (
+                    <a
+                      href={`https://doi.org/${selected.doi}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      dir="ltr"
+                      className="font-semibold text-az-info hover:underline"
+                    >
+                      DOI: {selected.doi}
+                    </a>
+                  ) : null}
+                  {selected.volume ? (
+                    <span>المجلد {selected.volume}</span>
+                  ) : null}
+                  {selected.issue ? <span>العدد {selected.issue}</span> : null}
+                  {selected.pages ? (
+                    <span>الصفحات {selected.pages}</span>
+                  ) : null}
+                </div>
+              </section>
+            ) : null}
+
+            {selected.citation ? (
+              <section>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-xs font-bold text-az-ink">
+                    الاقتباس الببليوغرافي
+                  </h3>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => void copyCitation(selected.citation)}
+                  >
+                    {citationCopied ? (
+                      <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
+                    {citationCopied ? "تم النسخ" : "نسخ الاقتباس"}
+                  </Button>
+                </div>
+                <p className="mt-2 rounded-az-sm border border-az-line bg-az-subtle px-3 py-2 text-xs leading-6 text-az-ink">
+                  {selected.citation}
+                </p>
+              </section>
+            ) : null}
+
             <p className="rounded-az-sm border border-dashed border-az-line bg-az-subtle px-3 py-2 text-[11px] leading-5 text-az-muted">
-              هذا البحث منشور في الأكاديمية بعد اجتياز التحكيم. للإشارة
-              الببليوغرافية الكاملة تواصل مع إدارة النشر العلمي.
+              هذا البحث منشور في الأكاديمية بعد اجتياز التحكيم. استخدم الاقتباس
+              الببليوغرافي أعلاه عند الإشارة إليه.
             </p>
           </div>
         ) : null}

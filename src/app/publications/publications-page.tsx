@@ -7,6 +7,7 @@ import {
   FileSearch,
   FileText,
   Gavel,
+  History,
   Loader2,
   RefreshCw,
   Scale,
@@ -40,6 +41,7 @@ import {
   decidePublication,
   fetchMyPublications,
   fetchPublicationConflicts,
+  fetchPublicationTimeline,
   fetchReviewBlob,
   fetchReviewQueue,
   fetchReviewerAssignments,
@@ -47,10 +49,12 @@ import {
   recordReviewDecision,
   saveReviewerCredentials,
   setAnonymizedFile,
+  setPublicationBibliographic,
   submitPublication,
   submitPublicationRevision,
   type MyPublication,
   type PublicationDecisionStatus,
+  type PublicationTimelineEvent,
   type ReviewBlob,
   type ReviewQueueItem,
   type ReviewerAssignment,
@@ -134,6 +138,25 @@ export function PublicationsPage() {
     text: string;
   } | null>(null);
   const [conflicts, setConflicts] = useState<ReviewerConflict[] | null>(null);
+
+  const [biblioTarget, setBiblioTarget] = useState<ReviewQueueItem | null>(
+    null,
+  );
+  const [biblioDoi, setBiblioDoi] = useState("");
+  const [biblioVolume, setBiblioVolume] = useState("");
+  const [biblioIssue, setBiblioIssue] = useState("");
+  const [biblioPages, setBiblioPages] = useState("");
+  const [biblioBusy, setBiblioBusy] = useState(false);
+  const [biblioError, setBiblioError] = useState<string | null>(null);
+
+  const [timelineTarget, setTimelineTarget] = useState<{
+    id: number;
+    title: string;
+  } | null>(null);
+  const [timeline, setTimeline] = useState<PublicationTimelineEvent[] | null>(
+    null,
+  );
+  const [timelineError, setTimelineError] = useState<string | null>(null);
 
   // ---------- reviewer ----------
   const [assignments, setAssignments] = useState<ReviewerAssignment[] | null>(
@@ -477,6 +500,58 @@ export function PublicationsPage() {
     } finally {
       setDecisionBusy(false);
     }
+  }
+
+  function openBiblio(item: ReviewQueueItem) {
+    setBiblioTarget(item);
+    setBiblioDoi(item.doi ?? "");
+    setBiblioVolume(item.volume ?? "");
+    setBiblioIssue(item.issue ?? "");
+    setBiblioPages(item.pages ?? "");
+    setBiblioError(null);
+  }
+
+  async function saveBiblio() {
+    if (!biblioTarget || biblioBusy) return;
+
+    setBiblioBusy(true);
+    setBiblioError(null);
+    try {
+      const outcome = await setPublicationBibliographic({
+        publicationId: biblioTarget.id,
+        doi: biblioDoi,
+        volume: biblioVolume,
+        issue: biblioIssue,
+        pages: biblioPages,
+      });
+      if (!outcome.ok) {
+        setBiblioError(outcome.error);
+        return;
+      }
+      setBiblioTarget(null);
+      setQueueNotice({
+        kind: "success",
+        text: `تم حفظ بيانات النشر لـ«${biblioTarget.title}».`,
+      });
+      await loadOwner();
+    } finally {
+      setBiblioBusy(false);
+    }
+  }
+
+  function openTimeline(id: number, title: string) {
+    setTimelineTarget({ id, title });
+    setTimeline(null);
+    setTimelineError(null);
+    void fetchPublicationTimeline(id)
+      .then((events) => setTimeline(events))
+      .catch((error) =>
+        setTimelineError(
+          error instanceof Error
+            ? error.message
+            : "تعذّر تحميل السجل الزمني.",
+        ),
+      );
   }
 
   async function viewManuscript(path: string | null) {
@@ -873,6 +948,24 @@ export function PublicationsPage() {
                               نُشر: {formatAbsoluteTime(item.published_at)}
                             </span>
                           ) : null}
+                          {item.doi ? (
+                            <a
+                              href={`https://doi.org/${item.doi}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              dir="ltr"
+                              className="font-semibold text-az-info hover:underline"
+                            >
+                              DOI: {item.doi}
+                            </a>
+                          ) : null}
+                          {item.volume || item.issue || item.pages ? (
+                            <span>
+                              {item.volume ? `المجلد ${item.volume}` : ""}
+                              {item.issue ? ` · العدد ${item.issue}` : ""}
+                              {item.pages ? ` · ص ${item.pages}` : ""}
+                            </span>
+                          ) : null}
                           {item.revision_count > 0 ? (
                             <Pill tone="info" size="sm">
                               نسخ معدلة: {formatCount(item.revision_count)}
@@ -918,6 +1011,19 @@ export function PublicationsPage() {
                             الملف
                           </Button>
                         ) : null}
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() =>
+                            openTimeline(
+                              item.id,
+                              item.title || `بحث #${item.id}`,
+                            )
+                          }
+                        >
+                          <History className="h-3.5 w-3.5" aria-hidden="true" />
+                          السجل
+                        </Button>
                       </div>
                     </li>
                   );
@@ -1029,6 +1135,24 @@ export function PublicationsPage() {
                               نُشر: {formatAbsoluteTime(item.published_at)}
                             </span>
                           ) : null}
+                          {item.doi ? (
+                            <a
+                              href={`https://doi.org/${item.doi}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              dir="ltr"
+                              className="font-semibold text-az-info hover:underline"
+                            >
+                              DOI: {item.doi}
+                            </a>
+                          ) : null}
+                          {item.volume || item.issue || item.pages ? (
+                            <span>
+                              {item.volume ? `المجلد ${item.volume}` : ""}
+                              {item.issue ? ` · العدد ${item.issue}` : ""}
+                              {item.pages ? ` · ص ${item.pages}` : ""}
+                            </span>
+                          ) : null}
                           {item.revision_count > 0 ? (
                             <Pill tone="warning" size="sm">
                               نسخ معدلة: {formatCount(item.revision_count)}
@@ -1080,6 +1204,33 @@ export function PublicationsPage() {
                         >
                           <Users className="h-3.5 w-3.5" aria-hidden="true" />
                           إسناد محكّمين
+                        </Button>
+                        {item.status === "accepted" ||
+                        item.status === "published" ? (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => openBiblio(item)}
+                          >
+                            <BookOpen
+                              className="h-3.5 w-3.5"
+                              aria-hidden="true"
+                            />
+                            بيانات النشر
+                          </Button>
+                        ) : null}
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() =>
+                            openTimeline(
+                              item.id,
+                              item.title || `بحث #${item.id}`,
+                            )
+                          }
+                        >
+                          <History className="h-3.5 w-3.5" aria-hidden="true" />
+                          السجل
                         </Button>
                       </div>
                     </li>
@@ -1715,6 +1866,165 @@ export function PublicationsPage() {
             بعد التسجيل يُشعر المالك، ويُمنع فتح ملف التحكيم أو تسجيل قرار
             لهذا البحث.
           </p>
+        </div>
+      </Modal>
+
+      {/* Owner: bibliographic metadata */}
+      <Modal
+        open={biblioTarget !== null}
+        onClose={() => {
+          if (!biblioBusy) setBiblioTarget(null);
+        }}
+        title="بيانات النشر"
+        description={biblioTarget?.title}
+        closeOnBackdrop={!biblioBusy}
+        closeOnEscape={!biblioBusy}
+        footer={
+          <>
+            <Button
+              variant="outline"
+              onClick={() => setBiblioTarget(null)}
+              disabled={biblioBusy}
+            >
+              إلغاء
+            </Button>
+            <Button
+              onClick={() => void saveBiblio()}
+              disabled={biblioBusy}
+              aria-busy={biblioBusy}
+            >
+              {biblioBusy ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <BookOpen className="h-4 w-4" aria-hidden="true" />
+              )}
+              حفظ البيانات
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          {biblioError ? (
+            <p
+              role="alert"
+              className="rounded-az-sm border border-az-danger/20 bg-az-danger-bg px-3 py-2 text-xs text-az-danger"
+            >
+              {biblioError}
+            </p>
+          ) : null}
+
+          <Field
+            id="publication-doi"
+            label="DOI"
+            hint="مثال: 10.12345/alzain.2026.001 — يمكن لصق رابط doi.org كاملًا."
+          >
+            <Input
+              id="publication-doi"
+              dir="ltr"
+              value={biblioDoi}
+              onChange={(event) => setBiblioDoi(event.target.value)}
+              disabled={biblioBusy}
+              placeholder="10.12345/alzain.2026.001"
+            />
+          </Field>
+
+          <div className="grid gap-3 sm:grid-cols-3">
+            <Field id="publication-volume" label="المجلد">
+              <Input
+                id="publication-volume"
+                value={biblioVolume}
+                onChange={(event) => setBiblioVolume(event.target.value)}
+                disabled={biblioBusy}
+              />
+            </Field>
+            <Field id="publication-issue" label="العدد">
+              <Input
+                id="publication-issue"
+                value={biblioIssue}
+                onChange={(event) => setBiblioIssue(event.target.value)}
+                disabled={biblioBusy}
+              />
+            </Field>
+            <Field id="publication-pages" label="الصفحات">
+              <Input
+                id="publication-pages"
+                value={biblioPages}
+                onChange={(event) => setBiblioPages(event.target.value)}
+                disabled={biblioBusy}
+                placeholder="45-67"
+              />
+            </Field>
+          </div>
+
+          <p className="rounded-az-sm border border-dashed border-az-line bg-az-subtle px-3 py-2 text-[11px] leading-5 text-az-muted">
+            تُستخدم هذه البيانات في الاقتباس الببليوغرافي بالكتالوج العام،
+            ويُشعر المؤلف عند تحديثها.
+          </p>
+        </div>
+      </Modal>
+
+      {/* Publication timeline */}
+      <Modal
+        open={timelineTarget !== null}
+        onClose={() => setTimelineTarget(null)}
+        title="السجل الزمني"
+        description={timelineTarget?.title}
+        size="lg"
+      >
+        <div className="space-y-3">
+          {timelineError ? (
+            <p
+              role="alert"
+              className="rounded-az-sm border border-az-danger/20 bg-az-danger-bg px-3 py-2 text-xs text-az-danger"
+            >
+              {timelineError}
+            </p>
+          ) : timeline === null ? (
+            <div className="space-y-2">
+              <Skeleton className="h-14 w-full" />
+              <Skeleton className="h-14 w-full" />
+              <Skeleton className="h-14 w-full" />
+            </div>
+          ) : timeline.length === 0 ? (
+            <EmptyState
+              icon={History}
+              title="لا توجد أحداث"
+              description="ستظهر هنا مراحل البحث والقرارات."
+            />
+          ) : (
+            <ol className="relative space-y-3 border-s border-az-line ps-4">
+              {timeline.map((event) => {
+                const meta = statusMeta(event.status);
+                return (
+                  <li key={event.id} className="relative">
+                    <span
+                      aria-hidden="true"
+                      className="absolute -start-[1.35rem] top-1.5 h-2.5 w-2.5 rounded-full border-2 border-az-surface bg-az-gold"
+                    />
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="text-xs font-bold text-az-ink">
+                        {event.label}
+                      </p>
+                      {event.status ? (
+                        <Pill tone={meta.tone} size="sm">
+                          {meta.label}
+                        </Pill>
+                      ) : null}
+                    </div>
+                    {event.note ? (
+                      <p className="mt-1 text-[11px] leading-5 text-az-muted">
+                        {event.note}
+                      </p>
+                    ) : null}
+                    <p className="mt-1 text-[10px] text-az-muted">
+                      {formatAbsoluteTime(event.created_at)}
+                      {event.actor_name ? ` · ${event.actor_name}` : ""}
+                    </p>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
         </div>
       </Modal>
 

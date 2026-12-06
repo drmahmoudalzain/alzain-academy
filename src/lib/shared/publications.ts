@@ -20,6 +20,10 @@ export type ReviewQueueItem = {
   revision_count: number;
   last_revision_at: string | null;
   last_revision_note: string | null;
+  doi: string | null;
+  volume: string | null;
+  issue: string | null;
+  pages: string | null;
 };
 
 export type ReviewerCandidate = {
@@ -140,6 +144,10 @@ export async function fetchReviewQueue(): Promise<ReviewQueueItem[]> {
     revision_count: numberValue(row.revision_count),
     last_revision_at: textOrNull(row.last_revision_at),
     last_revision_note: textOrNull(row.last_revision_note),
+    doi: textOrNull(row.doi),
+    volume: textOrNull(row.volume),
+    issue: textOrNull(row.issue),
+    pages: textOrNull(row.pages),
   }));
 }
 
@@ -432,6 +440,20 @@ export type MyPublication = {
   revision_count: number;
   last_revision_at: string | null;
   last_revision_note: string | null;
+  doi: string | null;
+  volume: string | null;
+  issue: string | null;
+  pages: string | null;
+};
+
+export type PublicationTimelineEvent = {
+  id: number;
+  action: string;
+  label: string;
+  status: string | null;
+  note: string | null;
+  actor_name: string | null;
+  created_at: string;
 };
 
 export async function fetchMyPublications(): Promise<MyPublication[]> {
@@ -467,6 +489,10 @@ export async function fetchMyPublications(): Promise<MyPublication[]> {
     revision_count: numberValue(row.revision_count),
     last_revision_at: textOrNull(row.last_revision_at),
     last_revision_note: textOrNull(row.last_revision_note),
+    doi: textOrNull(row.doi),
+    volume: textOrNull(row.volume),
+    issue: textOrNull(row.issue),
+    pages: textOrNull(row.pages),
   }));
 }
 
@@ -685,6 +711,11 @@ export type CatalogPublication = {
   published_at: string | null;
   author_name: string;
   author_position: string | null;
+  doi: string | null;
+  volume: string | null;
+  issue: string | null;
+  pages: string | null;
+  citation: string;
 };
 
 export type CatalogPage = {
@@ -732,11 +763,120 @@ export async function fetchPublicationCatalog(input?: {
       published_at: textOrNull(row.published_at),
       author_name: String(row.author_name ?? "—"),
       author_position: textOrNull(row.author_position),
+      doi: textOrNull(row.doi),
+      volume: textOrNull(row.volume),
+      issue: textOrNull(row.issue),
+      pages: textOrNull(row.pages),
+      citation: String(row.citation ?? ""),
     })),
     total: numberValue(raw.total),
     limit: numberValue(raw.limit ?? input?.limit ?? 24),
     offset: numberValue(raw.offset ?? input?.offset ?? 0),
   };
+}
+
+export async function setPublicationBibliographic(input: {
+  publicationId: number;
+  doi?: string;
+  volume?: string;
+  issue?: string;
+  pages?: string;
+}): Promise<
+  | {
+      ok: true;
+      doi: string | null;
+      volume: string | null;
+      issue: string | null;
+      pages: string | null;
+    }
+  | { ok: false; error: string }
+> {
+  const { data, error } = await getSupabaseClient().rpc(
+    "management_set_publication_bibliographic",
+    {
+      p_publication_id: input.publicationId,
+      p_doi: input.doi ?? null,
+      p_volume: input.volume ?? null,
+      p_issue: input.issue ?? null,
+      p_pages: input.pages ?? null,
+    },
+  );
+
+  if (error) {
+    return { ok: false, error: "تعذّر حفظ البيانات الببليوغرافية." };
+  }
+
+  const raw = data as {
+    ok?: boolean;
+    error?: string;
+    data?: Record<string, unknown>;
+  } | null;
+
+  if (raw?.ok !== true) {
+    const key = String(raw?.error ?? "");
+    if (key === "not_allowed") {
+      return { ok: false, error: "هذا الإجراء متاح للمالك فقط." };
+    }
+    if (key === "not_found") {
+      return { ok: false, error: "البحث غير موجود." };
+    }
+    if (key === "not_accepted") {
+      return {
+        ok: false,
+        error: "لا يمكن إضافة بيانات النشر قبل قبول البحث.",
+      };
+    }
+    if (key === "invalid_doi") {
+      return {
+        ok: false,
+        error: "صيغة DOI غير صالحة. مثال: 10.12345/abc.2026.001",
+      };
+    }
+    if (key === "duplicate_doi") {
+      return { ok: false, error: "هذا DOI مستخدم لبحث آخر." };
+    }
+    return { ok: false, error: "تعذّر حفظ البيانات الببليوغرافية." };
+  }
+
+  return {
+    ok: true,
+    doi: textOrNull(raw.data?.doi),
+    volume: textOrNull(raw.data?.volume),
+    issue: textOrNull(raw.data?.issue),
+    pages: textOrNull(raw.data?.pages),
+  };
+}
+
+export async function fetchPublicationTimeline(
+  publicationId: number,
+): Promise<PublicationTimelineEvent[]> {
+  const { data, error } = await getSupabaseClient().rpc("publication_timeline", {
+    p_publication_id: publicationId,
+  });
+
+  if (error) {
+    throw new Error("تعذّر تحميل السجل الزمني.");
+  }
+
+  const raw = data as {
+    ok?: boolean;
+    error?: string;
+    data?: Array<Record<string, unknown>>;
+  } | null;
+
+  if (raw?.ok !== true) {
+    throw new Error("تعذّر تحميل السجل الزمني.");
+  }
+
+  return (raw.data ?? []).map((row) => ({
+    id: numberValue(row.id),
+    action: String(row.action ?? ""),
+    label: String(row.label ?? ""),
+    status: textOrNull(row.status),
+    note: textOrNull(row.note),
+    actor_name: textOrNull(row.actor_name),
+    created_at: String(row.created_at ?? ""),
+  }));
 }
 
 export async function recordReviewDecision(input: {
