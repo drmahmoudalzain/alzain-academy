@@ -8,6 +8,7 @@ import {
   FileText,
   MessageSquare,
   RefreshCw,
+  Scale,
   Settings,
   Star,
   WifiOff,
@@ -35,6 +36,7 @@ const TYPE_META: Record<
   assignment: { label: "الواجبات", icon: ClipboardList },
   message: { label: "الرسائل", icon: MessageSquare },
   grade: { label: "الدرجات", icon: Star },
+  publication: { label: "النشر العلمي", icon: Scale },
   system: { label: "النظام", icon: Settings },
 };
 

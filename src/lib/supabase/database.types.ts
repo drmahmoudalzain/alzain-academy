@@ -1658,6 +1658,49 @@ export type Database = {
           },
         ]
       }
+      publication_revisions: {
+        Row: {
+          author_id: number
+          created_at: string
+          id: number
+          manuscript_file: string
+          note: string | null
+          publication_id: number
+        }
+        ComputedFields: never
+        Insert: {
+          author_id: number
+          created_at?: string
+          id?: number
+          manuscript_file: string
+          note?: string | null
+          publication_id: number
+        }
+        Update: {
+          author_id?: number
+          created_at?: string
+          id?: number
+          manuscript_file?: string
+          note?: string | null
+          publication_id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "publication_revisions_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "publication_revisions_publication_id_fkey"
+            columns: ["publication_id"]
+            isOneToOne: false
+            referencedRelation: "publications"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       publications: {
         Row: {
           abstract_ar: string | null
@@ -2806,6 +2849,14 @@ export type Database = {
           p_keywords?: string | null
           p_manuscript_file?: string | null
           p_title: string
+        }
+        Returns: Json
+      }
+      publication_submit_revision: {
+        Args: {
+          p_manuscript_file?: string | null
+          p_note?: string | null
+          p_publication_id: number
         }
         Returns: Json
       }

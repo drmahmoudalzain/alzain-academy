@@ -41,6 +41,7 @@ import {
   recordReviewDecision,
   setAnonymizedFile,
   submitPublication,
+  submitPublicationRevision,
   type MyPublication,
   type PublicationDecisionStatus,
   type ReviewBlob,
@@ -155,6 +156,14 @@ export function PublicationsPage() {
   const [submitFile, setSubmitFile] = useState<File | null>(null);
   const [submitBusy, setSubmitBusy] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+
+  const [revisionTarget, setRevisionTarget] = useState<MyPublication | null>(
+    null,
+  );
+  const [revisionNote, setRevisionNote] = useState("");
+  const [revisionFile, setRevisionFile] = useState<File | null>(null);
+  const [revisionBusy, setRevisionBusy] = useState(false);
+  const [revisionError, setRevisionError] = useState<string | null>(null);
 
   const loadAuthor = useCallback(async () => {
     setMyStatus("loading");
@@ -500,6 +509,43 @@ export function PublicationsPage() {
     }
   }
 
+  function openRevision(item: MyPublication) {
+    setRevisionTarget(item);
+    setRevisionNote("");
+    setRevisionFile(null);
+    setRevisionError(null);
+  }
+
+  async function saveRevision() {
+    if (!revisionTarget || revisionBusy) return;
+    if (!revisionFile) {
+      setRevisionError("ملف النسخة المعدلة مطلوب.");
+      return;
+    }
+
+    setRevisionBusy(true);
+    setRevisionError(null);
+    try {
+      const outcome = await submitPublicationRevision({
+        publicationId: revisionTarget.id,
+        note: revisionNote,
+        file: revisionFile,
+      });
+      if (!outcome.ok) {
+        setRevisionError(outcome.error);
+        return;
+      }
+      setRevisionTarget(null);
+      setMyNotice({
+        kind: "success",
+        text: "تم إرسال النسخة المعدلة. سيعيد المحرر فحصها.",
+      });
+      await loadAuthor();
+    } finally {
+      setRevisionBusy(false);
+    }
+  }
+
   async function viewMyFile(path: string | null) {
     if (!path) return;
     const url = await createPublicationFileUrl(path);
@@ -687,14 +733,39 @@ export function PublicationsPage() {
                               نُشر: {formatAbsoluteTime(item.published_at)}
                             </span>
                           ) : null}
+                          {item.revision_count > 0 ? (
+                            <Pill tone="info" size="sm">
+                              نسخ معدلة: {formatCount(item.revision_count)}
+                            </Pill>
+                          ) : null}
+                          {item.last_revision_at ? (
+                            <span>
+                              آخر تعديل:{" "}
+                              {formatAbsoluteTime(item.last_revision_at)}
+                            </span>
+                          ) : null}
                         </div>
                         {item.decision_note ? (
                           <p className="mt-1.5 rounded-az-sm border border-az-line bg-az-subtle px-2 py-1.5 text-[11px] leading-5 text-az-muted">
                             قرار المحرر: {item.decision_note}
                           </p>
                         ) : null}
+                        {item.last_revision_note ? (
+                          <p className="mt-1.5 text-[11px] leading-5 text-az-muted">
+                            ملاحظتك على التعديل: {item.last_revision_note}
+                          </p>
+                        ) : null}
                       </div>
                       <div className="flex shrink-0 flex-wrap gap-1.5">
+                        {item.status === "revisions" ? (
+                          <Button
+                            size="sm"
+                            onClick={() => openRevision(item)}
+                          >
+                            <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                            تقديم نسخة معدلة
+                          </Button>
+                        ) : null}
                         {item.manuscript_file ? (
                           <Button
                             size="sm"
@@ -818,10 +889,26 @@ export function PublicationsPage() {
                               نُشر: {formatAbsoluteTime(item.published_at)}
                             </span>
                           ) : null}
+                          {item.revision_count > 0 ? (
+                            <Pill tone="warning" size="sm">
+                              نسخ معدلة: {formatCount(item.revision_count)}
+                            </Pill>
+                          ) : null}
+                          {item.last_revision_at ? (
+                            <span>
+                              آخر تعديل:{" "}
+                              {formatAbsoluteTime(item.last_revision_at)}
+                            </span>
+                          ) : null}
                         </div>
                         {item.decision_note ? (
                           <p className="mt-1.5 rounded-az-sm border border-az-line bg-az-subtle px-2 py-1.5 text-[11px] leading-5 text-az-muted">
                             قرار المحرر: {item.decision_note}
+                          </p>
+                        ) : null}
+                        {item.last_revision_note ? (
+                          <p className="mt-1.5 text-[11px] leading-5 text-az-muted">
+                            ملاحظة المؤلف: {item.last_revision_note}
                           </p>
                         ) : null}
                       </div>
@@ -1447,6 +1534,95 @@ export function PublicationsPage() {
           <p className="rounded-az-sm border border-dashed border-az-line bg-az-subtle px-3 py-2 text-[11px] leading-5 text-az-muted">
             بعد التقديم يظهر البحث في قائمة أبحاثك بحالة «مُقدَّم»، ثم يتولى المالك
             إسناد المحكّمين.
+          </p>
+        </div>
+      </Modal>
+
+      <Modal
+        open={revisionTarget !== null}
+        onClose={() => {
+          if (!revisionBusy) setRevisionTarget(null);
+        }}
+        title="تقديم نسخة معدلة"
+        description={revisionTarget?.title}
+        closeOnBackdrop={!revisionBusy}
+        closeOnEscape={!revisionBusy}
+        footer={
+          <>
+            <Button
+              variant="outline"
+              onClick={() => setRevisionTarget(null)}
+              disabled={revisionBusy}
+            >
+              إلغاء
+            </Button>
+            <Button
+              onClick={() => void saveRevision()}
+              disabled={revisionBusy}
+              aria-busy={revisionBusy}
+            >
+              {revisionBusy ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Upload className="h-4 w-4" aria-hidden="true" />
+              )}
+              إرسال النسخة المعدلة
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          {revisionError ? (
+            <p
+              role="alert"
+              className="rounded-az-sm border border-az-danger/20 bg-az-danger-bg px-3 py-2 text-xs leading-5 text-az-danger"
+            >
+              {revisionError}
+            </p>
+          ) : null}
+
+          {revisionTarget?.decision_note ? (
+            <div className="rounded-az-sm border border-az-warn/25 bg-az-warn-bg px-3 py-2 text-[11px] leading-6 text-az-warn">
+              <span className="font-bold">المطلوب من المحرر: </span>
+              {revisionTarget.decision_note}
+            </div>
+          ) : null}
+
+          <Field id="revision-note" label="ملاحظتك على التعديلات">
+            <Textarea
+              id="revision-note"
+              rows={3}
+              value={revisionNote}
+              onChange={(event) => setRevisionNote(event.target.value)}
+              disabled={revisionBusy}
+              placeholder="اشرح ما تم تعديله باختصار…"
+            />
+          </Field>
+
+          <Field
+            id="revision-file"
+            label="ملف النسخة المعدلة (PDF/DOCX حتى 25MB)"
+            required
+          >
+            <Input
+              id="revision-file"
+              type="file"
+              accept=".pdf,.doc,.docx"
+              onChange={(event) =>
+                setRevisionFile(event.target.files?.[0] ?? null)
+              }
+              disabled={revisionBusy}
+            />
+            {revisionFile ? (
+              <p className="mt-1 text-[10px] text-az-muted">
+                {revisionFile.name} · {Math.round(revisionFile.size / 1024)} KB
+              </p>
+            ) : null}
+          </Field>
+
+          <p className="rounded-az-sm border border-dashed border-az-line bg-az-subtle px-3 py-2 text-[11px] leading-5 text-az-muted">
+            بعد الإرسال يعود البحث إلى حالة «مُقدَّم» ليفحصه المحرر من جديد،
+            وتُحفظ النسخة الجديدة في سجل النسخ.
           </p>
         </div>
       </Modal>

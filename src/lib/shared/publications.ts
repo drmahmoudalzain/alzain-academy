@@ -17,6 +17,9 @@ export type ReviewQueueItem = {
   final_status: string | null;
   final_total_score: number | null;
   average_recommendation: number | null;
+  revision_count: number;
+  last_revision_at: string | null;
+  last_revision_note: string | null;
 };
 
 export type ReviewerCandidate = {
@@ -123,6 +126,9 @@ export async function fetchReviewQueue(): Promise<ReviewQueueItem[]> {
       row.average_recommendation === undefined
         ? null
         : numberValue(row.average_recommendation),
+    revision_count: numberValue(row.revision_count),
+    last_revision_at: textOrNull(row.last_revision_at),
+    last_revision_note: textOrNull(row.last_revision_note),
   }));
 }
 
@@ -281,6 +287,9 @@ export type MyPublication = {
   created_at: string;
   updated_at: string;
   published_at: string | null;
+  revision_count: number;
+  last_revision_at: string | null;
+  last_revision_note: string | null;
 };
 
 export async function fetchMyPublications(): Promise<MyPublication[]> {
@@ -313,6 +322,9 @@ export async function fetchMyPublications(): Promise<MyPublication[]> {
     created_at: String(row.created_at ?? ""),
     updated_at: String(row.updated_at ?? ""),
     published_at: textOrNull(row.published_at),
+    revision_count: numberValue(row.revision_count),
+    last_revision_at: textOrNull(row.last_revision_at),
+    last_revision_note: textOrNull(row.last_revision_note),
   }));
 }
 
@@ -392,6 +404,70 @@ export async function submitPublication(input: {
   }
 
   return { ok: true, id: numberValue(raw.data?.id) };
+}
+
+export async function submitPublicationRevision(input: {
+  publicationId: number;
+  note?: string;
+  file: File;
+}): Promise<{ ok: true } | { ok: false; error: string }> {
+  const supabase = getSupabaseClient();
+  const { data: userData, error: userError } = await supabase.auth.getUser();
+  const userId = userData.user?.id;
+  if (userError || !userId) {
+    return { ok: false, error: "انتهت الجلسة. سجّل الدخول من جديد." };
+  }
+  if (input.file.size > 25 * 1024 * 1024) {
+    return { ok: false, error: "حجم الملف يجب ألا يتجاوز 25 ميجابايت." };
+  }
+
+  const path = `submissions/${userId}-${Date.now()}-rev-${
+    safePublicationFileName(input.file.name) || "manuscript"
+  }`;
+
+  const { error: uploadError } = await supabase.storage
+    .from("publications")
+    .upload(path, input.file, {
+      contentType: input.file.type || "application/octet-stream",
+      upsert: false,
+    });
+
+  if (uploadError) {
+    return { ok: false, error: "تعذّر رفع النسخة المعدلة." };
+  }
+
+  const { data, error } = await supabase.rpc("publication_submit_revision", {
+    p_publication_id: input.publicationId,
+    p_note: input.note ?? null,
+    p_manuscript_file: path,
+  });
+
+  if (error) {
+    await supabase.storage.from("publications").remove([path]);
+    return { ok: false, error: "تعذّر حفظ النسخة المعدلة. حاول مرة أخرى." };
+  }
+
+  const raw = data as { ok?: boolean; error?: string } | null;
+
+  if (raw?.ok !== true) {
+    await supabase.storage.from("publications").remove([path]);
+    const key = String(raw?.error ?? "");
+    if (key === "not_allowed") {
+      return { ok: false, error: "هذا البحث ليس من أبحاثك." };
+    }
+    if (key === "not_found") {
+      return { ok: false, error: "البحث غير موجود." };
+    }
+    if (key === "revision_not_requested") {
+      return { ok: false, error: "لا توجد تعديلات مطلوبة على هذا البحث." };
+    }
+    if (key === "manuscript_required") {
+      return { ok: false, error: "ملف النسخة المعدلة مطلوب." };
+    }
+    return { ok: false, error: "تعذّر حفظ النسخة المعدلة." };
+  }
+
+  return { ok: true };
 }
 
 export async function createPublicationFileUrl(
