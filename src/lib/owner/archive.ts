@@ -15,6 +15,9 @@ export type ArchivedRecord = {
   archived_at: string;
   archived_by: number | null;
   archived_by_name: string | null;
+  is_restorable: boolean;
+  restored_at: string | null;
+  restored_by_name: string | null;
   data: unknown;
 };
 
@@ -35,7 +38,7 @@ export async function fetchOwnerArchive(): Promise<OwnerArchiveData> {
     supabase
       .from("archived_records")
       .select(
-        "id, table_name, record_id, label, archived_at, archived_by, data",
+        "id, table_name, record_id, label, archived_at, archived_by, is_restorable, restored_at, restored_by, data",
       )
       .order("id", { ascending: false })
       .limit(50),
@@ -57,6 +60,9 @@ export async function fetchOwnerArchive(): Promise<OwnerArchiveData> {
       ...courses.map((course) => course.teacher_id),
       ...records
         .map((record) => record.archived_by)
+        .filter((id): id is number => typeof id === "number"),
+      ...records
+        .map((record) => record.restored_by)
         .filter((id): id is number => typeof id === "number"),
     ]),
   ];
@@ -90,7 +96,45 @@ export async function fetchOwnerArchive(): Promise<OwnerArchiveData> {
       archived_by_name: record.archived_by
         ? (names.get(record.archived_by) ?? null)
         : null,
+      is_restorable: record.is_restorable === true,
+      restored_at: record.restored_at,
+      restored_by_name: record.restored_by
+        ? (names.get(record.restored_by) ?? null)
+        : null,
       data: record.data,
     })),
   };
+}
+
+export async function restoreArchiveRecord(
+  archiveId: number,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const { data, error } = await getSupabaseClient().rpc(
+    "management_restore_archive",
+    { p_archive_id: archiveId },
+  );
+
+  if (error) {
+    return { ok: false, error: "تعذّرت استعادة السجل. حاول مرة أخرى." };
+  }
+
+  const raw = data as { ok?: boolean; error?: string } | null;
+  if (raw?.ok !== true) {
+    const key = String(raw?.error ?? "");
+    if (key === "not_restorable") {
+      return { ok: false, error: "هذا السجل غير قابل للاستعادة." };
+    }
+    if (key === "already_restored") {
+      return { ok: false, error: "تمت استعادة هذا السجل مسبقًا." };
+    }
+    if (key === "archive_not_found") {
+      return { ok: false, error: "سجل الأرشيف غير موجود." };
+    }
+    if (key === "not_allowed") {
+      return { ok: false, error: "الاستعادة متاحة للمالك فقط." };
+    }
+    return { ok: false, error: "تعذّرت استعادة السجل." };
+  }
+
+  return { ok: true };
 }

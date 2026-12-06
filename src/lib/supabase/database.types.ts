@@ -154,8 +154,11 @@ export type Database = {
           archived_by: number | null
           data: Json | null
           id: number
+          is_restorable: boolean
           label: string | null
           record_id: number | null
+          restored_at: string | null
+          restored_by: number | null
           table_name: string
         }
         ComputedFields: never
@@ -164,8 +167,11 @@ export type Database = {
           archived_by?: number | null
           data?: Json | null
           id?: number
+          is_restorable?: boolean
           label?: string | null
           record_id?: number | null
+          restored_at?: string | null
+          restored_by?: number | null
           table_name: string
         }
         Update: {
@@ -173,14 +179,24 @@ export type Database = {
           archived_by?: number | null
           data?: Json | null
           id?: number
+          is_restorable?: boolean
           label?: string | null
           record_id?: number | null
+          restored_at?: string | null
+          restored_by?: number | null
           table_name?: string
         }
         Relationships: [
           {
             foreignKeyName: "archived_records_archived_by_fkey"
             columns: ["archived_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "archived_records_restored_by_fkey"
+            columns: ["restored_by"]
             isOneToOne: false
             referencedRelation: "users"
             referencedColumns: ["id"]
@@ -2732,6 +2748,10 @@ export type Database = {
       }
       management_publication_reviewer_conflicts: {
         Args: { p_publication_id: number }
+        Returns: Json
+      }
+      management_restore_archive: {
+        Args: { p_archive_id: number }
         Returns: Json
       }
       management_save_publication_reviewer_credentials: {

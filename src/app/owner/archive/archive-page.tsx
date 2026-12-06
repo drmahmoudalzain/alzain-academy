@@ -1,6 +1,12 @@
 "use client";
 
-import { Eye, RefreshCw, WifiOff } from "lucide-react";
+import {
+  CheckCircle2,
+  Eye,
+  RefreshCw,
+  RotateCcw,
+  WifiOff,
+} from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -13,6 +19,7 @@ import {
 } from "@/components/ui/responsive-table";
 import { SkeletonTable } from "@/components/ui/skeleton";
 import type { ArchivedRecord } from "@/lib/owner/archive";
+import { restoreArchiveRecord } from "@/lib/owner/archive";
 import { formatAbsoluteTime, formatCount } from "@/lib/owner/format";
 import { useOwnerArchive } from "@/lib/owner/use-owner-archive";
 
@@ -56,7 +63,35 @@ const COURSE_COLUMNS: TableColumn<{
 export function ArchivePage() {
   const { status, data, refresh } = useOwnerArchive();
   const [selected, setSelected] = useState<ArchivedRecord | null>(null);
+  const [restoringId, setRestoringId] = useState<number | null>(null);
+  const [notice, setNotice] = useState<{
+    kind: "success" | "error";
+    text: string;
+  } | null>(null);
   const loading = status === "loading";
+
+  async function handleRestore(record: ArchivedRecord) {
+    if (restoringId !== null) return;
+    setRestoringId(record.id);
+    setNotice(null);
+    try {
+      const result = await restoreArchiveRecord(record.id);
+      if (!result.ok) {
+        setNotice({ kind: "error", text: result.error });
+        return;
+      }
+      setNotice({
+        kind: "success",
+        text:
+          record.table_name === "user"
+            ? "تمت استعادة المستخدم وبياناته. أعد إنشاء دخول له من صفحة المستخدمين."
+            : "تمت استعادة السجل وبياناته المرتبطة.",
+      });
+      await refresh();
+    } finally {
+      setRestoringId(null);
+    }
+  }
 
   const recordColumns: TableColumn<ArchivedRecord>[] = [
     {
@@ -92,17 +127,62 @@ export function ArchivePage() {
       cell: (record) => record.archived_by_name || "—",
     },
     {
-      header: "التفاصيل",
+      header: "الحالة",
+      cell: (record) =>
+        record.is_restorable ? (
+          record.restored_at ? (
+            <Pill tone="success" size="sm" dot>
+              مستعاد
+            </Pill>
+          ) : (
+            <Pill tone="warning" size="sm" dot>
+              قابل للاستعادة
+            </Pill>
+          )
+        ) : (
+          <Pill tone="neutral" size="sm">
+            سجل
+          </Pill>
+        ),
+    },
+    {
+      header: "الإجراءات",
       cell: (record) => (
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={() => setSelected(record)}
-          aria-label={`عرض تفاصيل سجل ${record.label ?? record.id}`}
-        >
-          <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-          عرض
-        </Button>
+        <div className="flex flex-wrap items-center justify-end gap-1.5">
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => setSelected(record)}
+            aria-label={`عرض تفاصيل سجل ${record.label ?? record.id}`}
+          >
+            <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+            عرض
+          </Button>
+          {record.is_restorable && !record.restored_at ? (
+            <Button
+              size="sm"
+              variant="success"
+              onClick={() => void handleRestore(record)}
+              disabled={restoringId !== null}
+              aria-busy={restoringId === record.id}
+            >
+              {restoringId === record.id ? (
+                <RotateCcw
+                  className="h-3.5 w-3.5 animate-spin"
+                  aria-hidden="true"
+                />
+              ) : (
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              استعادة
+            </Button>
+          ) : record.restored_at ? (
+            <span className="inline-flex items-center gap-1 text-[10px] text-az-ok">
+              <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+              {formatAbsoluteTime(record.restored_at)}
+            </span>
+          ) : null}
+        </div>
       ),
     },
   ];
@@ -130,6 +210,19 @@ export function ArchivePage() {
           تحديث
         </Button>
       </div>
+
+      {notice ? (
+        <div
+          role={notice.kind === "error" ? "alert" : "status"}
+          className={
+            notice.kind === "error"
+              ? "rounded-az-sm border border-az-danger/20 bg-az-danger-bg px-3 py-2 text-xs text-az-danger"
+              : "rounded-az-sm border border-az-ok/20 bg-az-ok-bg px-3 py-2 text-xs text-az-ok"
+          }
+        >
+          {notice.text}
+        </div>
+      ) : null}
 
       {status === "error" ? (
         <EmptyState
