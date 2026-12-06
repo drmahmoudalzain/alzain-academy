@@ -2,7 +2,9 @@
 
 import {
   BadgeCheck,
+  BarChart3,
   BookOpen,
+  CalendarClock,
   Eye,
   FileSearch,
   FileText,
@@ -15,6 +17,7 @@ import {
   ShieldAlert,
   Trash2,
   Upload,
+  UserCog,
   Users,
   WifiOff,
 } from "lucide-react";
@@ -40,6 +43,7 @@ import {
   createPublicationFileUrl,
   declarePublicationConflict,
   decidePublication,
+  extendReviewDeadline,
   fetchMyPublications,
   fetchPublicationConflicts,
   fetchPublicationTimeline,
@@ -47,6 +51,7 @@ import {
   fetchReviewQueue,
   fetchReviewerAssignments,
   fetchReviewerCandidates,
+  reassignReviewer,
   recordReviewDecision,
   saveReviewerCredentials,
   setAnonymizedFile,
@@ -62,6 +67,7 @@ import {
   type ReviewerCandidate,
   type ReviewerConflict,
 } from "@/lib/shared/publications";
+import { OwnerReports } from "./owner-reports";
 
 const STATUS_META: Record<string, { label: string; tone: PillTone }> = {
   submitted: { label: "مُقدَّم", tone: "info" },
@@ -158,6 +164,22 @@ export function PublicationsPage() {
     null,
   );
   const [timelineError, setTimelineError] = useState<string | null>(null);
+
+  const [ownerView, setOwnerView] = useState<"queue" | "reports">("queue");
+  const [deadlineDays, setDeadlineDays] = useState("30");
+
+  const [extendTarget, setExtendTarget] = useState<ReviewQueueItem | null>(null);
+  const [extendDays, setExtendDays] = useState("7");
+  const [extendBusy, setExtendBusy] = useState(false);
+  const [extendError, setExtendError] = useState<string | null>(null);
+
+  const [reassignTarget, setReassignTarget] = useState<ReviewQueueItem | null>(
+    null,
+  );
+  const [reassignSlot, setReassignSlot] = useState<"1" | "2">("1");
+  const [reassignReviewerId, setReassignReviewerId] = useState("");
+  const [reassignBusy, setReassignBusy] = useState(false);
+  const [reassignError, setReassignError] = useState<string | null>(null);
 
   // ---------- reviewer ----------
   const [assignments, setAssignments] = useState<ReviewerAssignment[] | null>(
@@ -396,11 +418,12 @@ export function PublicationsPage() {
     await loadOwner();
   }
 
-  function openAssign(item: ReviewQueueItem) {
+  async function openAssign(item: ReviewQueueItem) {
     setAssignTarget(item);
     setReviewer1("");
     setReviewer2("");
     setAnonFile(item.anonymized_file ?? "");
+    setDeadlineDays("30");
     setAssignError(null);
     setConflicts(null);
     void fetchPublicationConflicts(item.id)
@@ -443,6 +466,11 @@ export function PublicationsPage() {
       setAssignError("يجب اختيار محكّمين مختلفين.");
       return;
     }
+    const days = Number(deadlineDays);
+    if (!Number.isInteger(days) || days < 1 || days > 180) {
+      setAssignError("مهلة التحكيم يجب أن تكون بين 1 و180 يومًا.");
+      return;
+    }
 
     setAssignBusy(true);
     setAssignError(null);
@@ -451,6 +479,7 @@ export function PublicationsPage() {
         assignTarget.id,
         Number(reviewer1),
         Number(reviewer2),
+        days,
       );
       if (!outcome.ok) {
         setAssignError(outcome.error);
@@ -464,6 +493,79 @@ export function PublicationsPage() {
       await loadOwner();
     } finally {
       setAssignBusy(false);
+    }
+  }
+
+  function openExtend(item: ReviewQueueItem) {
+    setExtendTarget(item);
+    setExtendDays("7");
+    setExtendError(null);
+  }
+
+  async function saveExtend() {
+    if (!extendTarget || extendBusy) return;
+    const days = Number(extendDays);
+    if (!Number.isInteger(days) || days < 1 || days > 90) {
+      setExtendError("عدد الأيام يجب أن يكون بين 1 و90.");
+      return;
+    }
+
+    setExtendBusy(true);
+    setExtendError(null);
+    try {
+      const outcome = await extendReviewDeadline({
+        publicationId: extendTarget.id,
+        days,
+      });
+      if (!outcome.ok) {
+        setExtendError(outcome.error);
+        return;
+      }
+      setExtendTarget(null);
+      setQueueNotice({
+        kind: "success",
+        text: `تم تمديد مهلة «${extendTarget.title}» ${formatCount(days)} يومًا.`,
+      });
+      await loadOwner();
+    } finally {
+      setExtendBusy(false);
+    }
+  }
+
+  function openReassign(item: ReviewQueueItem) {
+    setReassignTarget(item);
+    setReassignSlot("1");
+    setReassignReviewerId("");
+    setReassignError(null);
+  }
+
+  async function saveReassign() {
+    if (!reassignTarget || reassignBusy) return;
+    if (!reassignReviewerId) {
+      setReassignError("اختر المحكّم البديل.");
+      return;
+    }
+
+    setReassignBusy(true);
+    setReassignError(null);
+    try {
+      const outcome = await reassignReviewer({
+        publicationId: reassignTarget.id,
+        slot: reassignSlot === "1" ? 1 : 2,
+        reviewerId: Number(reassignReviewerId),
+      });
+      if (!outcome.ok) {
+        setReassignError(outcome.error);
+        return;
+      }
+      setReassignTarget(null);
+      setQueueNotice({
+        kind: "success",
+        text: `تم تحديث المحكّم في «${reassignTarget.title}».`,
+      });
+      await loadOwner();
+    } finally {
+      setReassignBusy(false);
     }
   }
 
@@ -856,6 +958,37 @@ export function PublicationsPage() {
         ) : null}
       </div>
 
+      {activeTab === "owner" && isOwner ? (
+        <div className="flex flex-wrap gap-2 rounded-az-sm border border-az-line bg-az-subtle p-2">
+          {(
+            [
+              ["queue", FileSearch, "قائمة التحكيم"],
+              ["reports", BarChart3, "التقارير"],
+            ] as const
+          ).map(([view, Icon, label]) => (
+            <button
+              key={view}
+              type="button"
+              onClick={() => setOwnerView(view)}
+              aria-pressed={ownerView === view}
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold",
+                ownerView === view
+                  ? "border-az-navy bg-az-navy text-white"
+                  : "border-az-line bg-az-surface text-az-muted",
+              )}
+            >
+              <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+              {label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+
+      {activeTab === "owner" && isOwner && ownerView === "reports" ? (
+        <OwnerReports />
+      ) : null}
+
       {activeTab === "author" && isTeacher ? (
         <Card>
           <CardHeader>
@@ -1035,7 +1168,7 @@ export function PublicationsPage() {
         </Card>
       ) : null}
 
-      {activeTab === "owner" && isOwner ? (
+      {activeTab === "owner" && isOwner && ownerView === "queue" ? (
         <Card>
           <CardHeader>
             <CardTitle>قائمة التحكيم</CardTitle>
@@ -1116,6 +1249,14 @@ export function PublicationsPage() {
                               {FINAL_LABELS[item.final_status] ??
                                 item.final_status}
                             </Pill>
+                          ) : null}
+                          {item.reviewer1_name || item.reviewer2_name ? (
+                            <span>
+                              المحكّمون:{" "}
+                              {[item.reviewer1_name, item.reviewer2_name]
+                                .filter(Boolean)
+                                .join(" · ")}
+                            </span>
                           ) : null}
                           <Pill
                             tone={item.anonymized_file ? "success" : "warning"}
@@ -1202,10 +1343,10 @@ export function PublicationsPage() {
                         <Button
                           size="sm"
                           variant="outline"
-                          onClick={() => openAssign(item)}
+                          onClick={() => void openAssign(item)}
                         >
                           <Users className="h-3.5 w-3.5" aria-hidden="true" />
-                          إسناد
+                          {item.round ? "جولة جديدة" : "إسناد محكّمين"}
                         </Button>
                         {item.status === "accepted" ||
                         item.status === "published" ? (
@@ -1236,6 +1377,32 @@ export function PublicationsPage() {
                         >
                           <History className="h-3.5 w-3.5" aria-hidden="true" />
                         </Button>
+                        {item.round ? (
+                          <>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => openExtend(item)}
+                            >
+                              <CalendarClock
+                                className="h-3.5 w-3.5"
+                                aria-hidden="true"
+                              />
+                              تمديد المهلة
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => openReassign(item)}
+                            >
+                              <UserCog
+                                className="h-3.5 w-3.5"
+                                aria-hidden="true"
+                              />
+                              إعادة إسناد
+                            </Button>
+                          </>
+                        ) : null}
                       </div>
                     </li>
                   );
@@ -1588,6 +1755,64 @@ export function PublicationsPage() {
                 ))}
               </Select>
             </Field>
+          </div>
+
+          <Field
+            id="publication-deadline-days"
+            label="مهلة التحكيم (أيام)"
+            hint="الافتراضي 30 يومًا، والحد الأقصى 180 يومًا."
+            required
+          >
+            <Input
+              id="publication-deadline-days"
+              type="number"
+              min={1}
+              max={180}
+              value={deadlineDays}
+              onChange={(event) => setDeadlineDays(event.target.value)}
+              disabled={assignBusy}
+            />
+          </Field>
+
+          <div className="rounded-az-sm border border-az-line bg-az-subtle p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="inline-flex items-center gap-1.5 text-xs font-bold text-az-ink">
+                <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
+                تعارض المصالح المعلنة
+              </p>
+              {conflicts && conflicts.length > 0 ? (
+                <Pill tone="warning" size="sm">
+                  {formatCount(conflicts.length)}
+                </Pill>
+              ) : null}
+            </div>
+
+            {conflicts === null ? (
+              <p className="mt-2 text-[11px] leading-5 text-az-muted">
+                جارٍ تحميل التعارضات…
+              </p>
+            ) : conflicts.length > 0 ? (
+              <ul className="mt-2 space-y-1.5">
+                {conflicts.map((conflict) => (
+                  <li
+                    key={conflict.reviewer_id}
+                    className="rounded-az-sm border border-az-line bg-az-surface px-2 py-1.5"
+                  >
+                    <p className="text-[11px] font-semibold text-az-ink">
+                      {conflict.reviewer_name}
+                    </p>
+                    <p className="text-[10px] text-az-muted">
+                      {conflict.reason}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-2 text-[11px] leading-5 text-az-muted">
+                لا توجد تعارضات معلنة لهذا البحث. يُعلن المحكّم تعارضه من مهام
+                التحكيم، ويُستبعد تلقائيًا من الإسناد.
+              </p>
+            )}
           </div>
 
           <Field
@@ -2381,6 +2606,161 @@ export function PublicationsPage() {
           <p className="rounded-az-sm border border-dashed border-az-line bg-az-subtle px-3 py-2 text-[11px] leading-5 text-az-muted">
             بعد الإرسال يعود البحث إلى حالة «مُقدَّم» ليفحصه المحرر من جديد،
             وتُحفظ النسخة الجديدة في سجل النسخ.
+          </p>
+        </div>
+      </Modal>
+
+      <Modal
+        open={extendTarget !== null}
+        onClose={() => {
+          if (!extendBusy) setExtendTarget(null);
+        }}
+        title="تمديد مهلة التحكيم"
+        description={extendTarget?.title}
+        closeOnBackdrop={!extendBusy}
+        closeOnEscape={!extendBusy}
+        footer={
+          <>
+            <Button
+              variant="outline"
+              onClick={() => setExtendTarget(null)}
+              disabled={extendBusy}
+            >
+              إلغاء
+            </Button>
+            <Button
+              onClick={() => void saveExtend()}
+              disabled={extendBusy}
+              aria-busy={extendBusy}
+            >
+              {extendBusy ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <CalendarClock className="h-4 w-4" aria-hidden="true" />
+              )}
+              تمديد
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          {extendError ? (
+            <p
+              role="alert"
+              className="rounded-az-sm border border-az-danger/20 bg-az-danger-bg px-3 py-2 text-xs text-az-danger"
+            >
+              {extendError}
+            </p>
+          ) : null}
+
+          {extendTarget?.decision_deadline_at ? (
+            <p className="text-[11px] text-az-muted">
+              المهلة الحالية:{" "}
+              {formatAbsoluteTime(extendTarget.decision_deadline_at)}
+            </p>
+          ) : null}
+
+          <Field id="extend-days" label="عدد الأيام الإضافية" required>
+            <Input
+              id="extend-days"
+              type="number"
+              min={1}
+              max={90}
+              value={extendDays}
+              onChange={(event) => setExtendDays(event.target.value)}
+              disabled={extendBusy}
+            />
+          </Field>
+        </div>
+      </Modal>
+
+      <Modal
+        open={reassignTarget !== null}
+        onClose={() => {
+          if (!reassignBusy) setReassignTarget(null);
+        }}
+        title="إعادة إسناد محكّم"
+        description={reassignTarget?.title}
+        closeOnBackdrop={!reassignBusy}
+        closeOnEscape={!reassignBusy}
+        footer={
+          <>
+            <Button
+              variant="outline"
+              onClick={() => setReassignTarget(null)}
+              disabled={reassignBusy}
+            >
+              إلغاء
+            </Button>
+            <Button
+              onClick={() => void saveReassign()}
+              disabled={reassignBusy}
+              aria-busy={reassignBusy}
+            >
+              {reassignBusy ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <UserCog className="h-4 w-4" aria-hidden="true" />
+              )}
+              إعادة الإسناد
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          {reassignError ? (
+            <p
+              role="alert"
+              className="rounded-az-sm border border-az-danger/20 bg-az-danger-bg px-3 py-2 text-xs text-az-danger"
+            >
+              {reassignError}
+            </p>
+          ) : null}
+
+          <div className="flex flex-wrap gap-1.5 text-[11px] text-az-muted">
+            {reassignTarget?.reviewer1_name ? (
+              <span>الأول: {reassignTarget.reviewer1_name}</span>
+            ) : null}
+            {reassignTarget?.reviewer2_name ? (
+              <span>الثاني: {reassignTarget.reviewer2_name}</span>
+            ) : null}
+          </div>
+
+          <Field id="reassign-slot" label="الموقع" required>
+            <Select
+              id="reassign-slot"
+              value={reassignSlot}
+              onChange={(event) =>
+                setReassignSlot(event.target.value === "2" ? "2" : "1")
+              }
+              disabled={reassignBusy}
+            >
+              <option value="1">المحكّم الأول</option>
+              <option value="2">المحكّم الثاني</option>
+            </Select>
+          </Field>
+
+          <Field id="reassign-reviewer" label="المحكّم البديل" required>
+            <Select
+              id="reassign-reviewer"
+              value={reassignReviewerId}
+              onChange={(event) =>
+                setReassignReviewerId(event.target.value)
+              }
+              disabled={reassignBusy}
+            >
+              <option value="">— اختر —</option>
+              {eligibleReviewers.map((candidate) => (
+                <option key={candidate.id} value={candidate.id}>
+                  {candidate.name} — {candidate.academic_rank}
+                </option>
+              ))}
+            </Select>
+          </Field>
+
+          <p className="rounded-az-sm border border-dashed border-az-line bg-az-subtle px-3 py-2 text-[11px] leading-5 text-az-muted">
+            لا يمكن إعادة الإسناد إذا سجّل المحكّم الحالي قراره أو اكتمل
+            التحكيم. يُرسل إشعار للمحكّم الجديد تلقائيًا.
           </p>
         </div>
       </Modal>
