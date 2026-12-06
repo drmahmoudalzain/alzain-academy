@@ -23,15 +23,6 @@ import { restoreArchiveRecord } from "@/lib/owner/archive";
 import { formatAbsoluteTime, formatCount } from "@/lib/owner/format";
 import { useOwnerArchive } from "@/lib/owner/use-owner-archive";
 
-function jsonText(value: unknown): string {
-  if (value === null || value === undefined) return "—";
-  try {
-    return JSON.stringify(value, null, 2) ?? "—";
-  } catch {
-    return "—";
-  }
-}
-
 const COURSE_COLUMNS: TableColumn<{
   id: number;
   code: string;
@@ -61,7 +52,7 @@ const COURSE_COLUMNS: TableColumn<{
 ];
 
 export function ArchivePage() {
-  const { status, data, refresh } = useOwnerArchive();
+  const { status, data, refresh, loadMore, loadingMore } = useOwnerArchive();
   const [selected, setSelected] = useState<ArchivedRecord | null>(null);
   const [restoringId, setRestoringId] = useState<number | null>(null);
   const [notice, setNotice] = useState<{
@@ -270,7 +261,8 @@ export function ArchivePage() {
               <div>
                 <CardTitle>سجلات الأرشيف</CardTitle>
                 <p className="mt-1 text-[11px] text-az-muted">
-                  آخر 50 سجلًا محفوظًا من عمليات الأرشفة.
+                  السجلات المحفوظة من عمليات الأرشفة، مع إمكانية استعادة
+                  السجلات القابلة للاستعادة.
                 </p>
               </div>
               {data ? (
@@ -291,6 +283,26 @@ export function ArchivePage() {
                   emptyState="لا توجد سجلات أرشيف."
                 />
               )}
+              {data?.hasMore ? (
+                <div className="mt-4 flex justify-center">
+                  <Button
+                    variant="outline"
+                    onClick={() => void loadMore()}
+                    disabled={loadingMore}
+                    aria-busy={loadingMore}
+                  >
+                    <RefreshCw
+                      className={
+                        loadingMore
+                          ? "h-4 w-4 animate-spin"
+                          : "h-4 w-4"
+                      }
+                      aria-hidden="true"
+                    />
+                    عرض المزيد
+                  </Button>
+                </div>
+              ) : null}
             </CardContent>
           </Card>
         </>
@@ -310,12 +322,50 @@ export function ArchivePage() {
         size="lg"
         footer={<Button onClick={() => setSelected(null)}>إغلاق</Button>}
       >
-        <pre
-          dir="ltr"
-          className="max-h-[55vh] overflow-auto rounded-az-sm border border-az-line bg-az-subtle p-3 text-left text-[11px] leading-5 text-az-ink"
-        >
-          {jsonText(selected?.data)}
-        </pre>
+        {selected ? (
+          <dl className="grid gap-3 text-xs sm:grid-cols-2">
+            <div className="rounded-az-sm border border-az-line bg-az-subtle px-3 py-2">
+              <dt className="text-[10px] text-az-muted">النوع</dt>
+              <dd className="mt-0.5 font-semibold text-az-ink">
+                {selected.table_name}
+              </dd>
+            </div>
+            <div className="rounded-az-sm border border-az-line bg-az-subtle px-3 py-2">
+              <dt className="text-[10px] text-az-muted">معرّف السجل</dt>
+              <dd className="mt-0.5 font-semibold text-az-ink">
+                {selected.record_id ?? "—"}
+              </dd>
+            </div>
+            <div className="rounded-az-sm border border-az-line bg-az-subtle px-3 py-2">
+              <dt className="text-[10px] text-az-muted">تاريخ الأرشفة</dt>
+              <dd className="mt-0.5 font-semibold text-az-ink">
+                {formatAbsoluteTime(selected.archived_at)}
+              </dd>
+            </div>
+            <div className="rounded-az-sm border border-az-line bg-az-subtle px-3 py-2">
+              <dt className="text-[10px] text-az-muted">أرشفه</dt>
+              <dd className="mt-0.5 font-semibold text-az-ink">
+                {selected.archived_by_name ?? "—"}
+              </dd>
+            </div>
+            <div className="rounded-az-sm border border-az-line bg-az-subtle px-3 py-2">
+              <dt className="text-[10px] text-az-muted">الحالة</dt>
+              <dd className="mt-0.5 font-semibold text-az-ink">
+                {selected.restored_at
+                  ? `مستعاد في ${formatAbsoluteTime(selected.restored_at)}`
+                  : selected.is_restorable
+                    ? "قابل للاستعادة"
+                    : "سجل للعرض"}
+              </dd>
+            </div>
+            <div className="rounded-az-sm border border-az-line bg-az-subtle px-3 py-2">
+              <dt className="text-[10px] text-az-muted">استعاد بواسطة</dt>
+              <dd className="mt-0.5 font-semibold text-az-ink">
+                {selected.restored_by_name ?? "—"}
+              </dd>
+            </div>
+          </dl>
+        ) : null}
       </Modal>
     </div>
   );

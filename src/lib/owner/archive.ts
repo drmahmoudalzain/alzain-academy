@@ -18,16 +18,31 @@ export type ArchivedRecord = {
   is_restorable: boolean;
   restored_at: string | null;
   restored_by_name: string | null;
-  data: unknown;
 };
 
 export type OwnerArchiveData = {
   courses: ArchivedCourse[];
   records: ArchivedRecord[];
+  hasMore: boolean;
 };
 
-export async function fetchOwnerArchive(): Promise<OwnerArchiveData> {
+export async function fetchOwnerArchive(
+  beforeId?: number,
+  limit = 50,
+): Promise<OwnerArchiveData> {
   const supabase = getSupabaseClient();
+
+  let recordsQuery = supabase
+    .from("archived_records")
+    .select(
+      "id, table_name, record_id, label, archived_at, archived_by, is_restorable, restored_at, restored_by",
+    )
+    .order("id", { ascending: false })
+    .limit(limit + 1);
+
+  if (beforeId) {
+    recordsQuery = recordsQuery.lt("id", beforeId);
+  }
 
   const [coursesResult, recordsResult] = await Promise.all([
     supabase
@@ -35,13 +50,7 @@ export async function fetchOwnerArchive(): Promise<OwnerArchiveData> {
       .select("id, title, code, teacher_id")
       .eq("archived", true)
       .order("code"),
-    supabase
-      .from("archived_records")
-      .select(
-        "id, table_name, record_id, label, archived_at, archived_by, is_restorable, restored_at, restored_by, data",
-      )
-      .order("id", { ascending: false })
-      .limit(50),
+    recordsQuery,
   ]);
 
   if (coursesResult.error) {
@@ -53,7 +62,9 @@ export async function fetchOwnerArchive(): Promise<OwnerArchiveData> {
   }
 
   const courses = coursesResult.data ?? [];
-  const records = recordsResult.data ?? [];
+  const fetchedRecords = recordsResult.data ?? [];
+  const hasMore = fetchedRecords.length > limit;
+  const records = fetchedRecords.slice(0, limit);
 
   const userIds = [
     ...new Set([
@@ -101,8 +112,8 @@ export async function fetchOwnerArchive(): Promise<OwnerArchiveData> {
       restored_by_name: record.restored_by
         ? (names.get(record.restored_by) ?? null)
         : null,
-      data: record.data,
     })),
+    hasMore,
   };
 }
 
