@@ -10,6 +10,7 @@ import {
   Users,
 } from "lucide-react";
 import Link from "next/link";
+import { BrandMark } from "@/components/brand/brand-mark";
 
 const portals = [
   {
@@ -73,9 +74,7 @@ export default function Home() {
         <div className="relative mx-auto w-full max-w-6xl px-5 pb-16 pt-6 sm:px-8 lg:pb-24">
           <header className="flex flex-wrap items-center justify-between gap-4">
             <Link href="/" className="flex items-center gap-3">
-              <span className="grid h-12 w-12 place-items-center rounded-az-md border border-az-gold/40 bg-az-gold/15 text-az-gold-light">
-                <Scale className="h-6 w-6" aria-hidden="true" />
-              </span>
+              <BrandMark size={48} decorative priority className="h-12 w-12" />
               <span>
                 <span className="block font-semibold leading-tight">
                   أكاديمية آل الزين
@@ -295,9 +294,7 @@ export default function Home() {
       <footer className="border-t border-az-line bg-az-surface">
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-5 py-6 text-xs text-az-muted sm:flex-row sm:items-center sm:justify-between sm:px-8">
           <div className="flex items-center gap-2.5">
-            <span className="grid h-8 w-8 place-items-center rounded-full bg-az-navy/5 text-az-navy">
-              <Scale className="h-4 w-4" aria-hidden="true" />
-            </span>
+            <BrandMark size={32} decorative className="h-8 w-8" />
             <span>
               <span className="block font-bold text-az-ink">
                 أكاديمية آل الزين

@@ -11,6 +11,7 @@ export default function AiAssistantRoute() {
     <SharedPage
       title="المساعد الذكي"
       subtitle="مساعدة أكاديمية وقانونية فورية"
+      allowedPortals={["owner", "assistant"]}
     >
       <AiAssistantPage />
     </SharedPage>

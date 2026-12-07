@@ -52,6 +52,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
   const { data: authData, error: authError } = await userClient.auth.getUser(jwt)
   if (authError || !authData.user) return fail('unauthorized', 'الجلسة غير صالحة.', 401)
 
+  const { data: canUseAi } = await userClient.rpc('can_use_ai_chat')
+  if (canUseAi !== true) {
+    return fail('forbidden', 'هذه الخدمة متاحة للمالك والمساعد الإداري فقط.', 403)
+  }
+
   let body: { conversationId?: number }
   try {
     body = await req.json()
@@ -77,6 +82,16 @@ Deno.serve(async (req: Request): Promise<Response> => {
   const service = createClient(url, serviceKey, {
     auth: { autoRefreshToken: false, persistSession: false },
   })
+
+  const { data: profile, error: profileError } = await service
+    .from('users')
+    .select('id, role, is_active')
+    .eq('auth_id', authData.user.id)
+    .maybeSingle()
+  if (profileError || !profile?.id || profile.is_active === false) {
+    return fail('profile_missing', 'ملف المستخدم غير مكتمل.', 403)
+  }
+
   const { data: settings, error: settingsError } = await service
     .from('settings')
     .select('key, value')
@@ -126,13 +141,6 @@ Deno.serve(async (req: Request): Promise<Response> => {
   }
 
   if (!reply) return fail('empty_reply', 'لم يُرجع المساعد إجابة. حاول مرة أخرى.')
-
-  const { data: profile } = await service
-    .from('users')
-    .select('id')
-    .eq('auth_id', authData.user.id)
-    .maybeSingle()
-  if (!profile?.id) return fail('profile_missing', 'ملف المستخدم غير مكتمل.', 403)
 
   const { data: saved, error: saveError } = await service
     .from('ai_messages')

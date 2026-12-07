@@ -19,6 +19,31 @@ export type ForumMessage = {
   created_at: string;
 };
 
+export type ForumPostResult =
+  | { ok: true; message: ForumMessage }
+  | { ok: false; error: string };
+
+function forumError(code: string): string {
+  switch (code) {
+    case "not_authenticated":
+      return "انتهت جلستك، سجّل الدخول من جديد.";
+    case "empty":
+      return "اكتب نص الرسالة أولًا.";
+    case "too_long":
+      return "الرسالة أطول من الحد المسموح (2000 حرف).";
+    case "forbidden":
+      return "لا تملك صلاحية النشر في هذه الغرفة.";
+    case "rate_limited":
+      return "أرسلت رسائل كثيرة. انتظر دقيقة ثم أعد المحاولة.";
+    case "daily_limit":
+      return "تجاوزت الحد اليومي للنشر. حاول غدًا.";
+    case "not_found":
+      return "لم تُعثر على الرسالة.";
+    default:
+      return "تعذّر تنفيذ العملية. حاول مرة أخرى.";
+  }
+}
+
 function numberValue(value: unknown): number {
   const number = Number(value ?? 0);
   return Number.isFinite(number) ? number : 0;
@@ -110,4 +135,70 @@ export async function fetchForumMessages(
     body: message.body,
     created_at: message.created_at,
   }));
+}
+
+function normalizePostedMessage(raw: unknown): ForumMessage | null {
+  if (!raw || typeof raw !== "object") return null;
+  const row = raw as Record<string, unknown>;
+  const id = numberValue(row.id);
+  if (!id) return null;
+  return {
+    id,
+    room_id: numberValue(row.room_id),
+    user_id: numberValue(row.user_id),
+    author_name: textOrNull(row.author_name),
+    body: String(row.body ?? ""),
+    created_at: String(row.created_at ?? ""),
+  };
+}
+
+export async function postForumMessage(
+  roomId: number,
+  body: string,
+): Promise<ForumPostResult> {
+  const { data, error } = await getSupabaseClient().rpc("forum_post_message", {
+    p_room_id: roomId,
+    p_body: body,
+  });
+
+  if (error) {
+    return { ok: false, error: "تعذّر إرسال الرسالة. حاول مرة أخرى." };
+  }
+
+  const payload = (data ?? {}) as {
+    ok?: boolean;
+    error?: string;
+    message?: unknown;
+  };
+
+  if (payload.ok !== true) {
+    return { ok: false, error: forumError(String(payload.error ?? "")) };
+  }
+
+  const message = normalizePostedMessage(payload.message);
+  if (!message) {
+    return { ok: false, error: "تعذّر قراءة الرسالة المرسلة." };
+  }
+
+  return { ok: true, message };
+}
+
+export async function deleteForumMessage(
+  messageId: number,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const { data, error } = await getSupabaseClient().rpc(
+    "forum_delete_message",
+    { p_message_id: messageId },
+  );
+
+  if (error) {
+    return { ok: false, error: "تعذّر حذف الرسالة. حاول مرة أخرى." };
+  }
+
+  const payload = (data ?? {}) as { ok?: boolean; error?: string };
+  if (payload.ok !== true) {
+    return { ok: false, error: forumError(String(payload.error ?? "")) };
+  }
+
+  return { ok: true };
 }

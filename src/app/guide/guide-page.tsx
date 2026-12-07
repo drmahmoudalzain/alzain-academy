@@ -9,9 +9,11 @@ import {
   FileSearch,
   GraduationCap,
   Library,
+  MessageSquare,
   Printer,
   Scale,
   ShieldCheck,
+  Sparkles,
   Star,
   Users,
 } from "lucide-react";
@@ -30,6 +32,7 @@ const TOC = [
   { href: "#student", label: "بوابة الطالب" },
   { href: "#assessment", label: "التقييم والنقاط" },
   { href: "#library", label: "المكتبة والنشر العلمي" },
+  { href: "#forum-ai", label: "المنتدى والمساعد الذكي" },
   { href: "#faq", label: "الأسئلة الشائعة" },
 ];
 
@@ -253,6 +256,7 @@ export function GuidePage() {
               "إدارة المقررات المسندة والمحاضرات وروابط البث والتسجيل.",
               "فتح التحضير ورمز الحضور ومتابعة حضور الطلاب.",
               "إنشاء الاختبارات والواجبات وأسئلتها ونشرها وتصحيحها.",
+              "توليد أسئلة بالذكاء الاصطناعي واقتراح تصحيح المقالي داخل أدوات التقييم.",
               "متابعة درجات الطلاب ونقاط المحاضرات.",
               "تقديم الأبحاث ومتابعة التحكيم والتعديلات المطلوبة.",
             ]}
@@ -348,8 +352,34 @@ export function GuidePage() {
           </div>
         </section>
 
+        <section id="forum-ai" className="scroll-mt-6">
+          <SectionHead number="٨" title="المنتدى والمساعد الذكي" />
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <GuideCard
+              icon={MessageSquare}
+              title="المنتدى العام"
+              items={[
+                "مساحة نقاش واحدة لجميع أعضاء المنصة.",
+                "يمكنك كتابة رسالة حتى 2000 حرف، وحد أقصى 5 رسائل في الدقيقة.",
+                "يمكنك حذف رسالتك، وللمالك والمساعد حذف أي رسالة.",
+                "الرسائل تظهر للجميع، فلا تضع بيانات خاصة أو سرية.",
+              ]}
+            />
+            <GuideCard
+              icon={Sparkles}
+              title="المساعد الذكي"
+              items={[
+                "المحادثة العامة متاحة للمالك والمساعد الإداري فقط.",
+                "الأستاذ يستخدم توليد الأسئلة داخل محرر الاختبار، واقتراح تصحيح المقالي.",
+                "بوابة الطالب لا تعرض المساعد الذكي.",
+                "الإجابات إرشادية وتحتاج مراجعة بشرية قبل الاعتماد.",
+              ]}
+            />
+          </div>
+        </section>
+
         <section id="faq" className="scroll-mt-6">
-          <SectionHead number="٨" title="الأسئلة الشائعة" />
+          <SectionHead number="٩" title="الأسئلة الشائعة" />
           <div className="mt-4 space-y-2">
             {[
               [

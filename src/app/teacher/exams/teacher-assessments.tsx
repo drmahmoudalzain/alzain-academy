@@ -204,6 +204,9 @@ export function TeacherAssessmentsPage({
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [examQuery, setExamQuery] = useState("");
   const [examStatus, setExamStatus] = useState("all");
+  const [examCourse, setExamCourse] = useState("all");
+  const [assignmentQuery, setAssignmentQuery] = useState("");
+  const [assignmentCourse, setAssignmentCourse] = useState("all");
   const [notice, setNotice] = useState<{
     kind: "success" | "error";
     text: string;
@@ -215,11 +218,29 @@ export function TeacherAssessmentsPage({
   );
   const bachelorExams = exams.filter((exam) => exam.audience === "bachelor");
   const visibleExams = bachelorExams.filter((exam) => {
+    if (examCourse !== "all" && String(exam.course_id) !== examCourse) {
+      return false;
+    }
     if (examStatus === "published" && !exam.is_published) return false;
     if (examStatus === "draft" && exam.is_published) return false;
     const search = examQuery.trim().toLowerCase();
     if (!search) return true;
     return `${exam.title} ${exam.course_title ?? ""} ${exam.course_code ?? ""}`
+      .toLowerCase()
+      .includes(search);
+  });
+  const visibleAssignments = assignments.filter((assignment) => {
+    if (
+      assignmentCourse !== "all" &&
+      String(assignment.course_id) !== assignmentCourse
+    ) {
+      return false;
+    }
+    const search = assignmentQuery.trim().toLowerCase();
+    if (!search) return true;
+    return `${assignment.title} ${assignment.course_title ?? ""} ${
+      assignment.course_code ?? ""
+    }`
       .toLowerCase()
       .includes(search);
   });
@@ -469,20 +490,40 @@ export function TeacherAssessmentsPage({
               </div>
               {!loading ? (
                 <Pill tone="neutral" size="sm">
-                  {formatCount(assignments.length)}
+                  {formatCount(visibleAssignments.length)}
                 </Pill>
               ) : null}
             </CardHeader>
             <CardContent>
+              <div className="mb-3 grid gap-2 sm:grid-cols-2">
+                <SearchInput
+                  label="بحث في الواجبات"
+                  value={assignmentQuery}
+                  onChange={(event) => setAssignmentQuery(event.target.value)}
+                  placeholder="عنوان الواجب أو المقرر…"
+                />
+                <Select
+                  aria-label="تصفية الواجبات حسب المقرر"
+                  value={assignmentCourse}
+                  onChange={(event) => setAssignmentCourse(event.target.value)}
+                >
+                  <option value="all">كل المقررات</option>
+                  {courses.map((course) => (
+                    <option key={course.id} value={course.id}>
+                      {course.code} — {course.title}
+                    </option>
+                  ))}
+                </Select>
+              </div>
               {loading ? (
                 <SkeletonTable rows={4} />
               ) : (
                 <ResponsiveTable
                   columns={ASSIGNMENT_COLUMNS}
-                  rows={assignments}
+                  rows={visibleAssignments}
                   getRowKey={(assignment) => String(assignment.id)}
                   caption="واجبات المقررات"
-                  emptyState="لا توجد واجبات في مقرراتك بعد."
+                  emptyState="لا توجد واجبات مطابقة."
                 />
               )}
             </CardContent>
@@ -501,13 +542,25 @@ export function TeacherAssessmentsPage({
               </Pill>
             </CardHeader>
             <CardContent>
-              <div className="mb-3 grid gap-2 sm:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+              <div className="mb-3 grid gap-2 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)]">
                 <SearchInput
                   label="بحث في الاختبارات"
                   value={examQuery}
                   onChange={(event) => setExamQuery(event.target.value)}
                   placeholder="عنوان الاختبار أو المقرر…"
                 />
+                <Select
+                  aria-label="تصفية حسب المقرر"
+                  value={examCourse}
+                  onChange={(event) => setExamCourse(event.target.value)}
+                >
+                  <option value="all">كل المقررات</option>
+                  {bachelorCourses.map((course) => (
+                    <option key={course.id} value={course.id}>
+                      {course.code} — {course.title}
+                    </option>
+                  ))}
+                </Select>
                 <Select
                   aria-label="تصفية حسب حالة الاختبار"
                   value={examStatus}

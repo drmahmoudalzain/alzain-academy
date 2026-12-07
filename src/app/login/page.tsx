@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Scale } from "lucide-react";
+import { BrandMark } from "@/components/brand/brand-mark";
 import { LoginForm } from "./login-form";
 
 export const metadata: Metadata = {
@@ -30,9 +30,7 @@ export default function LoginPage() {
       <div className="relative mx-auto grid min-h-dvh w-full max-w-6xl items-center gap-10 px-5 py-10 sm:px-8 lg:grid-cols-2 lg:gap-16">
         <section className="hidden lg:block">
           <div className="flex items-center gap-3">
-            <span className="grid h-12 w-12 place-items-center rounded-az-md border border-az-gold/40 bg-az-gold/15 text-az-gold-light">
-              <Scale className="h-6 w-6" aria-hidden="true" />
-            </span>
+            <BrandMark size={48} decorative priority className="h-12 w-12" />
             <div>
               <p className="font-semibold leading-tight">أكاديمية آل الزين</p>
               <p className="text-xs text-white/55">

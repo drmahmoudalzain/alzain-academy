@@ -3,6 +3,7 @@ import {
   BookOpen,
   CircleHelp,
   Library,
+  MessageSquare,
   Sparkles,
   UserRound,
 } from "lucide-react";
@@ -19,6 +20,12 @@ const LINKS = [
     description: "متابعة إشعارات المنصة والمقررات.",
     href: "/notifications",
     icon: Bell,
+  },
+  {
+    label: "المنتدى",
+    description: "المشاركة في النقاش العام مع أعضاء المنصة.",
+    href: "/forum",
+    icon: MessageSquare,
   },
   {
     label: "المساعد الذكي",

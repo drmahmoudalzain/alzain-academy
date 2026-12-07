@@ -2518,6 +2518,18 @@ export type Database = {
       current_semester_id: { Args: { p_term?: number }; Returns: number }
       current_user_id: { Args: Record<PropertyKey, never>; Returns: number }
       current_user_role: { Args: Record<PropertyKey, never>; Returns: string }
+      forum_can_access_room: {
+        Args: { p_room_id: number }
+        Returns: boolean
+      }
+      forum_delete_message: {
+        Args: { p_message_id: number }
+        Returns: Json
+      }
+      forum_post_message: {
+        Args: { p_body: string; p_room_id: number }
+        Returns: Json
+      }
       is_active_user: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_assistant: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_enrolled: { Args: { p_course: number }; Returns: boolean }

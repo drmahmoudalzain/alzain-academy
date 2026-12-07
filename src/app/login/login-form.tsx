@@ -10,8 +10,8 @@ import {
   Eye,
   EyeOff,
   Loader2,
-  Scale,
 } from "lucide-react";
+import { BrandMark } from "@/components/brand/brand-mark";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import {
@@ -158,9 +158,7 @@ export function LoginForm() {
       className="rounded-az-xl border border-white/12 bg-white/[0.07] p-6 shadow-2xl backdrop-blur-sm sm:p-8"
     >
       <div className="mb-6 flex items-center gap-3 lg:hidden">
-        <span className="grid h-11 w-11 place-items-center rounded-az-md border border-az-gold/40 bg-az-gold/15 text-az-gold-light">
-          <Scale className="h-5 w-5" aria-hidden="true" />
-        </span>
+        <BrandMark size={44} decorative priority className="h-11 w-11" />
         <div>
           <p className="text-sm font-bold text-white">أكاديمية آل الزين</p>
           <p className="text-xs text-white/50">للعلوم القانونية والعدلية</p>

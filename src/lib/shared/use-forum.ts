@@ -2,8 +2,10 @@
 
 import { useCallback, useEffect, useState } from "react";
 import {
+  deleteForumMessage,
   fetchForumMessages,
   fetchForumRooms,
+  postForumMessage,
   type ForumMessage,
   type ForumRoom,
 } from "./forum";
@@ -65,6 +67,19 @@ export function useForum() {
     };
   }, [activeRoomId]);
 
+  useEffect(() => {
+    if (!activeRoomId) return;
+
+    const timer = window.setInterval(() => {
+      if (document.visibilityState !== "visible") return;
+      void fetchForumMessages(activeRoomId)
+        .then((data) => setMessages(data))
+        .catch(() => {});
+    }, 20000);
+
+    return () => window.clearInterval(timer);
+  }, [activeRoomId]);
+
   const refresh = useCallback(async () => {
     setStatus("loading");
     try {
@@ -102,6 +117,40 @@ export function useForum() {
     }
   }, [activeRoomId]);
 
+  const sendMessage = useCallback(
+    async (
+      body: string,
+    ): Promise<{ ok: true } | { ok: false; error: string }> => {
+      if (!activeRoomId) {
+        return { ok: false, error: "اختر غرفة أولًا." };
+      }
+
+      const result = await postForumMessage(activeRoomId, body);
+      if (!result.ok) return result;
+
+      setMessages((current) =>
+        current ? [...current, result.message] : [result.message],
+      );
+      return { ok: true };
+    },
+    [activeRoomId],
+  );
+
+  const removeMessage = useCallback(
+    async (
+      messageId: number,
+    ): Promise<{ ok: true } | { ok: false; error: string }> => {
+      const result = await deleteForumMessage(messageId);
+      if (result.ok) {
+        setMessages((current) =>
+          current ? current.filter((message) => message.id !== messageId) : current,
+        );
+      }
+      return result;
+    },
+    [],
+  );
+
   return {
     status,
     rooms,
@@ -112,5 +161,7 @@ export function useForum() {
     refresh,
     selectRoom,
     refreshMessages,
+    sendMessage,
+    removeMessage,
   };
 }

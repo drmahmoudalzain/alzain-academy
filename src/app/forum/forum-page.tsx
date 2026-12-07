@@ -2,16 +2,20 @@
 
 import {
   BookOpen,
+  Loader2,
   MessageSquare,
   RefreshCw,
   Send,
+  Trash2,
   Users,
   WifiOff,
 } from "lucide-react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Textarea } from "@/components/ui/input";
+import { Modal } from "@/components/ui/modal";
 import { Pill } from "@/components/ui/pill";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/lib/auth/session";
@@ -22,6 +26,7 @@ import {
   formatRelativeTime,
 } from "@/lib/owner/format";
 import { useForum } from "@/lib/shared/use-forum";
+import type { ForumMessage } from "@/lib/shared/forum";
 
 function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -39,9 +44,53 @@ export function ForumPage() {
     refresh,
     selectRoom,
     refreshMessages,
+    sendMessage,
+    removeMessage,
   } = useForum();
 
+  const [draft, setDraft] = useState("");
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<ForumMessage | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
   const loading = status === "loading";
+  const canModerate =
+    profile?.role === "owner" || profile?.role === "assistant";
+
+  async function handleSend() {
+    const body = draft.trim();
+    if (!body || sending) return;
+
+    setSending(true);
+    setSendError(null);
+    try {
+      const result = await sendMessage(body);
+      if (!result.ok) {
+        setSendError(result.error);
+        return;
+      }
+      setDraft("");
+    } finally {
+      setSending(false);
+    }
+  }
+
+  async function handleDelete() {
+    if (!pendingDelete || deleting) return;
+    setDeleting(true);
+    setSendError(null);
+    try {
+      const result = await removeMessage(pendingDelete.id);
+      if (!result.ok) {
+        setSendError(result.error);
+        return;
+      }
+      setPendingDelete(null);
+    } finally {
+      setDeleting(false);
+    }
+  }
 
   return (
     <div className="space-y-4">
@@ -265,6 +314,21 @@ export function ForumPage() {
                                 ? formatRelativeTime(message.created_at)
                                 : "—"}
                             </time>
+                            {isMe || canModerate ? (
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                className="ms-auto h-6 w-6 text-az-muted hover:text-az-danger"
+                                onClick={() => setPendingDelete(message)}
+                                aria-label={`حذف رسالة ${message.author_name || "عضو"}`}
+                                title="حذف الرسالة"
+                              >
+                                <Trash2
+                                  className="h-3 w-3"
+                                  aria-hidden="true"
+                                />
+                              </Button>
+                            ) : null}
                           </div>
                           <p className="mt-1 whitespace-pre-wrap text-xs leading-6 text-az-ink">
                             {message.body}
@@ -277,27 +341,103 @@ export function ForumPage() {
               )}
 
               <div className="mt-4 border-t border-az-line pt-3">
+                {sendError ? (
+                  <p
+                    role="alert"
+                    className="mb-2 rounded-az-sm border border-az-danger/20 bg-az-danger-bg px-3 py-2 text-xs leading-5 text-az-danger"
+                  >
+                    {sendError}
+                  </p>
+                ) : null}
                 <Textarea
                   rows={2}
-                  disabled
-                  placeholder="إرسال الردود سيتاح بعد تفعيل خدمة المنتدى."
-                  aria-label="إرسال رسالة (غير متاح حاليًا)"
+                  value={draft}
+                  maxLength={2000}
+                  onChange={(event) => setDraft(event.target.value)}
+                  placeholder="اكتب رسالتك إلى أعضاء المنصة…"
+                  aria-label="نص رسالة المنتدى"
+                  disabled={!activeRoom || sending}
                 />
-                <div className="mt-2 flex items-center justify-between gap-2">
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
                   <p className="text-[10px] leading-5 text-az-muted">
-                    الكتابة إلى المنتدى تتطلب مسارًا آمنًا على الخادم؛ العرض
-                    الحالي للقراءة فقط.
+                    رسالة عامة تظهر لجميع أعضاء المنصة. الحد 2000 حرف، و5
+                    رسائل في الدقيقة.
                   </p>
-                  <Button size="sm" disabled>
-                    <Send className="h-3.5 w-3.5" aria-hidden="true" />
-                    إرسال
-                  </Button>
+                  <div className="flex items-center gap-2">
+                    <span className="text-[10px] text-az-muted" dir="ltr">
+                      {formatCount(draft.length)} / 2000
+                    </span>
+                    <Button
+                      size="sm"
+                      onClick={() => void handleSend()}
+                      disabled={sending || !draft.trim()}
+                      aria-busy={sending}
+                    >
+                      {sending ? (
+                        <Loader2
+                          className="h-3.5 w-3.5 animate-spin"
+                          aria-hidden="true"
+                        />
+                      ) : (
+                        <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                      )}
+                      {sending ? "جارٍ الإرسال…" : "إرسال"}
+                    </Button>
+                  </div>
                 </div>
               </div>
             </CardContent>
           </Card>
         </div>
       )}
+
+      <Modal
+        open={pendingDelete !== null}
+        onClose={() => {
+          if (!deleting) setPendingDelete(null);
+        }}
+        title="حذف الرسالة"
+        description="سيُحذف نص الرسالة نهائيًا من المنتدى."
+        size="sm"
+        footer={
+          <>
+            <Button
+              variant="outline"
+              onClick={() => setPendingDelete(null)}
+              disabled={deleting}
+            >
+              إلغاء
+            </Button>
+            <Button
+              variant="danger"
+              onClick={() => void handleDelete()}
+              disabled={deleting}
+              aria-busy={deleting}
+            >
+              {deleting ? (
+                <Loader2
+                  className="h-4 w-4 animate-spin"
+                  aria-hidden="true"
+                />
+              ) : (
+                <Trash2 className="h-4 w-4" aria-hidden="true" />
+              )}
+              حذف
+            </Button>
+          </>
+        }
+      >
+        <p className="text-sm leading-7 text-az-ink">
+          هل تريد حذف رسالة{" "}
+          <strong>{pendingDelete?.author_name || "عضو"}</strong>؟
+        </p>
+        {pendingDelete ? (
+          <p className="mt-2 rounded-az-sm border border-az-line bg-az-subtle px-3 py-2 text-xs leading-6 text-az-muted">
+            {pendingDelete.body.slice(0, 240)}
+            {pendingDelete.body.length > 240 ? "…" : ""}
+          </p>
+        ) : null}
+      </Modal>
     </div>
   );
 }

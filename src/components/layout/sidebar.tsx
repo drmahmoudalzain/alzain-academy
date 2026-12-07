@@ -1,12 +1,13 @@
 "use client";
 
-import { Loader2, LogIn, LogOut, Scale, X } from "lucide-react";
+import { Loader2, LogIn, LogOut, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { portalKeyFor } from "@/lib/auth/login";
 import { useAuth } from "@/lib/auth/session";
 import { PORTALS } from "@/lib/portals";
+import { BrandMark } from "@/components/brand/brand-mark";
 import { Avatar } from "@/components/ui/avatar";
 import { normalizePath, type NavSection } from "./nav";
 import { NAV_ICONS } from "./nav-icons";
@@ -61,9 +62,7 @@ function SidebarPanel({
   return (
     <>
       <div className="flex items-center gap-3 border-b border-az-line px-5 py-4">
-        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-az-md bg-az-navy text-az-gold-light">
-          <Scale className="h-5 w-5" aria-hidden="true" />
-        </span>
+        <BrandMark size={44} decorative className="h-11 w-11" />
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-bold text-az-ink">أكاديمية آل الزين</p>
           <p className="truncate text-[11px] text-az-muted">{portalLabel}</p>
