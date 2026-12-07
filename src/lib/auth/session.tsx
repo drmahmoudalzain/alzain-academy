@@ -22,12 +22,14 @@ export type AuthProfile = {
   track: string | null;
   level: string | null;
   must_change_password: boolean;
+  avatar_path: string | null;
 };
 
 type AuthContextValue = {
   status: AuthStatus;
   user: User | null;
   profile: AuthProfile | null;
+  refreshProfile: () => Promise<void>;
   signOut: () => Promise<void>;
 };
 
@@ -51,6 +53,7 @@ function fallbackProfile(user: User): AuthProfile | null {
     track: null,
     level: null,
     must_change_password: false,
+    avatar_path: null,
   };
 }
 
@@ -112,6 +115,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  const refreshProfile = useCallback(async () => {
+    const supabase = getSupabaseClient();
+    const {
+      data: { user: sessionUser },
+    } = await supabase.auth.getUser();
+
+    if (!sessionUser) return;
+
+    const { data, error } = await supabase.rpc("my_profile");
+    setProfile(
+      error ? fallbackProfile(sessionUser) : (data?.[0] ?? fallbackProfile(sessionUser)),
+    );
+  }, []);
+
   const signOut = useCallback(async () => {
     const supabase = getSupabaseClient();
     const { error } = await supabase.auth.signOut();
@@ -128,7 +145,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [router]);
 
   return (
-    <AuthContext.Provider value={{ status, user, profile, signOut }}>
+    <AuthContext.Provider value={{ status, user, profile, refreshProfile, signOut }}>
       {children}
     </AuthContext.Provider>
   );

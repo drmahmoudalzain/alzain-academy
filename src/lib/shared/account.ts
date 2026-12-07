@@ -12,6 +12,7 @@ export type AccountProfile = {
   job_position: string | null;
   is_staff: boolean;
   must_change_password: boolean;
+  avatar_path: string | null;
 };
 
 export type AccountStats = {
@@ -25,7 +26,7 @@ export type AccountData = {
 };
 
 export type ActionResult =
-  | { ok: true; warning?: string }
+  | { ok: true; warning?: string; avatar_path?: string | null }
   | { ok: false; error: string };
 
 export const PASSWORD_RULES = [
@@ -111,6 +112,7 @@ export async function fetchAccount(): Promise<AccountData> {
       job_position: textOrNull(row.job_position),
       is_staff: row.is_staff === true,
       must_change_password: row.must_change_password === true,
+      avatar_path: textOrNull(row.avatar_path),
     },
     stats: {
       courses_count: numberValue(statsResult.data?.[0]?.courses_count),
@@ -135,6 +137,105 @@ export async function updateAccountProfile(input: {
   }
 
   return { ok: true };
+}
+
+export const AVATAR_BUCKET = "avatars";
+export const AVATAR_MAX_BYTES = 2 * 1024 * 1024;
+const AVATAR_TYPES: Record<string, string> = {
+  "image/png": "png",
+  "image/jpeg": "jpg",
+  "image/webp": "webp",
+};
+
+export function avatarPublicUrl(path: string | null | undefined): string | null {
+  if (!path) return null;
+  const { data } = getSupabaseClient()
+    .storage.from(AVATAR_BUCKET)
+    .getPublicUrl(path);
+  return data.publicUrl || null;
+}
+
+async function removeAvatarObjects(paths: string[]): Promise<void> {
+  if (!paths.length) return;
+  await getSupabaseClient().storage.from(AVATAR_BUCKET).remove(paths);
+}
+
+export async function uploadMyAvatar(file: File): Promise<ActionResult> {
+  const extension = AVATAR_TYPES[file.type];
+  if (!extension) {
+    return {
+      ok: false,
+      error: "الصيغة المدعومة: PNG أو JPG أو WebP.",
+    };
+  }
+  if (file.size > AVATAR_MAX_BYTES) {
+    return { ok: false, error: "حجم الصورة يجب ألا يتجاوز 2 ميجابايت." };
+  }
+
+  const supabase = getSupabaseClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { ok: false, error: "تعذّر التحقق من الجلسة. أعد تسجيل الدخول." };
+  }
+
+  const folder = user.id;
+  const path = `${folder}/avatar-${Date.now()}.${extension}`;
+  const bucket = supabase.storage.from(AVATAR_BUCKET);
+
+  const upload = await bucket.upload(path, file, {
+    cacheControl: "3600",
+    contentType: file.type,
+    upsert: false,
+  });
+
+  if (upload.error) {
+    return { ok: false, error: "تعذّر رفع الصورة. حاول مرة أخرى." };
+  }
+
+  const saved = await supabase.rpc("set_my_avatar", { p_path: path });
+  if (saved.error) {
+    await removeAvatarObjects([path]);
+    return { ok: false, error: "تعذّر حفظ الصورة في الحساب." };
+  }
+
+  const existing = await bucket.list(folder, { limit: 100 });
+  if (!existing.error) {
+    const stale = existing.data
+      .map((entry) => `${folder}/${entry.name}`)
+      .filter((entry) => entry !== path);
+    await removeAvatarObjects(stale);
+  }
+
+  return { ok: true, avatar_path: path };
+}
+
+export async function removeMyAvatar(): Promise<ActionResult> {
+  const supabase = getSupabaseClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { ok: false, error: "تعذّر التحقق من الجلسة. أعد تسجيل الدخول." };
+  }
+
+  const saved = await supabase.rpc("set_my_avatar", { p_path: null });
+  if (saved.error) {
+    return { ok: false, error: "تعذّر إزالة الصورة. حاول مرة أخرى." };
+  }
+
+  const bucket = supabase.storage.from(AVATAR_BUCKET);
+  const existing = await bucket.list(user.id, { limit: 100 });
+  if (!existing.error) {
+    await removeAvatarObjects(
+      existing.data.map((entry) => `${user.id}/${entry.name}`),
+    );
+  }
+
+  return { ok: true, avatar_path: null };
 }
 
 function passwordError(message: string): string {

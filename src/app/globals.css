@@ -159,3 +159,55 @@
     }
   }
 }
+
+@media print {
+  @page {
+    margin: 14mm;
+  }
+
+  html,
+  body {
+    background: #fff;
+  }
+
+  body {
+    font-size: 11pt;
+    line-height: 1.55;
+  }
+
+  #main-content {
+    padding: 0 !important;
+  }
+
+  #main-content .shadow-az-sm,
+  #main-content .shadow-az-md,
+  #main-content .shadow-az-lg,
+  #main-content .shadow-lg {
+    box-shadow: none !important;
+  }
+
+  #main-content .rounded-az-xl {
+    border-radius: 0 !important;
+  }
+
+  #main-content section,
+  #main-content article,
+  #main-content table,
+  #main-content tr,
+  #main-content .rounded-az-lg {
+    break-inside: avoid;
+  }
+
+  #main-content table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  #main-content thead {
+    display: table-header-group;
+  }
+
+  #main-content a[href]::after {
+    content: "";
+  }
+}

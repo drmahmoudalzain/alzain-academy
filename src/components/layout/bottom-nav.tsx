@@ -18,7 +18,7 @@ export function BottomNav({ items, menuOpen, onMore }: BottomNavProps) {
   return (
     <nav
       aria-label="تنقل الجوال"
-      className="fixed inset-x-0 bottom-0 z-20 border-t border-az-line bg-az-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-20 border-t border-az-line bg-az-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden print:hidden"
     >
       <ul className="mx-auto grid max-w-md grid-cols-5">
         {items.map((item) => {

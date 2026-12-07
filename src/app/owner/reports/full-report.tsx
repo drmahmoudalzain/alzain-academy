@@ -6,6 +6,7 @@ import {
   FileBarChart,
   FileText,
   GraduationCap,
+  Printer,
   RefreshCw,
   UserCog,
   Users,
@@ -138,18 +139,24 @@ export function FullReport() {
           </p>
         </div>
 
-        <Button
-          variant="outline"
-          onClick={() => void refresh()}
-          disabled={loading}
-          aria-busy={loading}
-        >
-          <RefreshCw
-            className={loading ? "h-3.5 w-3.5 animate-spin" : "h-3.5 w-3.5"}
-            aria-hidden="true"
-          />
-          تحديث
-        </Button>
+        <div className="flex flex-wrap items-center gap-2 print:hidden">
+          <Button
+            variant="outline"
+            onClick={() => void refresh()}
+            disabled={loading}
+            aria-busy={loading}
+          >
+            <RefreshCw
+              className={loading ? "h-3.5 w-3.5 animate-spin" : "h-3.5 w-3.5"}
+              aria-hidden="true"
+            />
+            تحديث
+          </Button>
+          <Button variant="outline" onClick={() => window.print()}>
+            <Printer className="h-3.5 w-3.5" aria-hidden="true" />
+            طباعة / PDF
+          </Button>
+        </div>
       </div>
 
       {status === "error" ? (

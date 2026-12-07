@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import { portalKeyFor } from "@/lib/auth/login";
 import { useAuth } from "@/lib/auth/session";
 import { PORTALS } from "@/lib/portals";
+import { Avatar } from "@/components/ui/avatar";
 import { normalizePath, type NavSection } from "./nav";
 import { NAV_ICONS } from "./nav-icons";
 
@@ -46,7 +47,6 @@ function SidebarPanel({
     (typeof user?.user_metadata?.full_name === "string"
       ? user.user_metadata.full_name
       : "مستخدم الأكاديمية");
-  const initial = displayName.trim().charAt(0) || "م";
 
   async function handleSignOut() {
     if (signingOut) return;
@@ -136,12 +136,11 @@ function SidebarPanel({
         {status === "authenticated" ? (
           <>
             <div className="flex items-center gap-2.5 px-1">
-              <span
-                aria-hidden="true"
-                className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-az-navy text-xs font-bold text-az-gold-light"
-              >
-                {initial}
-              </span>
+              <Avatar
+                name={displayName}
+                path={profile?.avatar_path}
+                size="md"
+              />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-xs font-semibold text-az-ink">
                   {displayName}
@@ -207,14 +206,14 @@ export function Sidebar({ portalLabel, nav, open, onClose }: SidebarProps) {
       <aside
         id="app-sidebar"
         aria-label="القائمة الجانبية"
-        className="hidden w-64 shrink-0 border-e border-az-line bg-az-surface lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col"
+        className="hidden w-64 shrink-0 border-e border-az-line bg-az-surface lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col print:hidden"
       >
         <SidebarPanel portalLabel={portalLabel} nav={nav} />
       </aside>
 
       <div
         inert={!open}
-        className={`fixed inset-0 z-50 lg:hidden ${open ? "" : "pointer-events-none"}`}
+        className={`fixed inset-0 z-50 lg:hidden print:hidden ${open ? "" : "pointer-events-none"}`}
       >
         <button
           type="button"

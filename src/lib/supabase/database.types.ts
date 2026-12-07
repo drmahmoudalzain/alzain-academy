@@ -2066,6 +2066,7 @@ export type Database = {
         Row: {
           academic_status: string
           auth_id: string | null
+          avatar_path: string | null
           created_at: string
           email: string | null
           failed_attempts: number
@@ -2090,6 +2091,7 @@ export type Database = {
         Insert: {
           academic_status?: string
           auth_id?: string | null
+          avatar_path?: string | null
           created_at?: string
           email?: string | null
           failed_attempts?: number
@@ -2113,6 +2115,7 @@ export type Database = {
         Update: {
           academic_status?: string
           auth_id?: string | null
+          avatar_path?: string | null
           created_at?: string
           email?: string | null
           failed_attempts?: number
@@ -2908,6 +2911,7 @@ export type Database = {
       my_profile: {
         Args: Record<PropertyKey, never>
         Returns: {
+          avatar_path: string | null
           email: string
           id: number
           is_staff: boolean
@@ -3094,6 +3098,10 @@ export type Database = {
         Returns: Json
       }
       teaches_course: { Args: { p_course: number }; Returns: boolean }
+      set_my_avatar: {
+        Args: { p_path: string | null }
+        Returns: Json
+      }
       update_my_profile: {
         Args: { p_email: string; p_name: string; p_phone: string }
         Returns: undefined

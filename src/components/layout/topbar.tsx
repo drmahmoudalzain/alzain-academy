@@ -62,7 +62,7 @@ export function Topbar({
   };
 
   return (
-    <header className="sticky top-0 z-10 border-b border-az-line bg-az-surface/95 backdrop-blur">
+    <header className="sticky top-0 z-10 border-b border-az-line bg-az-surface/95 backdrop-blur print:hidden">
       <div className="flex min-h-16 items-center gap-3 px-4 sm:px-6 lg:px-8">
         <button
           type="button"

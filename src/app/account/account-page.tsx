@@ -14,11 +14,14 @@ import {
   RefreshCw,
   Save,
   ShieldCheck,
+  Trash2,
+  Upload,
   UserRound,
   WifiOff,
   X,
 } from "lucide-react";
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
+import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -39,8 +42,10 @@ import {
   changeAccountPassword,
   fetchAccount,
   passwordStrength,
+  removeMyAvatar,
   signOutOtherSessions,
   updateAccountProfile,
+  uploadMyAvatar,
   type AccountData,
 } from "@/lib/shared/account";
 
@@ -169,7 +174,7 @@ function ReadOnlyField({
 }
 
 export function AccountPage() {
-  const { user } = useAuth();
+  const { user, refreshProfile } = useAuth();
 
   const [status, setStatus] = useState<"loading" | "ready" | "error">(
     "loading",
@@ -179,6 +184,9 @@ export function AccountPage() {
   const [form, setForm] = useState({ name: "", email: "", phone: "" });
   const [profileBusy, setProfileBusy] = useState(false);
   const [profileNotice, setProfileNotice] = useState<Notice>(null);
+
+  const [avatarBusy, setAvatarBusy] = useState(false);
+  const avatarInputRef = useRef<HTMLInputElement>(null);
 
   const [passwords, setPasswords] = useState({
     current: "",
@@ -301,6 +309,71 @@ export function AccountPage() {
     setProfileNotice(null);
   }
 
+  async function handleAvatarChange(event: ChangeEvent<HTMLInputElement>) {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    input.value = "";
+    if (!file || avatarBusy) return;
+
+    setAvatarBusy(true);
+    setProfileNotice(null);
+    try {
+      const result = await uploadMyAvatar(file);
+      if (!result.ok) {
+        setProfileNotice({ kind: "error", text: result.error });
+        return;
+      }
+
+      setAccount((current) =>
+        current
+          ? {
+              ...current,
+              profile: {
+                ...current.profile,
+                avatar_path: result.avatar_path ?? null,
+              },
+            }
+          : current,
+      );
+      await refreshProfile();
+      setProfileNotice({
+        kind: "success",
+        text: "تم تحديث الصورة الشخصية.",
+      });
+    } finally {
+      setAvatarBusy(false);
+    }
+  }
+
+  async function handleAvatarRemove() {
+    if (avatarBusy) return;
+    setAvatarBusy(true);
+    setProfileNotice(null);
+    try {
+      const result = await removeMyAvatar();
+      if (!result.ok) {
+        setProfileNotice({ kind: "error", text: result.error });
+        return;
+      }
+
+      setAccount((current) =>
+        current
+          ? {
+              ...current,
+              profile: { ...current.profile, avatar_path: null },
+            }
+          : current,
+      );
+      await refreshProfile();
+      setProfileNotice({
+        kind: "success",
+        text: "تمت إزالة الصورة الشخصية.",
+      });
+    } finally {
+      setAvatarBusy(false);
+    }
+  }
+
   async function savePassword(event: FormEvent) {
     event.preventDefault();
     if (passwordBusy) return;
@@ -419,7 +492,6 @@ export function AccountPage() {
 
   const { profile, stats } = account;
   const strength = passwordStrength(passwords.next);
-  const initial = profile.name.trim().charAt(0) || "م";
   const role = roleLabel(profile.role, profile.platform_id);
   const lastSignIn = user?.last_sign_in_at;
 
@@ -442,12 +514,7 @@ export function AccountPage() {
 
       <Card>
         <CardContent className="flex flex-wrap items-center gap-4">
-          <span
-            aria-hidden="true"
-            className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-az-navy text-2xl font-bold text-az-gold-light"
-          >
-            {initial}
-          </span>
+          <Avatar name={profile.name} path={profile.avatar_path} size="lg" />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="truncate text-lg font-bold text-az-ink">
@@ -512,6 +579,60 @@ export function AccountPage() {
           <CardContent>
             <form onSubmit={saveProfile} className="space-y-4">
               <NoticeBanner notice={profileNotice} />
+
+              <div className="flex flex-wrap items-center gap-3 rounded-az-md border border-az-line bg-az-subtle px-3 py-3">
+                <Avatar
+                  name={profile.name}
+                  path={profile.avatar_path}
+                  size="lg"
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-bold text-az-ink">الصورة الشخصية</p>
+                  <p className="mt-0.5 text-[11px] leading-5 text-az-muted">
+                    اختيارية — PNG أو JPG أو WebP بحجم أقصى 2 م.ب.
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    <input
+                      ref={avatarInputRef}
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      className="hidden"
+                      onChange={(event) => void handleAvatarChange(event)}
+                    />
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => avatarInputRef.current?.click()}
+                      disabled={avatarBusy}
+                      aria-busy={avatarBusy}
+                    >
+                      {avatarBusy ? (
+                        <Loader2
+                          className="h-3.5 w-3.5 animate-spin"
+                          aria-hidden="true"
+                        />
+                      ) : (
+                        <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                      )}
+                      {avatarBusy ? "جارٍ الرفع…" : "اختيار صورة"}
+                    </Button>
+                    {profile.avatar_path ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        className="text-az-danger"
+                        onClick={() => void handleAvatarRemove()}
+                        disabled={avatarBusy}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        إزالة
+                      </Button>
+                    ) : null}
+                  </div>
+                </div>
+              </div>
 
               <Field id="account-name" label="الاسم الكامل" required>
                 <Input
