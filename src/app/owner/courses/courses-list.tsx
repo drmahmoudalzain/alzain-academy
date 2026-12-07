@@ -8,10 +8,12 @@ import {
   RefreshCw,
   RotateCcw,
   Trash2,
+  Users,
   WifiOff,
 } from "lucide-react";
+import Link from "next/link";
 import { useMemo, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClass } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Select } from "@/components/ui/input";
@@ -300,6 +302,13 @@ export function CoursesList() {
       header: "إجراء",
       cell: (course) => (
         <div className="flex flex-wrap items-center justify-end gap-1.5">
+          <Link
+            href={`/owner/enrollments?course=${course.id}`}
+            className={buttonClass({ variant: "ghost", size: "sm" })}
+          >
+            <Users className="h-3.5 w-3.5" aria-hidden="true" />
+            تسجيل الطلاب
+          </Link>
           <Button
             size="sm"
             variant="ghost"

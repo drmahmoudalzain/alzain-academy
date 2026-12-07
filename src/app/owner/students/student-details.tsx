@@ -32,6 +32,10 @@ import {
   type OwnerStudentCourse,
   type StudentEnrollment,
 } from "@/lib/owner/students";
+import {
+  removeEnrollment,
+  setEnrollmentStatus,
+} from "@/lib/owner/enrollments";
 import { getSupabaseClient } from "@/lib/supabase";
 
 function courseMatchesStudent(
@@ -76,7 +80,7 @@ const TRACK_LABELS: Record<string, string> = {
   grad: "دراسات عليا",
 };
 
-type ActionKey = "enroll" | "transfer" | "track" | "password";
+type ActionKey = "enroll" | "transfer" | "track" | "password" | "status" | "remove";
 
 type Message = { kind: "success" | "error"; text: string };
 
@@ -293,6 +297,60 @@ export function StudentDetailsModal({
     }
   }
 
+  async function toggleEnrollmentStatus(enrollment: StudentEnrollment) {
+    if (busy) return;
+    setBusyAction("status");
+    setMessage(null);
+    try {
+      const outcome = await setEnrollmentStatus({
+        courseId: enrollment.course_id,
+        studentId: profile.id,
+        status: enrollment.status === "active" ? "suspended" : "active",
+      });
+      if (!outcome.ok) {
+        fail(outcome.error);
+        return;
+      }
+      setMessage({
+        kind: "success",
+        text:
+          enrollment.status === "active"
+            ? "تم إيقاف التسجيل."
+            : "تم تفعيل التسجيل.",
+      });
+      await reloadEnrollments();
+      onChanged("تم تحديث حالة التسجيل.");
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  async function removeStudentEnrollment(enrollment: StudentEnrollment) {
+    if (busy) return;
+    setBusyAction("remove");
+    setMessage(null);
+    try {
+      const outcome = await removeEnrollment({
+        courseId: enrollment.course_id,
+        studentId: profile.id,
+      });
+      if (!outcome.ok) {
+        fail(outcome.error);
+        return;
+      }
+      setMessage({
+        kind: "success",
+        text: outcome.suspendedInsteadOfDelete
+          ? "للتسجيل تاريخ محفوظ، فأُوقف بدل الحذف."
+          : "تمت إزالة التسجيل.",
+      });
+      await reloadEnrollments();
+      onChanged("تم تحديث تسجيلات الطالب.");
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
   async function changeTrack() {
     if (busy) return;
     setBusyAction("track");
@@ -486,13 +544,33 @@ export function StudentDetailsModal({
                     {enrollment.course_code || "—"}
                   </span>
                 </span>
-                <Pill
-                  tone={enrollment.status === "active" ? "success" : "neutral"}
-                  size="sm"
-                  dot
-                >
-                  {enrollment.status === "active" ? "نشط" : "موقوف"}
-                </Pill>
+                <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                  <Pill
+                    tone={enrollment.status === "active" ? "success" : "neutral"}
+                    size="sm"
+                    dot
+                  >
+                    {enrollment.status === "active" ? "نشط" : "موقوف"}
+                  </Pill>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={busy}
+                    onClick={() => void toggleEnrollmentStatus(enrollment)}
+                  >
+                    {enrollment.status === "active" ? "إيقاف" : "تفعيل"}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={busy}
+                    className="text-az-danger"
+                    onClick={() => void removeStudentEnrollment(enrollment)}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    إزالة
+                  </Button>
+                </div>
               </li>
             ))}
           </ul>

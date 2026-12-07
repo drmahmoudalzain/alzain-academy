@@ -32,6 +32,7 @@ const ACTIONS: Array<{
 }> = [
   { label: "إضافة مستخدم", icon: UserPlus, href: "/owner/users" },
   { label: "إنشاء مقرر", icon: BookPlus, href: "/owner/courses" },
+  { label: "تسجيل الطلاب", icon: Users, href: "/owner/enrollments" },
   { label: "تحرير الاختبارات", icon: FileText, href: "/owner/exams" },
   {
     label: "الواجبات",
