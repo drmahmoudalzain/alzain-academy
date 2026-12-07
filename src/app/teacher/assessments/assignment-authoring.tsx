@@ -8,13 +8,14 @@ import {
   Loader2,
   Plus,
   RefreshCw,
+  Settings2,
   Trash2,
   WifiOff,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
@@ -487,17 +488,19 @@ export function AssignmentAuthoringPage({
                       <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-3">
                         <Link
                           href={`${editorBasePath}?exam=${item.id}`}
-                          className="inline-flex min-h-8 items-center gap-1 rounded-az-sm bg-az-navy px-3 text-xs font-semibold text-white transition-colors hover:bg-az-navy-mid"
+                          className={buttonClass({ variant: "primary", size: "sm" })}
                         >
                           <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
                           تحرير الأسئلة
                         </Link>
                         <Button
-                          size="sm"
-                          variant="outline"
+                          size="icon"
+                          variant="ghost"
                           onClick={() => openSettings(item)}
+                          aria-label="إعدادات الواجب"
+                          title="إعدادات"
                         >
-                          إعدادات
+                          <Settings2 className="h-4 w-4" aria-hidden="true" />
                         </Button>
                         <Button
                           size="sm"

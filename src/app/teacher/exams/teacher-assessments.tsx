@@ -17,12 +17,14 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Select } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { Pill } from "@/components/ui/pill";
 import {
   ResponsiveTable,
   type TableColumn,
 } from "@/components/ui/responsive-table";
+import { SearchInput } from "@/components/ui/search-input";
 import { SkeletonStatCard, SkeletonTable } from "@/components/ui/skeleton";
 import { StatCard, StatGrid } from "@/components/ui/stat-card";
 import { isBachelorTrack } from "@/lib/auth/track";
@@ -139,19 +141,23 @@ function examColumns(editorBasePath: string): TableColumn<TeacherExam>[] {
   },
   {
     header: "البداية",
+    hideOnCard: true,
     cell: (exam) => (exam.starts_at ? formatAbsoluteTime(exam.starts_at) : "—"),
   },
   {
     header: "النهاية",
+    hideOnCard: true,
     cell: (exam) => (exam.ends_at ? formatAbsoluteTime(exam.ends_at) : "—"),
   },
   {
     header: "المدة",
+    hideOnCard: true,
     cell: (exam) =>
       exam.duration_min ? `${formatCount(exam.duration_min)} د` : "—",
   },
   {
     header: "المحاولات",
+    hideOnCard: true,
     cell: (exam) => formatCount(exam.max_attempts),
   },
   {
@@ -196,6 +202,8 @@ export function TeacherAssessmentsPage({
   const [publishingId, setPublishingId] = useState<number | null>(null);
   const [pendingDelete, setPendingDelete] = useState<TeacherExam | null>(null);
   const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [examQuery, setExamQuery] = useState("");
+  const [examStatus, setExamStatus] = useState("all");
   const [notice, setNotice] = useState<{
     kind: "success" | "error";
     text: string;
@@ -206,6 +214,15 @@ export function TeacherAssessmentsPage({
     (course) => isBachelorTrack(course.track) && !course.archived,
   );
   const bachelorExams = exams.filter((exam) => exam.audience === "bachelor");
+  const visibleExams = bachelorExams.filter((exam) => {
+    if (examStatus === "published" && !exam.is_published) return false;
+    if (examStatus === "draft" && exam.is_published) return false;
+    const search = examQuery.trim().toLowerCase();
+    if (!search) return true;
+    return `${exam.title} ${exam.course_title ?? ""} ${exam.course_code ?? ""}`
+      .toLowerCase()
+      .includes(search);
+  });
   const published = bachelorExams.filter((exam) => exam.is_published).length;
   const pendingTotal = assignments.every(
     (assignment) => assignment.pending !== null,
@@ -484,15 +501,32 @@ export function TeacherAssessmentsPage({
               </Pill>
             </CardHeader>
             <CardContent>
+              <div className="mb-3 grid gap-2 sm:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+                <SearchInput
+                  label="بحث في الاختبارات"
+                  value={examQuery}
+                  onChange={(event) => setExamQuery(event.target.value)}
+                  placeholder="عنوان الاختبار أو المقرر…"
+                />
+                <Select
+                  aria-label="تصفية حسب حالة الاختبار"
+                  value={examStatus}
+                  onChange={(event) => setExamStatus(event.target.value)}
+                >
+                  <option value="all">كل الحالات</option>
+                  <option value="published">المنشورة</option>
+                  <option value="draft">المسودات</option>
+                </Select>
+              </div>
               {loading ? (
                 <SkeletonTable rows={4} />
               ) : (
                 <ResponsiveTable
                   columns={columns}
-                  rows={bachelorExams}
+                  rows={visibleExams}
                   getRowKey={(exam) => String(exam.id)}
                   caption="اختبارات المقررات"
-                  emptyState="لا توجد اختبارات في مقرراتك بعد."
+                  emptyState="لا توجد اختبارات مطابقة."
                 />
               )}
             </CardContent>
