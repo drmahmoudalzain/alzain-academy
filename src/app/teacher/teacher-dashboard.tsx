@@ -374,12 +374,12 @@ export function TeacherDashboardPage() {
                       <li key={action.label}>
                         <Link
                           href={action.href}
-                          className="flex h-full flex-col items-center gap-1.5 rounded-az-md border border-az-line bg-az-subtle px-2 py-3 text-center transition-colors hover:border-az-gold/50 hover:bg-az-gold/10"
+                          className="flex h-full items-center gap-2.5 rounded-az-md border border-az-line bg-az-surface px-3 py-2.5 text-start shadow-az-sm transition-colors hover:border-az-gold/50 hover:bg-az-gold/5"
                         >
-                          <span className="grid h-9 w-9 place-items-center rounded-full bg-az-surface text-az-gold-dark shadow-az-sm">
+                          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-az-gold/10 text-az-gold-dark">
                             <Icon className="h-4 w-4" aria-hidden="true" />
                           </span>
-                          <span className="text-[11px] font-bold text-az-ink">
+                          <span className="text-xs font-bold text-az-ink">
                             {action.label}
                           </span>
                         </Link>

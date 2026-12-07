@@ -428,15 +428,17 @@ export function StudentDashboardPage() {
                       <>
                         <span
                           className={cn(
-                            "grid h-9 w-9 place-items-center rounded-full bg-az-surface shadow-az-sm",
-                            action.href ? "text-az-gold-dark" : "text-az-muted",
+                            "grid h-9 w-9 shrink-0 place-items-center rounded-full",
+                            action.href
+                              ? "bg-az-gold/10 text-az-gold-dark"
+                              : "bg-az-surface text-az-muted",
                           )}
                         >
                           <Icon className="h-4 w-4" aria-hidden="true" />
                         </span>
                         <span
                           className={cn(
-                            "text-[11px] font-bold",
+                            "flex-1 text-[11px] font-bold text-start",
                             action.href ? "text-az-ink" : "text-az-muted",
                           )}
                         >
@@ -450,12 +452,12 @@ export function StudentDashboardPage() {
                         {action.href ? (
                           <Link
                             href={action.href}
-                            className="flex flex-col items-center gap-1.5 rounded-az-md border border-az-gold/30 bg-az-gold/5 px-2 py-3 text-center transition-colors hover:border-az-gold/60 hover:bg-az-gold/10"
+                            className="flex items-center gap-2.5 rounded-az-md border border-az-line bg-az-surface px-3 py-2.5 text-start shadow-az-sm transition-colors hover:border-az-gold/50 hover:bg-az-gold/5"
                           >
                             {content}
                           </Link>
                         ) : (
-                          <div className="flex flex-col items-center gap-1.5 rounded-az-md border border-az-line bg-az-subtle px-2 py-3 text-center">
+                          <div className="flex items-center gap-2.5 rounded-az-md border border-az-line bg-az-subtle px-3 py-2.5 text-start">
                             {content}
                             <Pill tone="neutral" size="sm">
                               قريبًا
