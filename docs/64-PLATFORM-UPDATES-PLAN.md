@@ -46,5 +46,5 @@
 - [x] `npx tsc --noEmit`.
 - [x] `npm run check`.
 - [x] اختبارات SQL للدوال الجديدة.
-- [ ] توثيق وcommit وpush إلى `next`.
-- [ ] نشر Firebase وإعطاء الروابط.
+- [x] توثيق وcommit وpush إلى `next`.
+- [x] نشر Firebase وإعطاء الروابط.
