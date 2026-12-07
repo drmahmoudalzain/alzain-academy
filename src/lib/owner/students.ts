@@ -20,6 +20,8 @@ export type OwnerStudentCourse = {
   code: string;
   title: string;
   archived: boolean;
+  track: string | null;
+  level: number | null;
 };
 
 export type StudentEnrollment = {
@@ -48,7 +50,7 @@ export async function fetchOwnerStudents(): Promise<OwnerStudentsData> {
       .order("name"),
     supabase
       .from("courses")
-      .select("id, code, title, archived")
+      .select("id, code, title, archived, track, level")
       .order("code"),
   ]);
 

@@ -34,6 +34,24 @@ import {
 } from "@/lib/owner/students";
 import { getSupabaseClient } from "@/lib/supabase";
 
+function courseMatchesStudent(
+  course: OwnerStudentCourse,
+  track: string | null,
+  level: number | null,
+): boolean {
+  if (course.level !== null) {
+    if (level === null || Number(course.level) !== Number(level)) {
+      return false;
+    }
+  }
+  const courseTrack = course.track ?? "";
+  if (!courseTrack) return true;
+  if (courseTrack === "bachelor") {
+    return track === "bachelor_m" || track === "bachelor_f";
+  }
+  return track === courseTrack;
+}
+
 const TRACK_OPTIONS = [
   { value: "bachelor_m", label: "بكالوريوس · ذكور" },
   { value: "bachelor_f", label: "بكالوريوس · إناث" },
@@ -106,6 +124,8 @@ export function StudentDetailsModal({
   const [message, setMessage] = useState<Message | null>(null);
 
   const [enrollCourseId, setEnrollCourseId] = useState("");
+  const [enrollEnforceScope, setEnrollEnforceScope] = useState(true);
+  const [enrollIncludeFamily, setEnrollIncludeFamily] = useState(true);
   const [fromCourseId, setFromCourseId] = useState("");
   const [toCourseId, setToCourseId] = useState("");
   const [newTrack, setNewTrack] = useState(
@@ -161,9 +181,11 @@ export function StudentDetailsModal({
         (course) =>
           !activeEnrollments.some(
             (enrollment) => enrollment.course_id === course.id,
-          ),
+          ) &&
+          (!enrollEnforceScope ||
+            courseMatchesStudent(course, profile.track, profile.level)),
       ),
-    [activeCourses, activeEnrollments],
+    [activeCourses, activeEnrollments, enrollEnforceScope, profile],
   );
 
   const transferTargets = useMemo(
@@ -207,6 +229,8 @@ export function StudentDetailsModal({
         {
           p_course_id: Number(enrollCourseId),
           p_identifier: identifier,
+          p_enforce_scope: enrollEnforceScope,
+          p_include_family: enrollIncludeFamily,
         },
       );
 
@@ -494,6 +518,35 @@ export function StudentDetailsModal({
                 ))}
               </Select>
             </Field>
+          </div>
+          <div className="mt-2 space-y-1.5">
+            <label className="flex items-center gap-2 text-[11px] text-az-muted">
+              <input
+                type="checkbox"
+                checked={enrollEnforceScope}
+                onChange={(event) =>
+                  setEnrollEnforceScope(event.target.checked)
+                }
+                className="h-3.5 w-3.5 accent-az-gold"
+              />
+              تطبيق قيود المستوى والمسار
+            </label>
+            <label className="flex items-center gap-2 text-[11px] text-az-muted">
+              <input
+                type="checkbox"
+                checked={enrollIncludeFamily}
+                onChange={(event) =>
+                  setEnrollIncludeFamily(event.target.checked)
+                }
+                className="h-3.5 w-3.5 accent-az-gold"
+              />
+              تسجيل الأصل والفرع المناسب
+            </label>
+            {!enrollEnforceScope ? (
+              <p className="rounded-az-sm border border-az-warn/25 bg-az-warn-bg px-2 py-1.5 text-[10px] leading-5 text-az-warn">
+                وضع الاستثناء: يمكن تسجيل الطالب في مقرر خارج مستوىه أو مساره.
+              </p>
+            ) : null}
           </div>
           <Button
             size="sm"

@@ -2667,8 +2667,30 @@ export type Database = {
         Args: { p_expected_auth_id?: string; p_user_id: number }
         Returns: Json
       }
+      management_bulk_enroll_students: {
+        Args: {
+          p_all_matching?: boolean
+          p_archive?: boolean
+          p_course_ids: number[]
+          p_enforce_scope?: boolean
+          p_include_family?: boolean
+          p_level_filter?: number | null
+          p_notify?: boolean
+          p_reactivate?: boolean
+          p_search?: string | null
+          p_student_ids?: number[] | null
+          p_track_filter?: string | null
+        }
+        Returns: Json
+      }
       management_enroll_student: {
-        Args: { p_course_id: number; p_identifier: string }
+        Args: {
+          p_course_id: number
+          p_enforce_scope?: boolean
+          p_identifier: string
+          p_include_family?: boolean
+          p_notify?: boolean
+        }
         Returns: Json
       }
       management_enroll_student_in_track: {
