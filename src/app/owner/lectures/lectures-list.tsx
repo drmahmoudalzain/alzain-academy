@@ -12,6 +12,7 @@ import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Field } from "@/components/ui/field";
 import { Input, Select } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { Pill, type PillTone } from "@/components/ui/pill";
@@ -19,6 +20,7 @@ import {
   ResponsiveTable,
   type TableColumn,
 } from "@/components/ui/responsive-table";
+import { SearchInput } from "@/components/ui/search-input";
 import { SkeletonTable } from "@/components/ui/skeleton";
 import { cn } from "@/lib/cn";
 import { formatAbsoluteTime, formatCount } from "@/lib/owner/format";
@@ -133,6 +135,7 @@ export function LecturesList() {
   const [courseId, setCourseId] = useState("all");
   const [type, setType] = useState("all");
   const [attendance, setAttendance] = useState("all");
+  const [query, setQuery] = useState("");
   const [formOpen, setFormOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<OwnerLecture | null>(null);
   const [deleteCounts, setDeleteCounts] = useState<Record<string, number>>({});
@@ -159,6 +162,8 @@ export function LecturesList() {
   const loading = status === "loading";
 
   const filtered = useMemo(() => {
+    const search = query.trim().toLowerCase();
+
     return lectures.filter((lecture) => {
       if (courseId !== "all" && String(lecture.course_id) !== courseId) {
         return false;
@@ -176,9 +181,15 @@ export function LecturesList() {
         return false;
       }
 
+      if (search) {
+        const haystack =
+          `${lecture.title} ${lecture.course_title ?? ""} ${lecture.course_code ?? ""}`.toLowerCase();
+        if (!haystack.includes(search)) return false;
+      }
+
       return true;
     });
-  }, [lectures, courseId, type, attendance]);
+  }, [lectures, courseId, type, attendance, query]);
 
   function handleLectureSaved(message: string) {
     setFormOpen(false);
@@ -380,14 +391,14 @@ export function LecturesList() {
             التحضير
           </Button>
           <Button
-            size="sm"
+            size="icon"
             variant="ghost"
             onClick={() => void openDelete(lecture)}
             aria-label={`حذف محاضرة ${lecture.title} نهائيًا`}
-            className="whitespace-nowrap text-az-danger"
+            title="حذف"
+            className="text-az-danger"
           >
             <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-            حذف
           </Button>
         </div>
       ),
@@ -425,57 +436,78 @@ export function LecturesList() {
         </CardHeader>
 
         <CardContent>
-          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-            <Select
-              aria-label="تصفية حسب المقرر"
-              value={courseId}
-              onChange={(event) => setCourseId(event.target.value)}
-            >
-              <option value="all">كل المقررات</option>
-              {courses.map((course) => (
-                <option key={course.id} value={course.id}>
-                  {course.code} — {course.title}
-                </option>
-              ))}
-            </Select>
-
-            <Select
-              aria-label="تصفية حسب نوع المحاضرة"
-              value={type}
-              onChange={(event) => setType(event.target.value)}
-            >
-              <option value="all">كل الأنواع</option>
-              <option value="direct">مباشر</option>
-              <option value="online">أونلاين</option>
-              <option value="recorded">مسجل</option>
-            </Select>
-
-            <Select
-              aria-label="تصفية حسب التحضير"
-              value={attendance}
-              onChange={(event) => setAttendance(event.target.value)}
-              disabled={!attendanceAvailable}
-            >
-              <option value="all">كل حالات التحضير</option>
-              <option value="with">عليها تحضير</option>
-              <option value="none">بدون تحضير</option>
-            </Select>
-
-            <Button
-              variant="outline"
-              onClick={() => void refresh()}
-              disabled={loading}
-              aria-busy={loading}
-              className="w-full"
-            >
-              <RefreshCw
-                className={
-                  loading ? "h-3.5 w-3.5 animate-spin" : "h-3.5 w-3.5"
-                }
-                aria-hidden="true"
+          <div className="grid gap-2 md:grid-cols-2 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
+            <Field id="lecture-search" label="بحث">
+              <SearchInput
+                id="lecture-search"
+                label="بحث في المحاضرات"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="عنوان المحاضرة أو المقرر…"
               />
-              تحديث
-            </Button>
+            </Field>
+
+            <Field id="lecture-course-filter" label="المقرر">
+              <Select
+                id="lecture-course-filter"
+                aria-label="تصفية حسب المقرر"
+                value={courseId}
+                onChange={(event) => setCourseId(event.target.value)}
+              >
+                <option value="all">كل المقررات</option>
+                {courses.map((course) => (
+                  <option key={course.id} value={course.id}>
+                    {course.code} — {course.title}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+
+            <Field id="lecture-type-filter" label="النوع">
+              <Select
+                id="lecture-type-filter"
+                aria-label="تصفية حسب نوع المحاضرة"
+                value={type}
+                onChange={(event) => setType(event.target.value)}
+              >
+                <option value="all">كل الأنواع</option>
+                <option value="direct">مباشر</option>
+                <option value="online">أونلاين</option>
+                <option value="recorded">مسجل</option>
+              </Select>
+            </Field>
+
+            <Field id="lecture-attendance-filter" label="التحضير">
+              <Select
+                id="lecture-attendance-filter"
+                aria-label="تصفية حسب التحضير"
+                value={attendance}
+                onChange={(event) => setAttendance(event.target.value)}
+                disabled={!attendanceAvailable}
+              >
+                <option value="all">كل حالات التحضير</option>
+                <option value="with">عليها تحضير</option>
+                <option value="none">بدون تحضير</option>
+              </Select>
+            </Field>
+
+            <div className="flex items-end">
+              <Button
+                variant="outline"
+                onClick={() => void refresh()}
+                disabled={loading}
+                aria-busy={loading}
+                className="w-full"
+              >
+                <RefreshCw
+                  className={
+                    loading ? "h-3.5 w-3.5 animate-spin" : "h-3.5 w-3.5"
+                  }
+                  aria-hidden="true"
+                />
+                تحديث
+              </Button>
+            </div>
           </div>
 
           {!attendanceAvailable && status === "ready" ? (

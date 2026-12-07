@@ -16,6 +16,7 @@ import { useMemo, useState } from "react";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Field } from "@/components/ui/field";
 import { Select } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { Pill } from "@/components/ui/pill";
@@ -325,31 +326,30 @@ export function CoursesList() {
           </Button>
 
           <Button
-            size="sm"
-            variant={course.archived ? "ghost" : "danger"}
+            size="icon"
+            variant="ghost"
             disabled={busy}
             onClick={() => setPending(course)}
             aria-label={`${course.archived ? "استرجاع" : "أرشفة"} مقرر ${course.title}`}
-            className="whitespace-nowrap"
+            title={course.archived ? "استرجاع" : "أرشفة"}
           >
             {course.archived ? (
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
             ) : (
               <Archive className="h-3.5 w-3.5" aria-hidden="true" />
             )}
-            {course.archived ? "استرجاع" : "أرشفة"}
           </Button>
 
           <Button
-            size="sm"
+            size="icon"
             variant="ghost"
             disabled={busy}
             onClick={() => void openDelete(course)}
             aria-label={`حذف مقرر ${course.title} نهائيًا`}
-            className="whitespace-nowrap text-az-danger"
+            title="حذف"
+            className="text-az-danger"
           >
             <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-            حذف
           </Button>
         </div>
       ),
@@ -408,54 +408,64 @@ export function CoursesList() {
         </CardHeader>
 
         <CardContent>
-          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
-            <SearchInput
-              wrapperClassName="sm:col-span-2 lg:col-span-2"
-              label="بحث في المقررات"
-              placeholder="بحث بالعنوان أو الرمز أو الأستاذ…"
-              autoComplete="off"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-            />
-
-            <Select
-              aria-label="تصفية حسب المسار"
-              value={track}
-              onChange={(event) => setTrack(event.target.value)}
-            >
-              <option value="all">كل المسارات</option>
-              {Object.entries(TRACK_LABELS).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </Select>
-
-            <Select
-              aria-label="تصفية حسب حالة الأرشفة"
-              value={archiveState}
-              onChange={(event) => setArchiveState(event.target.value)}
-            >
-              <option value="active">النشطة</option>
-              <option value="archived">المؤرشفة</option>
-              <option value="all">الكل</option>
-            </Select>
-
-            <Button
-              variant="outline"
-              onClick={() => void refresh()}
-              disabled={loading || busy}
-              aria-busy={loading}
-              className="w-full"
-            >
-              <RefreshCw
-                className={
-                  loading ? "h-3.5 w-3.5 animate-spin" : "h-3.5 w-3.5"
-                }
-                aria-hidden="true"
+          <div className="grid gap-2 md:grid-cols-2 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
+            <Field id="course-search" label="بحث">
+              <SearchInput
+                id="course-search"
+                label="بحث في المقررات"
+                placeholder="بحث بالعنوان أو الرمز أو الأستاذ…"
+                autoComplete="off"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
               />
-              تحديث
-            </Button>
+            </Field>
+
+            <Field id="course-track-filter" label="المسار">
+              <Select
+                id="course-track-filter"
+                aria-label="تصفية حسب المسار"
+                value={track}
+                onChange={(event) => setTrack(event.target.value)}
+              >
+                <option value="all">كل المسارات</option>
+                {Object.entries(TRACK_LABELS).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+
+            <Field id="course-archive-filter" label="الحالة">
+              <Select
+                id="course-archive-filter"
+                aria-label="تصفية حسب حالة الأرشفة"
+                value={archiveState}
+                onChange={(event) => setArchiveState(event.target.value)}
+              >
+                <option value="active">النشطة</option>
+                <option value="archived">المؤرشفة</option>
+                <option value="all">الكل</option>
+              </Select>
+            </Field>
+
+            <div className="flex items-end">
+              <Button
+                variant="outline"
+                onClick={() => void refresh()}
+                disabled={loading || busy}
+                aria-busy={loading}
+                className="w-full"
+              >
+                <RefreshCw
+                  className={
+                    loading ? "h-3.5 w-3.5 animate-spin" : "h-3.5 w-3.5"
+                  }
+                  aria-hidden="true"
+                />
+                تحديث
+              </Button>
+            </div>
           </div>
 
           {notice ? (
