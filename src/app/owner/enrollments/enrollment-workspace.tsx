@@ -58,6 +58,11 @@ function levelLabel(value: number | null | undefined) {
   return value ? `المستوى ${LEVEL_LABELS[value] ?? value}` : "بلا مستوى";
 }
 
+function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  return `${parts[0]?.[0] ?? ""}${parts[1]?.[0] ?? ""}` || "؟";
+}
+
 function courseLabel(course: EnrollmentCourse) {
   return `${course.code} — ${course.title} · ${trackLabel(course.track)} · ${levelLabel(course.level)}`;
 }
@@ -403,6 +408,24 @@ export function EnrollmentWorkspace() {
         </div>
       ) : null}
 
+      <div className="grid gap-2 sm:grid-cols-3">
+        <SummaryTile
+          label="المقررات المحددة"
+          value={selectedCourses.length}
+          hint={primaryCourse ? primaryCourse.code : "اختر مقررًا"}
+        />
+        <SummaryTile
+          label="الطلاب المطابقون"
+          value={filteredStudents.length}
+          hint={enforceScope ? "داخل نطاق المقرر" : "كل الطلاب"}
+        />
+        <SummaryTile
+          label="المحددون للتسجيل"
+          value={selectedStudentIds.size}
+          hint="قابل للتعديل قبل التنفيذ"
+        />
+      </div>
+
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:items-start">
         <div className="space-y-4">
           <Card>
@@ -471,36 +494,45 @@ export function EnrollmentWorkspace() {
             </CardHeader>
             <CardContent>
               <div className="grid gap-2 sm:grid-cols-[1.4fr_1fr_1fr]">
-                <SearchInput
-                  label="بحث عن طالب"
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                  placeholder="الاسم أو رمز المنصة أو الرقم الجامعي"
-                />
-                <Select
-                  aria-label="فلتر المسار"
-                  value={trackFilter}
-                  onChange={(event) => setTrackFilter(event.target.value)}
-                >
-                  <option value="all">كل المسارات</option>
-                  {Object.entries(TRACK_LABELS).map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </Select>
-                <Select
-                  aria-label="فلتر المستوى"
-                  value={levelFilter}
-                  onChange={(event) => setLevelFilter(event.target.value)}
-                >
-                  <option value="all">كل المستويات</option>
-                  {Object.entries(LEVEL_LABELS).map(([value, label]) => (
-                    <option key={value} value={value}>
-                      المستوى {label}
-                    </option>
-                  ))}
-                </Select>
+                <Field id="enrollment-search" label="بحث">
+                  <SearchInput
+                    id="enrollment-search"
+                    label="بحث عن طالب"
+                    value={search}
+                    onChange={(event) => setSearch(event.target.value)}
+                    placeholder="الاسم أو رمز المنصة أو الرقم الجامعي"
+                  />
+                </Field>
+                <Field id="enrollment-track-filter" label="المسار">
+                  <Select
+                    id="enrollment-track-filter"
+                    aria-label="فلتر المسار"
+                    value={trackFilter}
+                    onChange={(event) => setTrackFilter(event.target.value)}
+                  >
+                    <option value="all">كل المسارات</option>
+                    {Object.entries(TRACK_LABELS).map(([value, label]) => (
+                      <option key={value} value={value}>
+                        {label}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+                <Field id="enrollment-level-filter" label="المستوى">
+                  <Select
+                    id="enrollment-level-filter"
+                    aria-label="فلتر المستوى"
+                    value={levelFilter}
+                    onChange={(event) => setLevelFilter(event.target.value)}
+                  >
+                    <option value="all">كل المستويات</option>
+                    {Object.entries(LEVEL_LABELS).map(([value, label]) => (
+                      <option key={value} value={value}>
+                        المستوى {label}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
               </div>
 
               <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -538,7 +570,7 @@ export function EnrollmentWorkspace() {
                       <li
                         key={student.id}
                         className={cn(
-                          "flex flex-wrap items-center gap-3 px-3 py-2.5",
+                          "flex flex-wrap items-center gap-2.5 px-3 py-2",
                           isSelected && "bg-az-gold/[0.05]",
                         )}
                       >
@@ -549,6 +581,9 @@ export function EnrollmentWorkspace() {
                           aria-label={`تحديد ${student.name}`}
                           className="h-3.5 w-3.5 accent-az-gold"
                         />
+                        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-az-navy/5 text-[10px] font-bold text-az-navy">
+                          {initials(student.name)}
+                        </span>
                         <div className="min-w-0 flex-1">
                           <p className="text-xs font-bold text-az-ink">
                             {student.name}
@@ -711,6 +746,26 @@ export function EnrollmentWorkspace() {
           </div>
         </aside>
       </div>
+    </div>
+  );
+}
+
+function SummaryTile({
+  label,
+  value,
+  hint,
+}: {
+  label: string;
+  value: number;
+  hint: string;
+}) {
+  return (
+    <div className="rounded-az-md border border-az-line bg-az-surface px-3 py-2 shadow-az-sm">
+      <p className="text-[10px] font-semibold text-az-muted">{label}</p>
+      <p className="mt-0.5 text-lg font-bold text-az-ink">
+        {formatCount(value)}
+      </p>
+      <p className="mt-0.5 text-[10px] text-az-muted">{hint}</p>
     </div>
   );
 }
