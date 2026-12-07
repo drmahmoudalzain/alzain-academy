@@ -12,16 +12,19 @@ export type ButtonVariant =
 export type ButtonSize = "sm" | "md" | "lg" | "icon";
 
 const base =
-  "inline-flex items-center justify-center gap-2 rounded-az-sm font-semibold transition-colors disabled:pointer-events-none disabled:opacity-50";
+  "inline-flex items-center justify-center gap-2 rounded-az-sm font-semibold transition-all active:translate-y-px disabled:pointer-events-none disabled:opacity-50";
 
 const variants: Record<ButtonVariant, string> = {
-  primary: "bg-az-navy text-white hover:bg-az-navy-mid",
-  gold: "bg-az-gold text-az-navy-deep hover:bg-az-gold-light",
+  primary:
+    "bg-az-navy text-white shadow-az-sm hover:bg-az-navy-mid hover:shadow-az-md",
+  gold: "bg-az-gold text-az-navy-deep shadow-az-sm hover:bg-az-gold-light hover:shadow-az-md",
   outline:
-    "border border-az-line bg-az-surface text-az-ink hover:border-az-line-strong hover:bg-az-subtle",
+    "border border-az-line bg-az-surface text-az-ink shadow-az-sm hover:border-az-line-strong hover:bg-az-subtle hover:shadow-az-md",
   ghost: "text-az-ink hover:bg-az-subtle",
-  danger: "bg-az-danger text-white hover:opacity-90",
-  success: "bg-az-ok text-white hover:opacity-90",
+  danger:
+    "bg-az-danger text-white shadow-az-sm hover:opacity-90 hover:shadow-az-md",
+  success:
+    "bg-az-ok text-white shadow-az-sm hover:opacity-90 hover:shadow-az-md",
 };
 
 const sizes: Record<ButtonSize, string> = {

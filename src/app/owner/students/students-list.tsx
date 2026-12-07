@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Select } from "@/components/ui/input";
 import { Pill } from "@/components/ui/pill";
 import {
   ResponsiveTable,
@@ -74,32 +75,9 @@ function StatusPill({ active }: { active: boolean }) {
   );
 }
 
-type FilterTabProps = {
-  label: string;
-  count: number;
-  active: boolean;
-  onClick: () => void;
-};
-
-function FilterTab({ label, count, active, onClick }: FilterTabProps) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={active}
-      className={cn(
-        "inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors",
-        active
-          ? "border-az-gold bg-az-gold/10 text-az-ink"
-          : "border-az-line bg-az-surface text-az-muted hover:border-az-line-strong hover:text-az-ink",
-      )}
-    >
-      {label}
-      <span className="rounded-full bg-az-subtle px-1.5 text-[10px] font-bold text-az-muted">
-        {formatCount(count)}
-      </span>
-    </button>
-  );
+function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  return `${parts[0]?.[0] ?? ""}${parts[1]?.[0] ?? ""}` || "؟";
 }
 
 const COLUMNS: TableColumn<OwnerStudent>[] = [
@@ -107,20 +85,28 @@ const COLUMNS: TableColumn<OwnerStudent>[] = [
     header: "الطالب",
     primary: true,
     cell: (student) => (
-      <span className="block">
-        <span className="block font-semibold">{student.name || "—"}</span>
-        <span
-          lang="en"
-          dir="ltr"
-          className="mt-0.5 block text-[11px] font-medium text-az-muted"
-        >
-          {student.platform_id || "—"}
+      <span className="flex items-center gap-2.5">
+        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-az-navy/5 text-[10px] font-bold text-az-navy">
+          {initials(student.name)}
+        </span>
+        <span className="min-w-0">
+          <span className="block truncate font-semibold">
+            {student.name || "—"}
+          </span>
+          <span
+            lang="en"
+            dir="ltr"
+            className="block text-[10px] font-medium text-az-muted"
+          >
+            {student.platform_id || "—"}
+          </span>
         </span>
       </span>
     ),
   },
   {
     header: "البريد",
+    hideOnCard: true,
     cell: (student) => (
       <span lang="en" dir="ltr">
         {student.email || "—"}
@@ -145,6 +131,7 @@ const COLUMNS: TableColumn<OwnerStudent>[] = [
   },
   {
     header: "النوع",
+    hideOnCard: true,
     cell: (student) => genderLabel(student.gender),
   },
   {
@@ -194,31 +181,6 @@ export function StudentsList() {
     });
   }, [students, query, track, level]);
 
-  const trackCounts = useMemo(() => {
-    const counts: Record<string, number> = { all: students.length };
-    for (const student of students) {
-      const key = student.track ?? "none";
-      counts[key] = (counts[key] ?? 0) + 1;
-    }
-    return counts;
-  }, [students]);
-
-  const levelCounts = useMemo(() => {
-    const counts: Record<string, number> = {
-      all: students.length,
-      none: 0,
-    };
-    for (const student of students) {
-      if (student.level === null) {
-        counts.none += 1;
-      } else {
-        const key = String(student.level);
-        counts[key] = (counts[key] ?? 0) + 1;
-      }
-    }
-    return counts;
-  }, [students]);
-
   const columns: TableColumn<OwnerStudent>[] = [
     ...COLUMNS,
     {
@@ -226,7 +188,7 @@ export function StudentsList() {
       cell: (student) => (
         <Button
           size="sm"
-          variant="ghost"
+          variant="outline"
           onClick={() => setSelected(student)}
           aria-label={`عرض بيانات ${student.name}`}
           className="whitespace-nowrap"
@@ -263,7 +225,7 @@ export function StudentsList() {
         </CardHeader>
 
         <CardContent>
-          <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
+          <div className="grid gap-2 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
             <SearchInput
               label="بحث في الطلاب"
               placeholder="بحث بالاسم أو البريد أو الرمز أو الرقم الجامعي…"
@@ -271,7 +233,28 @@ export function StudentsList() {
               value={query}
               onChange={(event) => setQuery(event.target.value)}
             />
-
+            <Select
+              aria-label="تصفية حسب المسار"
+              value={track}
+              onChange={(event) => setTrack(event.target.value)}
+            >
+              {TRACK_TABS.map((tab) => (
+                <option key={tab.value} value={tab.value}>
+                  {tab.label}
+                </option>
+              ))}
+            </Select>
+            <Select
+              aria-label="تصفية حسب المستوى"
+              value={level}
+              onChange={(event) => setLevel(event.target.value)}
+            >
+              {LEVEL_TABS.map((tab) => (
+                <option key={tab.value} value={tab.value}>
+                  {tab.label}
+                </option>
+              ))}
+            </Select>
             <Button
               variant="outline"
               onClick={() => void refresh()}
@@ -286,50 +269,6 @@ export function StudentsList() {
               />
               تحديث
             </Button>
-          </div>
-
-          <div className="mt-4 space-y-3">
-            <div>
-              <p className="mb-2 text-[11px] font-semibold text-az-muted">
-                المسار
-              </p>
-              <div
-                className="flex flex-wrap gap-2"
-                role="group"
-                aria-label="تصفية حسب المسار"
-              >
-                {TRACK_TABS.map((tab) => (
-                  <FilterTab
-                    key={tab.value}
-                    label={tab.label}
-                    count={trackCounts[tab.value] ?? 0}
-                    active={track === tab.value}
-                    onClick={() => setTrack(tab.value)}
-                  />
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <p className="mb-2 text-[11px] font-semibold text-az-muted">
-                المستوى
-              </p>
-              <div
-                className="flex flex-wrap gap-2"
-                role="group"
-                aria-label="تصفية حسب المستوى"
-              >
-                {LEVEL_TABS.map((tab) => (
-                  <FilterTab
-                    key={tab.value}
-                    label={tab.label}
-                    count={levelCounts[tab.value] ?? 0}
-                    active={level === tab.value}
-                    onClick={() => setLevel(tab.value)}
-                  />
-                ))}
-              </div>
-            </div>
           </div>
 
           {notice ? (
