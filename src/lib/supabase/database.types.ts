@@ -2326,11 +2326,14 @@ export type Database = {
       }
       academic_owner_enroll_in_semester: {
         Args: {
-          p_course_id?: number
-          p_level?: number
+          p_course_id?: number | null
+          p_enforce_scope?: boolean
+          p_include_family?: boolean
+          p_level?: number | null
+          p_notify?: boolean
           p_semester_id: number
           p_student_id: number
-          p_track?: string
+          p_track?: string | null
         }
         Returns: Json
       }

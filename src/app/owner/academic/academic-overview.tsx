@@ -30,6 +30,7 @@ import { formatCount, formatDate } from "@/lib/owner/format";
 import { useAcademicOverview } from "@/lib/owner/use-academic-overview";
 import { CourseResults } from "./course-results";
 import { GraduationArchive } from "./graduation-archive";
+import { SemesterEnrollment } from "./semester-enrollment";
 
 const TERM_LABELS: Record<number, string> = { 1: "الأول", 2: "الثاني" };
 
@@ -283,6 +284,12 @@ export function AcademicOverviewPage() {
               ) : null}
             </CardContent>
           </Card>
+
+          <SemesterEnrollment
+            semesters={data?.semesters ?? []}
+            years={data?.years ?? []}
+            onChanged={() => void reload()}
+          />
 
           <CourseResults
             years={data?.years ?? []}

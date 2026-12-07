@@ -221,6 +221,54 @@ export async function enrollStudentByIdentifier(input: {
   return { ok: true, name: String(raw.data?.name ?? "") };
 }
 
+export async function enrollInSemester(input: {
+  semesterId: number;
+  studentId: number;
+  courseId?: number | null;
+  track?: string | null;
+  level?: number | null;
+  enforceScope?: boolean;
+  includeFamily?: boolean;
+  notify?: boolean;
+}): Promise<{ ok: true; added: number } | { ok: false; error: string }> {
+  const { data, error } = await getSupabaseClient().rpc(
+    "academic_owner_enroll_in_semester",
+    {
+      p_semester_id: input.semesterId,
+      p_student_id: input.studentId,
+      p_course_id: input.courseId ?? null,
+      p_track: input.track ?? null,
+      p_level: input.level ?? null,
+      p_enforce_scope: input.enforceScope ?? true,
+      p_include_family: input.includeFamily ?? true,
+      p_notify: input.notify ?? true,
+    },
+  );
+
+  if (error) {
+    return { ok: false, error: "تعذّر تسجيل الطالب في الفصل." };
+  }
+
+  const raw = data as {
+    ok?: boolean;
+    error?: string;
+    data?: { added?: number };
+  } | null;
+
+  if (raw?.ok !== true) {
+    const key = String(raw?.error ?? "");
+    if (key === "course_scope_mismatch") {
+      return {
+        ok: false,
+        error: "المقرر خارج مستوى الطالب أو مساره. عطّل قيود النطاق عند الحاجة.",
+      };
+    }
+    return { ok: false, error: key || "تعذّر تسجيل الطالب في الفصل." };
+  }
+
+  return { ok: true, added: Number(raw.data?.added ?? 0) };
+}
+
 export async function setEnrollmentStatus(input: {
   courseId: number;
   studentId: number;
