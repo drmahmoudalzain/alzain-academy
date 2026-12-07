@@ -18,6 +18,7 @@ import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Field } from "@/components/ui/field";
 import { Select } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { Pill } from "@/components/ui/pill";
@@ -83,6 +84,11 @@ function StatusPill({ active }: { active: boolean }) {
   );
 }
 
+function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  return `${parts[0]?.[0] ?? ""}${parts[1]?.[0] ?? ""}` || "؟";
+}
+
 type UserActionsProps = {
   user: OwnerUser;
   disabled: boolean;
@@ -103,10 +109,10 @@ function UserActions({
   onDelete,
 }: UserActionsProps) {
   return (
-    <div className="flex flex-wrap items-center justify-end gap-1.5">
+    <div className="flex flex-wrap items-center justify-end gap-1">
       <Button
         size="sm"
-        variant="ghost"
+        variant="outline"
         disabled={disabled}
         onClick={() => onEdit(user)}
         aria-label={`تعديل ${user.name}`}
@@ -117,58 +123,55 @@ function UserActions({
       </Button>
 
       <Button
-        size="sm"
+        size="icon"
         variant="ghost"
         disabled={disabled}
         onClick={() => onToggle(user)}
         aria-label={`${user.is_active ? "تعطيل" : "تفعيل"} حساب ${user.name}`}
-        className="whitespace-nowrap"
+        title={user.is_active ? "تعطيل الحساب" : "تفعيل الحساب"}
       >
         {user.is_active ? (
           <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
         ) : (
           <Eye className="h-3.5 w-3.5" aria-hidden="true" />
         )}
-        {user.is_active ? "تعطيل" : "تفعيل"}
       </Button>
 
       <Button
-        size="sm"
-        variant="ghost"
-        disabled={disabled}
-        onClick={() => onDelete(user)}
-        aria-label={`حذف ${user.name}`}
-        className="whitespace-nowrap text-az-danger"
-      >
-        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-        حذف
-      </Button>
-
-      <Button
-        size="sm"
+        size="icon"
         variant="ghost"
         disabled={disabled}
         onClick={() => onReset(user)}
         aria-label={`إعادة تعيين كلمة مرور ${user.name}`}
-        className="whitespace-nowrap"
+        title="إعادة تعيين كلمة المرور"
       >
         <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
-        كلمة المرور
       </Button>
 
       {!user.auth_id ? (
         <Button
-          size="sm"
+          size="icon"
           variant="ghost"
           disabled={disabled}
           onClick={() => onEnsure(user)}
           aria-label={`إنشاء حساب دخول ${user.name}`}
-          className="whitespace-nowrap"
+          title="إنشاء حساب دخول"
         >
           <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-          إنشاء دخول
         </Button>
       ) : null}
+
+      <Button
+        size="icon"
+        variant="ghost"
+        disabled={disabled}
+        onClick={() => onDelete(user)}
+        aria-label={`حذف ${user.name}`}
+        title="حذف"
+        className="text-az-danger"
+      >
+        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+      </Button>
     </div>
   );
 }
@@ -178,20 +181,28 @@ const BASE_COLUMNS: TableColumn<OwnerUser>[] = [
     header: "الاسم والرمز",
     primary: true,
     cell: (user) => (
-      <span className="block">
-        <span className="block font-semibold">{user.name || "—"}</span>
-        <span
-          lang="en"
-          dir="ltr"
-          className="mt-0.5 block text-[11px] font-medium text-az-muted"
-        >
-          {user.platform_id || "—"}
+      <span className="flex items-center gap-2.5">
+        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-az-navy/5 text-[10px] font-bold text-az-navy">
+          {initials(user.name)}
+        </span>
+        <span className="min-w-0">
+          <span className="block truncate font-semibold">
+            {user.name || "—"}
+          </span>
+          <span
+            lang="en"
+            dir="ltr"
+            className="block text-[10px] font-medium text-az-muted"
+          >
+            {user.platform_id || "—"}
+          </span>
         </span>
       </span>
     ),
   },
   {
     header: "البريد",
+    hideOnCard: true,
     cell: (user) => (
       <span lang="en" dir="ltr">
         {user.email || "—"}
@@ -216,9 +227,21 @@ const BASE_COLUMNS: TableColumn<OwnerUser>[] = [
   },
   {
     header: "تاريخ الإنشاء",
+    hideOnCard: true,
     cell: (user) => formatDate(user.created_at),
   },
 ];
+
+function SummaryTile({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="rounded-az-md border border-az-line bg-az-surface px-3 py-2 shadow-az-sm">
+      <p className="text-[10px] font-semibold text-az-muted">{label}</p>
+      <p className="mt-0.5 text-lg font-bold text-az-ink">
+        {formatCount(value)}
+      </p>
+    </div>
+  );
+}
 
 function pendingTitle(pending: PendingAction | null): string {
   if (!pending) return "";
@@ -261,6 +284,9 @@ export function UsersList() {
   const [deleteTarget, setDeleteTarget] = useState<OwnerUser | null>(null);
 
   const busy = busyUserId !== null;
+  const activeUsers = users.filter((user) => user.is_active).length;
+  const suspendedUsers = users.length - activeUsers;
+  const staffUsers = users.filter((user) => user.role !== "student").length;
 
   const filtered = useMemo(() => {
     const search = query.trim().toLowerCase();
@@ -430,6 +456,15 @@ export function UsersList() {
         </Button>
       </div>
 
+      {status === "ready" ? (
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          <SummaryTile label="إجمالي المستخدمين" value={users.length} />
+          <SummaryTile label="الحسابات النشطة" value={activeUsers} />
+          <SummaryTile label="الحسابات الموقوفة" value={suspendedUsers} />
+          <SummaryTile label="الموظفون والأساتذة" value={staffUsers} />
+        </div>
+      ) : null}
+
       <Card>
         <CardHeader>
           <CardTitle>قائمة المستخدمين</CardTitle>
@@ -441,52 +476,62 @@ export function UsersList() {
         </CardHeader>
 
         <CardContent>
-          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
-            <SearchInput
-              wrapperClassName="sm:col-span-2 lg:col-span-2"
-              label="بحث في المستخدمين"
-              placeholder="بحث بالاسم أو البريد أو الرمز…"
-              autoComplete="off"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-            />
-
-            <Select
-              aria-label="تصفية حسب الدور"
-              value={role}
-              onChange={(event) => setRole(event.target.value)}
-            >
-              <option value="all">كل الأدوار</option>
-              <option value="teacher">الأساتذة</option>
-              <option value="assistant">المساعدون</option>
-              <option value="student">الطلاب</option>
-            </Select>
-
-            <Select
-              aria-label="تصفية حسب الحالة"
-              value={accountState}
-              onChange={(event) => setAccountState(event.target.value)}
-            >
-              <option value="all">كل الحالات</option>
-              <option value="active">نشطون</option>
-              <option value="suspended">موقوفون</option>
-            </Select>
-
-            <Button
-              variant="outline"
-              onClick={() => void refresh()}
-              disabled={loading || busy}
-              aria-busy={loading}
-              className="w-full"
-            >
-              <RefreshCw
-                className={
-                  loading ? "h-3.5 w-3.5 animate-spin" : "h-3.5 w-3.5"
-                }
-                aria-hidden="true"
+          <div className="grid gap-2 md:grid-cols-2 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
+            <Field id="user-search" label="بحث">
+              <SearchInput
+                id="user-search"
+                label="بحث في المستخدمين"
+                placeholder="بحث بالاسم أو البريد أو الرمز…"
+                autoComplete="off"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
               />
-              تحديث
-            </Button>
+            </Field>
+
+            <Field id="user-role-filter" label="الدور">
+              <Select
+                id="user-role-filter"
+                aria-label="تصفية حسب الدور"
+                value={role}
+                onChange={(event) => setRole(event.target.value)}
+              >
+                <option value="all">كل الأدوار</option>
+                <option value="teacher">الأساتذة</option>
+                <option value="assistant">المساعدون</option>
+                <option value="student">الطلاب</option>
+              </Select>
+            </Field>
+
+            <Field id="user-state-filter" label="الحالة">
+              <Select
+                id="user-state-filter"
+                aria-label="تصفية حسب الحالة"
+                value={accountState}
+                onChange={(event) => setAccountState(event.target.value)}
+              >
+                <option value="all">كل الحالات</option>
+                <option value="active">نشطون</option>
+                <option value="suspended">موقوفون</option>
+              </Select>
+            </Field>
+
+            <div className="flex items-end">
+              <Button
+                variant="outline"
+                onClick={() => void refresh()}
+                disabled={loading || busy}
+                aria-busy={loading}
+                className="w-full"
+              >
+                <RefreshCw
+                  className={
+                    loading ? "h-3.5 w-3.5 animate-spin" : "h-3.5 w-3.5"
+                  }
+                  aria-hidden="true"
+                />
+                تحديث
+              </Button>
+            </div>
           </div>
 
           {notice ? (
