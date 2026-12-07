@@ -14,6 +14,7 @@ import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Field } from "@/components/ui/field";
 import { Modal } from "@/components/ui/modal";
 import { Pill } from "@/components/ui/pill";
 import { SearchInput } from "@/components/ui/search-input";
@@ -35,34 +36,6 @@ function fileSize(bytes: number | null): string {
     return `${Math.max(1, Math.round(bytes / 1024))} ك.ب`;
   }
   return `${(bytes / (1024 * 1024)).toFixed(1)} م.ب`;
-}
-
-type FilterTabProps = {
-  label: string;
-  count: number;
-  active: boolean;
-  onClick: () => void;
-};
-
-function FilterTab({ label, count, active, onClick }: FilterTabProps) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={active}
-      className={cn(
-        "inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors",
-        active
-          ? "border-az-gold bg-az-gold/10 text-az-ink"
-          : "border-az-line bg-az-surface text-az-muted hover:border-az-line-strong hover:text-az-ink",
-      )}
-    >
-      {label}
-      <span className="rounded-full bg-az-subtle px-1.5 text-[10px] font-bold text-az-muted">
-        {formatCount(count)}
-      </span>
-    </button>
-  );
 }
 
 export function LibraryPage() {
@@ -115,15 +88,6 @@ export function LibraryPage() {
         return String(b.created_at).localeCompare(String(a.created_at));
       });
   }, [items, sectionFilter, favoritesOnly, query, sort, favoriteSet]);
-
-  const sectionCounts = useMemo(() => {
-    const counts: Record<string, number> = { all: items.length };
-    for (const item of items) {
-      const key = String(item.section_id);
-      counts[key] = (counts[key] ?? 0) + 1;
-    }
-    return counts;
-  }, [items]);
 
   async function handleFavorite(item: LibraryItem) {
     setNotice(null);
@@ -258,58 +222,64 @@ export function LibraryPage() {
             </CardHeader>
 
             <CardContent>
-              <div className="flex flex-wrap gap-2">
-                <FilterTab
-                  label="كل الأقسام"
-                  count={sectionCounts.all ?? 0}
-                  active={sectionFilter === "all"}
-                  onClick={() => setSectionFilter("all")}
-                />
-                {sections.map((section) => (
-                  <FilterTab
-                    key={section.id}
-                    label={section.name}
-                    count={sectionCounts[String(section.id)] ?? 0}
-                    active={sectionFilter === String(section.id)}
-                    onClick={() => setSectionFilter(String(section.id))}
+              <div className="grid gap-2 md:grid-cols-2 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
+                <Field id="library-search" label="بحث">
+                  <SearchInput
+                    id="library-search"
+                    label="بحث في المكتبة"
+                    placeholder="بحث بالعنوان أو الباحث أو المجلة…"
+                    autoComplete="off"
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
                   />
-                ))}
-              </div>
+                </Field>
 
-              <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-                <SearchInput
-                  wrapperClassName="sm:col-span-2"
-                  label="بحث في المكتبة"
-                  placeholder="بحث بالعنوان أو الباحث أو المجلة…"
-                  autoComplete="off"
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                />
+                <Field id="library-section-filter" label="القسم">
+                  <Select
+                    id="library-section-filter"
+                    aria-label="تصفية حسب القسم"
+                    value={sectionFilter}
+                    onChange={(event) => setSectionFilter(event.target.value)}
+                  >
+                    <option value="all">كل الأقسام</option>
+                    {sections.map((section) => (
+                      <option key={section.id} value={section.id}>
+                        {section.name}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
 
-                <Select
-                  aria-label="ترتيب المواد"
-                  value={sort}
-                  onChange={(event) => setSort(event.target.value)}
-                >
-                  <option value="recent">الأحدث</option>
-                  <option value="title">حسب العنوان</option>
-                  <option value="year">حسب سنة النشر</option>
-                </Select>
+                <Field id="library-sort" label="الترتيب">
+                  <Select
+                    id="library-sort"
+                    aria-label="ترتيب المواد"
+                    value={sort}
+                    onChange={(event) => setSort(event.target.value)}
+                  >
+                    <option value="recent">الأحدث</option>
+                    <option value="title">حسب العنوان</option>
+                    <option value="year">حسب سنة النشر</option>
+                  </Select>
+                </Field>
 
-                <Button
-                  variant={favoritesOnly ? "gold" : "outline"}
-                  onClick={() => setFavoritesOnly((current) => !current)}
-                  aria-pressed={favoritesOnly}
-                >
-                  <Star
-                    className={cn(
-                      "h-3.5 w-3.5",
-                      favoritesOnly && "fill-current",
-                    )}
-                    aria-hidden="true"
-                  />
-                  المفضلة فقط
-                </Button>
+                <div className="flex items-end">
+                  <Button
+                    variant={favoritesOnly ? "gold" : "outline"}
+                    onClick={() => setFavoritesOnly((current) => !current)}
+                    aria-pressed={favoritesOnly}
+                    className="w-full"
+                  >
+                    <Star
+                      className={cn(
+                        "h-3.5 w-3.5",
+                        favoritesOnly && "fill-current",
+                      )}
+                      aria-hidden="true"
+                    />
+                    المفضلة فقط
+                  </Button>
+                </div>
               </div>
 
               {notice ? (

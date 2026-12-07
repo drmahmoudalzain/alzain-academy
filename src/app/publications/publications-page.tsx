@@ -1177,17 +1177,18 @@ export function PublicationsPage() {
                           </p>
                         ) : null}
                       </div>
-                      <div className="flex shrink-0 flex-wrap gap-1.5">
+                      <div className="flex shrink-0 flex-wrap items-center gap-1">
                         {item.manuscript_file ? (
                           <Button
-                            size="sm"
+                            size="icon"
                             variant="ghost"
                             onClick={() =>
                               void viewManuscript(item.manuscript_file)
                             }
+                            aria-label="عرض ملف البحث"
+                            title="ملف البحث"
                           >
                             <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                            الملف
                           </Button>
                         ) : null}
                         <Button
@@ -1204,24 +1205,25 @@ export function PublicationsPage() {
                           onClick={() => openAssign(item)}
                         >
                           <Users className="h-3.5 w-3.5" aria-hidden="true" />
-                          إسناد محكّمين
+                          إسناد
                         </Button>
                         {item.status === "accepted" ||
                         item.status === "published" ? (
                           <Button
-                            size="sm"
-                            variant="outline"
+                            size="icon"
+                            variant="ghost"
                             onClick={() => openBiblio(item)}
+                            aria-label="بيانات النشر"
+                            title="بيانات النشر"
                           >
                             <BookOpen
                               className="h-3.5 w-3.5"
                               aria-hidden="true"
                             />
-                            بيانات النشر
                           </Button>
                         ) : null}
                         <Button
-                          size="sm"
+                          size="icon"
                           variant="ghost"
                           onClick={() =>
                             openTimeline(
@@ -1229,9 +1231,10 @@ export function PublicationsPage() {
                               item.title || `بحث #${item.id}`,
                             )
                           }
+                          aria-label="السجل الزمني"
+                          title="السجل الزمني"
                         >
                           <History className="h-3.5 w-3.5" aria-hidden="true" />
-                          السجل
                         </Button>
                       </div>
                     </li>
