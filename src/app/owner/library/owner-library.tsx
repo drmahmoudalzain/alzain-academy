@@ -429,21 +429,21 @@ export function OwnerLibraryPage() {
     {
       header: "إجراءات",
       cell: (item) => (
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1">
           {item.filename ? (
             <Button
-              size="sm"
+              size="icon"
               variant="ghost"
               onClick={() => void viewFile(item)}
               aria-label={`عرض ملف ${item.title}`}
+              title="عرض الملف"
             >
               <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-              عرض
             </Button>
           ) : null}
           <Button
             size="sm"
-            variant="ghost"
+            variant="outline"
             onClick={() => openEdit(item)}
             aria-label={`تعديل ${item.title}`}
           >
@@ -451,14 +451,14 @@ export function OwnerLibraryPage() {
             تعديل
           </Button>
           <Button
-            size="sm"
+            size="icon"
             variant="ghost"
             className="text-az-danger"
             onClick={() => setDeleteItemTarget(item)}
             aria-label={`حذف ${item.title}`}
+            title="حذف"
           >
             <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-            حذف
           </Button>
         </div>
       ),
