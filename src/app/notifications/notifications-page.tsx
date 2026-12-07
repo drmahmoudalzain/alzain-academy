@@ -226,7 +226,7 @@ export function NotificationsPage() {
             </CardHeader>
 
             <CardContent>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex gap-2 overflow-x-auto pb-1">
                 {tabs.map((tab) => (
                   <button
                     key={tab.value}
@@ -234,7 +234,7 @@ export function NotificationsPage() {
                     onClick={() => setFilter(tab.value)}
                     aria-pressed={filter === tab.value}
                     className={cn(
-                      "inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors",
+                      "inline-flex shrink-0 items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors",
                       filter === tab.value
                         ? "border-az-gold bg-az-gold/10 text-az-ink"
                         : "border-az-line bg-az-surface text-az-muted hover:border-az-line-strong hover:text-az-ink",
@@ -293,8 +293,10 @@ export function NotificationsPage() {
                         <li
                           key={notification.id}
                           className={cn(
-                            "flex items-start gap-3 px-3 py-3",
-                            !notification.is_read && "bg-az-gold/[0.04]",
+                            "flex items-start gap-3 border-s-2 px-3 py-2.5",
+                            !notification.is_read
+                              ? "border-s-az-gold bg-az-gold/[0.04]"
+                              : "border-s-transparent",
                           )}
                         >
                           <span className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-full bg-az-gold/10 text-az-gold-dark">

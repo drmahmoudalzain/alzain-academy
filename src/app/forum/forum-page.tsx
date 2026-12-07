@@ -23,6 +23,11 @@ import {
 } from "@/lib/owner/format";
 import { useForum } from "@/lib/shared/use-forum";
 
+function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  return `${parts[0]?.[0] ?? ""}${parts[1]?.[0] ?? ""}` || "؟";
+}
+
 export function ForumPage() {
   const { profile } = useAuth();
   const {
@@ -101,7 +106,7 @@ export function ForumPage() {
                   description="ستظهر غرف المنتدى بعد إنشائها."
                 />
               ) : (
-                <ul className="space-y-1.5">
+                <ul className="max-h-[60vh] space-y-1.5 overflow-y-auto pe-1">
                   {rooms.map((room) => {
                     const active = room.id === activeRoom?.id;
                     return (
@@ -213,41 +218,58 @@ export function ForumPage() {
                   description="ستظهر هنا رسائل هذه الغرفة."
                 />
               ) : (
-                <ul className="max-h-[55vh] space-y-2 overflow-y-auto pe-1">
+                <ul className="max-h-[55vh] space-y-3 overflow-y-auto pe-1">
                   {messages.map((message) => {
                     const isMe = message.user_id === profile?.id;
                     return (
                       <li
                         key={message.id}
                         className={cn(
-                          "rounded-az-sm border px-3 py-2",
-                          isMe
-                            ? "border-az-gold/30 bg-az-gold/10"
-                            : "border-az-line bg-az-subtle",
+                          "flex items-start gap-2",
+                          isMe && "flex-row-reverse",
                         )}
                       >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-[11px] font-bold text-az-ink">
-                            {message.author_name || "عضو"}
-                            {isMe ? " (أنت)" : ""}
-                          </span>
-                          <time
-                            dateTime={message.created_at}
-                            title={
-                              message.created_at
-                                ? formatAbsoluteTime(message.created_at)
-                                : undefined
-                            }
-                            className="text-[10px] text-az-muted"
-                          >
-                            {message.created_at
-                              ? formatRelativeTime(message.created_at)
-                              : "—"}
-                          </time>
+                        <span
+                          className={cn(
+                            "grid h-8 w-8 shrink-0 place-items-center rounded-full text-[10px] font-bold",
+                            isMe
+                              ? "bg-az-gold/20 text-az-gold-dark"
+                              : "bg-az-navy/5 text-az-navy",
+                          )}
+                        >
+                          {initials(message.author_name || "عضو")}
+                        </span>
+                        <div
+                          className={cn(
+                            "max-w-[85%] rounded-az-md border px-3 py-2",
+                            isMe
+                              ? "border-az-gold/30 bg-az-gold/10"
+                              : "border-az-line bg-az-subtle",
+                          )}
+                        >
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                            <span className="text-[11px] font-bold text-az-ink">
+                              {message.author_name || "عضو"}
+                              {isMe ? " (أنت)" : ""}
+                            </span>
+                            <time
+                              dateTime={message.created_at}
+                              title={
+                                message.created_at
+                                  ? formatAbsoluteTime(message.created_at)
+                                  : undefined
+                              }
+                              className="text-[10px] text-az-muted"
+                            >
+                              {message.created_at
+                                ? formatRelativeTime(message.created_at)
+                                : "—"}
+                            </time>
+                          </div>
+                          <p className="mt-1 whitespace-pre-wrap text-xs leading-6 text-az-ink">
+                            {message.body}
+                          </p>
                         </div>
-                        <p className="mt-1 whitespace-pre-wrap text-xs leading-6 text-az-ink">
-                          {message.body}
-                        </p>
                       </li>
                     );
                   })}
