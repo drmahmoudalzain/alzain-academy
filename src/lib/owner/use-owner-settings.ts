@@ -2,8 +2,10 @@
 
 import { useCallback, useEffect, useState } from "react";
 import {
+  fetchAcademicPolicies,
   fetchAiStatus,
   fetchOwnerSettings,
+  type AcademicPolicy,
   type OwnerSetting,
 } from "./settings";
 
@@ -12,15 +14,21 @@ export type OwnerSettingsStatus = "loading" | "ready" | "error";
 export function useOwnerSettings() {
   const [status, setStatus] = useState<OwnerSettingsStatus>("loading");
   const [settings, setSettings] = useState<OwnerSetting[]>([]);
+  const [academicPolicies, setAcademicPolicies] = useState<AcademicPolicy[]>([]);
   const [aiEnabled, setAiEnabled] = useState(false);
 
   useEffect(() => {
     let active = true;
 
-    void Promise.all([fetchOwnerSettings(), fetchAiStatus()])
-      .then(([data, enabled]) => {
+    void Promise.all([
+      fetchOwnerSettings(),
+      fetchAcademicPolicies(),
+      fetchAiStatus(),
+    ])
+      .then(([data, policies, enabled]) => {
         if (!active) return;
         setSettings(data);
+        setAcademicPolicies(policies);
         setAiEnabled(enabled);
         setStatus("ready");
       })
@@ -37,11 +45,13 @@ export function useOwnerSettings() {
   const refresh = useCallback(async () => {
     setStatus("loading");
     try {
-      const [data, enabled] = await Promise.all([
+      const [data, policies, enabled] = await Promise.all([
         fetchOwnerSettings(),
+        fetchAcademicPolicies(),
         fetchAiStatus(),
       ]);
       setSettings(data);
+      setAcademicPolicies(policies);
       setAiEnabled(enabled);
       setStatus("ready");
     } catch {
@@ -49,5 +59,5 @@ export function useOwnerSettings() {
     }
   }, []);
 
-  return { status, settings, aiEnabled, refresh };
+  return { status, settings, academicPolicies, aiEnabled, refresh };
 }

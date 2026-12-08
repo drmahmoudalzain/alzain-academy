@@ -28,6 +28,8 @@ import {
   type EditableSettings,
 } from "@/lib/owner/settings";
 import { useOwnerSettings } from "@/lib/owner/use-owner-settings";
+import { academicPoliciesFromRows } from "@/lib/owner/settings";
+import { AcademicPoliciesEditor } from "./academic-policies-editor";
 
 type Notice = {
   kind: "success" | "error";
@@ -355,7 +357,8 @@ function LoadingState() {
 }
 
 export function SettingsPage() {
-  const { status, settings, aiEnabled, refresh } = useOwnerSettings();
+  const { status, settings, academicPolicies, aiEnabled, refresh } =
+    useOwnerSettings();
 
   if (status === "loading") {
     return <LoadingState />;
@@ -377,12 +380,19 @@ export function SettingsPage() {
   }
 
   const initial = editableSettingsFromRows(settings);
+  const academicInitial = academicPoliciesFromRows(academicPolicies);
 
   return (
-    <SettingsEditor
-      key={JSON.stringify(initial)}
-      initial={initial}
-      aiEnabled={aiEnabled}
-    />
+    <div className="space-y-4">
+      <SettingsEditor
+        key={JSON.stringify(initial)}
+        initial={initial}
+        aiEnabled={aiEnabled}
+      />
+      <AcademicPoliciesEditor
+        key={JSON.stringify(academicInitial)}
+        initial={academicInitial}
+      />
+    </div>
   );
 }

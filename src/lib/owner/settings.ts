@@ -1,8 +1,45 @@
-import { getSupabaseClient } from "@/lib/supabase";
+import { getSupabaseClient, type Json } from "@/lib/supabase";
 
 export type OwnerSetting = {
   key: string | null;
   value: string | null;
+};
+
+export type AcademicPolicy = {
+  key: string;
+  value: unknown;
+  description: string | null;
+};
+
+export type EditableAcademicPolicies = {
+  course_target_points: number;
+  course_pass_points: number;
+  lecture_count_cap: number;
+  assignment_count_cap: number;
+  point_sources: string[];
+};
+
+export const CORE_ACADEMIC_POLICY_KEYS = [
+  "course_target_points",
+  "course_pass_points",
+  "lecture_count_cap",
+  "assignment_count_cap",
+  "point_sources",
+] as const;
+
+export const EMPTY_ACADEMIC_POLICIES: EditableAcademicPolicies = {
+  course_target_points: 300,
+  course_pass_points: 150,
+  lecture_count_cap: 10,
+  assignment_count_cap: 10,
+  point_sources: ["attendance", "interaction", "assignment", "exam"],
+};
+
+export const POINT_SOURCE_LABELS: Record<string, string> = {
+  attendance: "الحضور",
+  interaction: "التفاعل",
+  assignment: "الواجبات",
+  exam: "الاختبارات",
 };
 
 export type EditableSettings = {
@@ -103,6 +140,128 @@ export async function updateOwnerSettings(
   }
 
   return { ok: true };
+}
+
+export async function fetchAcademicPolicies(): Promise<AcademicPolicy[]> {
+  const { data, error } = await getSupabaseClient()
+    .from("academic_policies")
+    .select("key, value, description")
+    .in("key", CORE_ACADEMIC_POLICY_KEYS)
+    .order("key");
+
+  if (error) {
+    throw new Error("تعذّر تحميل السياسات الأكاديمية.");
+  }
+
+  return (data ?? []).map((row) => ({
+    key: row.key,
+    value: row.value,
+    description: row.description,
+  }));
+}
+
+function academicPoliciesError(message: string): string {
+  if (message.includes("not allowed")) {
+    return "لا تملك صلاحية تعديل السياسات الأكاديمية.";
+  }
+  if (message.includes("target invalid")) {
+    return "النقاط المستهدفة يجب أن تكون أكبر من صفر.";
+  }
+  if (message.includes("pass invalid")) {
+    return "حد النجاح يجب أن يكون أكبر من صفر.";
+  }
+  if (message.includes("pass must be below target")) {
+    return "حد النجاح يجب أن يكون أقل من النقاط المستهدفة.";
+  }
+  if (message.includes("lecture cap invalid")) {
+    return "عدد المحاضرات المحتسبة يجب أن يكون عددًا صحيحًا بين 1 و50.";
+  }
+  if (message.includes("assignment cap invalid")) {
+    return "عدد الواجبات المحتسبة يجب أن يكون عددًا صحيحًا بين 1 و50.";
+  }
+  if (message.includes("point sources invalid")) {
+    return "اختر مصدرًا واحدًا صحيحًا على الأقل للنقاط.";
+  }
+  if (message.includes("key not allowed")) {
+    return "أحد مفاتيح السياسة غير مسموح بتعديله.";
+  }
+  if (message.includes("invalid payload")) {
+    return "بيانات السياسات غير صالحة.";
+  }
+  return "تعذّر حفظ السياسات الأكاديمية. حاول مرة أخرى.";
+}
+
+export async function updateAcademicPolicies(
+  values: Partial<EditableAcademicPolicies>,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const payload = Object.fromEntries(
+    Object.entries(values).filter(([, value]) => value !== undefined),
+  ) as Record<string, Json>;
+
+  const { data, error } = await getSupabaseClient().rpc(
+    "management_update_academic_policies",
+    { p_policies: payload },
+  );
+
+  if (error) {
+    return { ok: false, error: academicPoliciesError(error.message ?? "") };
+  }
+
+  const result = (data ?? {}) as { ok?: boolean; error?: string };
+  if (result.ok !== true) {
+    return {
+      ok: false,
+      error: academicPoliciesError(String(result.error ?? "")),
+    };
+  }
+
+  return { ok: true };
+}
+
+function numericPolicy(
+  rows: AcademicPolicy[],
+  key: keyof EditableAcademicPolicies,
+  fallback: number,
+): number {
+  const row = rows.find((item) => item.key === key);
+  const value = Number(row?.value);
+  return Number.isFinite(value) ? value : fallback;
+}
+
+export function academicPoliciesFromRows(
+  rows: AcademicPolicy[],
+): EditableAcademicPolicies {
+  const sourcesRow = rows.find((item) => item.key === "point_sources");
+  const rawSources = Array.isArray(sourcesRow?.value)
+    ? sourcesRow.value
+        .map((source) => String(source))
+        .filter((source) => source in POINT_SOURCE_LABELS)
+    : [];
+
+  return {
+    course_target_points: numericPolicy(
+      rows,
+      "course_target_points",
+      EMPTY_ACADEMIC_POLICIES.course_target_points,
+    ),
+    course_pass_points: numericPolicy(
+      rows,
+      "course_pass_points",
+      EMPTY_ACADEMIC_POLICIES.course_pass_points,
+    ),
+    lecture_count_cap: numericPolicy(
+      rows,
+      "lecture_count_cap",
+      EMPTY_ACADEMIC_POLICIES.lecture_count_cap,
+    ),
+    assignment_count_cap: numericPolicy(
+      rows,
+      "assignment_count_cap",
+      EMPTY_ACADEMIC_POLICIES.assignment_count_cap,
+    ),
+    point_sources:
+      rawSources.length > 0 ? rawSources : EMPTY_ACADEMIC_POLICIES.point_sources,
+  };
 }
 
 export function editableSettingsFromRows(

@@ -61,7 +61,10 @@ function kindLabel(kind: string): string {
   return "اختبار";
 }
 
-function compliancePill(course: OwnerAssessmentCourse) {
+function compliancePill(
+  course: OwnerAssessmentCourse,
+  policies: { target_points: number; assignment_count: number },
+) {
   if (course.compliant === null) {
     return (
       <Pill tone="neutral" size="sm">
@@ -71,7 +74,9 @@ function compliancePill(course: OwnerAssessmentCourse) {
   }
   return (
     <Pill tone={course.compliant ? "success" : "warning"} size="sm" dot>
-      {course.compliant ? "ممتثل 10/300" : "غير ممتثل"}
+      {course.compliant
+        ? `ممتثل ${policies.assignment_count}/${policies.target_points}`
+        : "غير ممتثل"}
     </Pill>
   );
 }
@@ -120,6 +125,11 @@ export function OwnerAssessmentsPage() {
 
   const loading = status === "loading";
   const stats = data?.stats;
+  const policies = data?.policies ?? {
+    target_points: 300,
+    pass_points: 150,
+    assignment_count: 10,
+  };
 
   const cards = useMemo(
     () => [
@@ -144,7 +154,7 @@ export function OwnerAssessmentsPage() {
         tone: "info" as const,
       },
       {
-        label: "مقررات ممتثلة 10/300",
+        label: `مقررات ممتثلة ${policies.assignment_count}/${policies.target_points}`,
         value: stats?.compliant_courses ?? 0,
         icon: CheckCircle2,
         tone: "success" as const,
@@ -166,7 +176,7 @@ export function OwnerAssessmentsPage() {
         tone: "warning" as const,
       },
     ],
-    [stats],
+    [stats, policies.assignment_count, policies.target_points],
   );
 
   const columns: TableColumn<OwnerAssessmentCourse>[] = [
@@ -216,11 +226,11 @@ export function OwnerAssessmentsPage() {
       cell: (course) =>
         course.compliant === null
           ? "—"
-          : `${formatCount(course.assignment_points)} / 300`,
+          : `${formatCount(course.assignment_points)} / ${formatCount(policies.target_points)}`,
     },
     {
       header: "الامتثال",
-      cell: (course) => compliancePill(course),
+      cell: (course) => compliancePill(course, policies),
     },
     {
       header: "التسليمات",
@@ -265,8 +275,8 @@ export function OwnerAssessmentsPage() {
         <div>
           <h2 className="text-lg font-bold text-az-ink">تقييمات المنصة</h2>
           <p className="mt-1 text-xs text-az-muted">
-            متابعة النشر والتسليمات وامتثال 10 واجبات / 300 نقطة حسب المسار
-            والمستوى.
+            متابعة النشر والتسليمات وامتثال {formatCount(policies.assignment_count)} واجبات /{" "}
+            {formatCount(policies.target_points)} نقطة حسب المسار والمستوى.
           </p>
         </div>
         <Button
@@ -321,8 +331,11 @@ export function OwnerAssessmentsPage() {
           </label>
         </div>
         <p className="mt-3 text-[11px] leading-5 text-az-muted">
-          امتثال 10/300 يُطبق على مسارات المعادل والخارجي والدراسات العليا:
-          10 واجبات منشورة على الأقل ومجموع نقاطها 300 أو أكثر.
+          امتثال {formatCount(policies.assignment_count)}/
+          {formatCount(policies.target_points)} يُطبق على مسارات المعادل
+          والخارجي والدراسات العليا: {formatCount(policies.assignment_count)}{" "}
+          واجبات منشورة على الأقل ومجموع نقاطها{" "}
+          {formatCount(policies.target_points)} أو أكثر.
         </p>
       </Card>
 
@@ -431,12 +444,12 @@ export function OwnerAssessmentsPage() {
                 <dd className="mt-0.5 font-bold text-az-ink">
                   {selected.compliant === null
                     ? "—"
-                    : `${formatCount(selected.assignment_points)} / 300`}
+                    : `${formatCount(selected.assignment_points)} / ${formatCount(policies.target_points)}`}
                 </dd>
               </div>
               <div className="rounded-az-sm border border-az-line bg-az-subtle px-2 py-2 text-center">
                 <dt className="text-[10px] text-az-muted">الامتثال</dt>
-                <dd className="mt-0.5">{compliancePill(selected)}</dd>
+                <dd className="mt-0.5">{compliancePill(selected, policies)}</dd>
               </div>
             </dl>
 

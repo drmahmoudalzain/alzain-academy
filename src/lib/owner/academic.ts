@@ -69,6 +69,29 @@ function resultList(data: unknown): unknown[] {
   return [];
 }
 
+export async function rebuildCourseResults(
+  yearId: number,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const { data, error } = await getSupabaseClient().rpc(
+    "academic_rebuild_course_results",
+    { p_year_id: yearId },
+  );
+
+  if (error) {
+    return { ok: false, error: "تعذّرت إعادة احتساب النتائج. حاول مرة أخرى." };
+  }
+
+  const raw = data as { ok?: boolean; error?: string } | null;
+  if (raw?.ok === false) {
+    return {
+      ok: false,
+      error: String(raw.error || "تعذّرت إعادة احتساب النتائج."),
+    };
+  }
+
+  return { ok: true };
+}
+
 export async function fetchGraduationCandidates(
   yearId: number,
 ): Promise<GraduationCandidate[]> {

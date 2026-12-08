@@ -1,4 +1,8 @@
 import { getSupabaseClient } from "@/lib/supabase";
+import {
+  academicPoliciesFromRows,
+  fetchAcademicPolicies,
+} from "@/lib/owner/settings";
 
 export type OwnerAssessmentStats = {
   courses: number;
@@ -51,6 +55,11 @@ export type OwnerAssessmentCourse = {
 export type OwnerAssessmentsData = {
   stats: OwnerAssessmentStats;
   courses: OwnerAssessmentCourse[];
+  policies: {
+    target_points: number;
+    pass_points: number;
+    assignment_count: number;
+  };
 };
 
 function numberValue(value: unknown): number {
@@ -74,13 +83,15 @@ export async function fetchOwnerAssessments(
   track: string,
   level: string,
 ): Promise<OwnerAssessmentsData> {
-  const { data, error } = await getSupabaseClient().rpc(
-    "owner_assessment_overview",
-    {
+  const [result, policyRows] = await Promise.all([
+    getSupabaseClient().rpc("owner_assessment_overview", {
       p_track: track === "all" ? null : track,
       p_level: level === "all" ? null : Number(level),
-    },
-  );
+    }),
+    fetchAcademicPolicies(),
+  ]);
+
+  const { data, error } = result;
 
   if (error) throw new Error("تعذّر تحميل تقرير التقييمات.");
 
@@ -98,6 +109,7 @@ export async function fetchOwnerAssessments(
     );
   }
 
+  const policyValues = academicPoliciesFromRows(policyRows);
   const payload = (raw?.data ?? {}) as Record<string, unknown>;
   const stats = (payload.stats ?? {}) as Record<string, unknown>;
   const courses = Array.isArray(payload.courses)
@@ -105,6 +117,11 @@ export async function fetchOwnerAssessments(
     : [];
 
   return {
+    policies: {
+      target_points: policyValues.course_target_points,
+      pass_points: policyValues.course_pass_points,
+      assignment_count: policyValues.assignment_count_cap,
+    },
     stats: {
       courses: numberValue(stats.courses),
       exams_total: numberValue(stats.exams_total),

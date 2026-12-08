@@ -2884,6 +2884,10 @@ export type Database = {
         Args: { p_settings: Json }
         Returns: Json
       }
+      management_update_academic_policies: {
+        Args: { p_policies: Json }
+        Returns: Json
+      }
       management_update_user: {
         Args: {
           p_email?: string | null

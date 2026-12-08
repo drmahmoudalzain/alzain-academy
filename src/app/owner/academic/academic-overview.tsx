@@ -1,8 +1,11 @@
 "use client";
 
 import {
+  AlertCircle,
   BookOpen,
   CalendarDays,
+  Calculator,
+  CheckCircle2,
   ClipboardList,
   GraduationCap,
   RefreshCw,
@@ -11,9 +14,11 @@ import {
   Users,
   WifiOff,
 } from "lucide-react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Modal } from "@/components/ui/modal";
 import { Pill, type PillTone } from "@/components/ui/pill";
 import {
   ResponsiveTable,
@@ -27,6 +32,7 @@ import type {
   AcademicYear,
 } from "@/lib/owner/academic";
 import { formatCount, formatDate } from "@/lib/owner/format";
+import { rebuildCourseResults } from "@/lib/owner/academic";
 import { useAcademicOverview } from "@/lib/owner/use-academic-overview";
 import { CourseResults } from "./course-results";
 import { GraduationArchive } from "./graduation-archive";
@@ -127,6 +133,35 @@ export function AcademicOverviewPage() {
   const passPoints = data?.policies.find(
     (policy) => policy.key === "course_pass_points",
   )?.value;
+
+  const [rebuildOpen, setRebuildOpen] = useState(false);
+  const [rebuildBusy, setRebuildBusy] = useState(false);
+  const [rebuildNotice, setRebuildNotice] = useState<{
+    kind: "success" | "error";
+    text: string;
+  } | null>(null);
+
+  async function handleRebuild() {
+    if (!data?.openYearId || rebuildBusy) return;
+    setRebuildBusy(true);
+    setRebuildNotice(null);
+    try {
+      const result = await rebuildCourseResults(data.openYearId);
+      if (!result.ok) {
+        setRebuildOpen(false);
+        setRebuildNotice({ kind: "error", text: result.error });
+        return;
+      }
+      setRebuildOpen(false);
+      setRebuildNotice({
+        kind: "success",
+        text: "تمت إعادة احتساب نتائج العام المفتوح.",
+      });
+      await reload();
+    } finally {
+      setRebuildBusy(false);
+    }
+  }
 
   return (
     <div className="space-y-4">
@@ -235,10 +270,44 @@ export function AcademicOverviewPage() {
                     emptyState="لا توجد أعوام دراسية مسجلة بعد."
                   />
 
-                  <p className="mt-3 text-[11px] text-az-muted">
-                    العتبات: {policyText(targetPoints)} نقطة مستهدفة ·{" "}
-                    {policyText(passPoints)} حد نجاح إداري.
-                  </p>
+                  {rebuildNotice ? (
+                    <div
+                      role={rebuildNotice.kind === "error" ? "alert" : "status"}
+                      className={
+                        rebuildNotice.kind === "error"
+                          ? "mt-3 flex items-start gap-2 rounded-az-sm border border-az-danger/20 bg-az-danger-bg px-3 py-2 text-xs leading-5 text-az-danger"
+                          : "mt-3 flex items-start gap-2 rounded-az-sm border border-az-ok/20 bg-az-ok-bg px-3 py-2 text-xs leading-5 text-az-ok"
+                      }
+                    >
+                      {rebuildNotice.kind === "success" ? (
+                        <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      ) : (
+                        <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      )}
+                      <span>{rebuildNotice.text}</span>
+                    </div>
+                  ) : null}
+
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-az-sm border border-az-line bg-az-subtle px-3 py-2">
+                    <p className="text-[11px] leading-5 text-az-muted">
+                      العتبات: {policyText(targetPoints)} نقطة مستهدفة ·{" "}
+                      {policyText(passPoints)} حد نجاح إداري.
+                    </p>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setRebuildOpen(true)}
+                      disabled={!data?.openYearId || loading}
+                      title={
+                        data?.openYearId
+                          ? undefined
+                          : "لا يوجد عام دراسي مفتوح"
+                      }
+                    >
+                      <Calculator className="h-3.5 w-3.5" aria-hidden="true" />
+                      إعادة احتساب النتائج
+                    </Button>
+                  </div>
                 </>
               )}
             </CardContent>
@@ -303,6 +372,49 @@ export function AcademicOverviewPage() {
           />
         </>
       )}
+
+      <Modal
+        open={rebuildOpen}
+        onClose={() => {
+          if (!rebuildBusy) setRebuildOpen(false);
+        }}
+        title="إعادة احتساب النتائج"
+        description="سيُعاد احتساب نتائج المقررات للعام الدراسي المفتوح باستخدام السياسات الحالية."
+        size="sm"
+        footer={
+          <>
+            <Button
+              variant="outline"
+              onClick={() => setRebuildOpen(false)}
+              disabled={rebuildBusy}
+            >
+              إلغاء
+            </Button>
+            <Button
+              variant="gold"
+              onClick={() => void handleRebuild()}
+              disabled={rebuildBusy}
+              aria-busy={rebuildBusy}
+            >
+              {rebuildBusy ? (
+                <RefreshCw className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Calculator className="h-4 w-4" aria-hidden="true" />
+              )}
+              {rebuildBusy ? "جارٍ الاحتساب…" : "بدء الاحتساب"}
+            </Button>
+          </>
+        }
+      >
+        <p className="text-sm leading-7 text-az-ink">
+          العام المفتوح:{" "}
+          <strong>{openYear?.label || "—"}</strong>
+        </p>
+        <p className="mt-2 rounded-az-sm border border-az-gold/25 bg-az-gold/10 px-3 py-2 text-xs leading-6 text-az-muted">
+          قد تتغير حالة بعض المقررات من نجاح إلى رسوب أو العكس. راجع النتائج
+          بعد العملية، وتُسجَّل التغييرات في سجل التدقيق.
+        </p>
+      </Modal>
     </div>
   );
 }
