@@ -1,4 +1,9 @@
 import { getSupabaseClient } from "@/lib/supabase";
+import {
+  emptyStudentPoints,
+  fetchManagementStudentPoints,
+  type StudentPointTotals,
+} from "@/lib/students/points";
 
 export type TeacherStudentCourse = {
   course_id: number;
@@ -21,6 +26,7 @@ export type TeacherStudent = {
   is_active: boolean;
   academic_status: string;
   courses: TeacherStudentCourse[];
+  points: StudentPointTotals;
 };
 
 export type TeacherStudentsData = {
@@ -81,6 +87,8 @@ export async function fetchTeacherStudents(): Promise<TeacherStudentsData> {
     throw new Error("تعذّر تحميل بيانات الطلاب.");
   }
 
+  const pointsMap = await fetchManagementStudentPoints();
+
   const userMap = new Map((users ?? []).map((user) => [user.id, user]));
   const studentMap = new Map<number, TeacherStudent>();
 
@@ -103,6 +111,7 @@ export async function fetchTeacherStudents(): Promise<TeacherStudentsData> {
         is_active: user.is_active === true,
         academic_status: String(user.academic_status ?? "active"),
         courses: [],
+        points: pointsMap.get(user.id) ?? emptyStudentPoints(user.id),
       };
 
     if (

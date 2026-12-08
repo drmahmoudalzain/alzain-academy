@@ -3,6 +3,7 @@
 import {
   BookOpen,
   CheckCircle2,
+  Download,
   Eye,
   RefreshCw,
   UserX,
@@ -22,7 +23,10 @@ import {
 import { SearchInput } from "@/components/ui/search-input";
 import { SkeletonStatCard, SkeletonTable } from "@/components/ui/skeleton";
 import { StatCard, StatGrid } from "@/components/ui/stat-card";
+import { StudentExportDialog } from "@/components/students/student-export-dialog";
 import { formatCount } from "@/lib/owner/format";
+import { toStudentExportRow } from "@/lib/students/export";
+import { useStudentSelection } from "@/lib/students/use-student-selection";
 import type { TeacherStudent } from "@/lib/teacher/students";
 import { useTeacherStudents } from "@/lib/teacher/use-teacher-students";
 import { TeacherStudentDetails } from "./teacher-student-details";
@@ -73,6 +77,24 @@ const COLUMNS: TableColumn<TeacherStudent>[] = [
     cell: (student) => formatCount(student.courses.length),
   },
   {
+    header: "النقاط",
+    cell: (student) => (
+      <span
+        className="inline-flex flex-col"
+        title={`الحضور: ${formatCount(student.points.attendance_points)} · التفاعل: ${formatCount(
+          student.points.interaction_points,
+        )} · الواجبات: ${formatCount(
+          student.points.assignment_points,
+        )} · الاختبارات: ${formatCount(student.points.exam_points)}`}
+      >
+        <span className="font-bold text-az-ink">
+          {formatCount(student.points.total_points)}
+        </span>
+        <span className="text-[10px] text-az-muted">إجمالي النقاط</span>
+      </span>
+    ),
+  },
+  {
     header: "الحالة",
     cell: (student) => <StatusPill active={student.is_active} />,
   },
@@ -85,6 +107,7 @@ export function TeacherStudentsPage() {
   const [courseId, setCourseId] = useState("all");
   const [accountState, setAccountState] = useState("all");
   const [selected, setSelected] = useState<TeacherStudent | null>(null);
+  const [exportOpen, setExportOpen] = useState(false);
 
   const loading = status === "loading";
 
@@ -114,7 +137,70 @@ export function TeacherStudentsPage() {
 
   const suspended = students.filter((student) => !student.is_active).length;
 
+  const selection = useStudentSelection(filtered);
+
+  const exportRows = useMemo(
+    () =>
+      filtered.map((student) =>
+        toStudentExportRow({
+          ...student,
+          courses: student.courses
+            .map((course) =>
+              [course.course_code, course.course_title]
+                .filter(Boolean)
+                .join(" — "),
+            )
+            .join(" | "),
+        }),
+      ),
+    [filtered],
+  );
+
+  const scopedExportRows =
+    selection.selectedCount > 0
+      ? selection.selectedRows.map((student) =>
+          toStudentExportRow({
+            ...student,
+            courses: student.courses
+              .map((course) =>
+                [course.course_code, course.course_title]
+                  .filter(Boolean)
+                  .join(" — "),
+              )
+              .join(" | "),
+          }),
+        )
+      : exportRows;
+
+  const filtersLabel = useMemo(() => {
+    const parts: string[] = [];
+    if (query.trim()) parts.push(`بحث: ${query.trim()}`);
+    if (courseId !== "all") {
+      const course = courses.find((item) => String(item.id) === courseId);
+      parts.push(
+        `المقرر: ${course ? `${course.code} — ${course.title}` : courseId}`,
+      );
+    }
+    if (accountState !== "all") {
+      parts.push(accountState === "active" ? "الحالة: نشطون" : "الحالة: موقوفون");
+    }
+    return parts.join(" · ") || "كل طلابي";
+  }, [query, courseId, accountState, courses]);
+
   const columns: TableColumn<TeacherStudent>[] = [
+    {
+      header: "تحديد",
+      className: "w-10",
+      cell: (student) => (
+        <input
+          type="checkbox"
+          checked={selection.selectedIds.has(student.id)}
+          onChange={() => selection.toggle(student.id)}
+          aria-label={`تحديد ${student.name}`}
+          className="h-4 w-4 accent-az-gold"
+        />
+      ),
+    },
     ...COLUMNS,
     {
       header: "إجراء",
@@ -143,18 +229,28 @@ export function TeacherStudentsPage() {
           </p>
         </div>
 
-        <Button
-          variant="outline"
-          onClick={() => void refresh()}
-          disabled={loading}
-          aria-busy={loading}
-        >
-          <RefreshCw
-            className={loading ? "h-3.5 w-3.5 animate-spin" : "h-3.5 w-3.5"}
-            aria-hidden="true"
-          />
-          تحديث
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="outline"
+            onClick={() => setExportOpen(true)}
+            disabled={loading || filtered.length === 0}
+          >
+            <Download className="h-3.5 w-3.5" aria-hidden="true" />
+            تصدير
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => void refresh()}
+            disabled={loading}
+            aria-busy={loading}
+          >
+            <RefreshCw
+              className={loading ? "h-3.5 w-3.5 animate-spin" : "h-3.5 w-3.5"}
+              aria-hidden="true"
+            />
+            تحديث
+          </Button>
+        </div>
       </div>
 
       {status === "error" ? (
@@ -257,6 +353,30 @@ export function TeacherStudentsPage() {
                 </Select>
               </div>
 
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-az-sm border border-az-line bg-az-subtle px-3 py-2">
+                <label className="flex items-center gap-2 text-xs font-semibold text-az-ink">
+                  <input
+                    type="checkbox"
+                    checked={selection.allSelected}
+                    onChange={selection.toggleAll}
+                    className="h-4 w-4 accent-az-gold"
+                  />
+                  تحديد كل النتائج ({formatCount(filtered.length)})
+                </label>
+                <div className="flex items-center gap-2">
+                  <span className="text-[11px] text-az-muted">
+                    {selection.selectedCount > 0
+                      ? `${formatCount(selection.selectedCount)} محدد`
+                      : "لم يُحدد أحد"}
+                  </span>
+                  {selection.selectedCount > 0 ? (
+                    <Button size="sm" variant="ghost" onClick={selection.clear}>
+                      إلغاء التحديد
+                    </Button>
+                  ) : null}
+                </div>
+              </div>
+
               <div className="mt-4">
                 {loading ? (
                   <SkeletonTable rows={6} />
@@ -285,6 +405,16 @@ export function TeacherStudentsPage() {
           onClose={() => setSelected(null)}
         />
       ) : null}
+
+      <StudentExportDialog
+        open={exportOpen}
+        onClose={() => setExportOpen(false)}
+        rows={scopedExportRows}
+        title="طلاب الأستاذ"
+        filters={`${filtersLabel} · ${
+          selection.selectedCount > 0 ? "المحددون" : "كل النتائج المفلترة"
+        }`}
+      />
     </div>
   );
 }

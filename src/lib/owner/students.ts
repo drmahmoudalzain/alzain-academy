@@ -1,4 +1,9 @@
 import { getSupabaseClient } from "@/lib/supabase";
+import {
+  emptyStudentPoints,
+  fetchManagementStudentPoints,
+  type StudentPointTotals,
+} from "@/lib/students/points";
 
 export type OwnerStudent = {
   id: number;
@@ -13,6 +18,7 @@ export type OwnerStudent = {
   is_active: boolean;
   academic_status: string;
   created_at: string;
+  points: StudentPointTotals;
 };
 
 export type OwnerStudentCourse = {
@@ -42,7 +48,7 @@ const STUDENT_FIELDS =
 export async function fetchOwnerStudents(): Promise<OwnerStudentsData> {
   const supabase = getSupabaseClient();
 
-  const [studentsResult, coursesResult] = await Promise.all([
+  const [studentsResult, coursesResult, pointsResult] = await Promise.all([
     supabase
       .from("users")
       .select(STUDENT_FIELDS)
@@ -52,6 +58,7 @@ export async function fetchOwnerStudents(): Promise<OwnerStudentsData> {
       .from("courses")
       .select("id, code, title, archived, track, level")
       .order("code"),
+    fetchManagementStudentPoints(),
   ]);
 
   if (studentsResult.error) {
@@ -59,7 +66,10 @@ export async function fetchOwnerStudents(): Promise<OwnerStudentsData> {
   }
 
   return {
-    students: studentsResult.data ?? [],
+    students: (studentsResult.data ?? []).map((student) => ({
+      ...student,
+      points: pointsResult.get(student.id) ?? emptyStudentPoints(student.id),
+    })),
     courses: coursesResult.data ?? [],
   };
 }

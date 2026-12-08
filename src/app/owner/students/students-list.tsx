@@ -1,6 +1,6 @@
 "use client";
 
-import { Eye, RefreshCw, WifiOff } from "lucide-react";
+import { Download, Eye, RefreshCw, WifiOff } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -13,10 +13,13 @@ import {
 } from "@/components/ui/responsive-table";
 import { SearchInput } from "@/components/ui/search-input";
 import { SkeletonTable } from "@/components/ui/skeleton";
+import { StudentExportDialog } from "@/components/students/student-export-dialog";
 import { cn } from "@/lib/cn";
 import { formatCount } from "@/lib/owner/format";
 import type { OwnerStudent } from "@/lib/owner/students";
 import { useOwnerStudents } from "@/lib/owner/use-owner-students";
+import { toStudentExportRow } from "@/lib/students/export";
+import { useStudentSelection } from "@/lib/students/use-student-selection";
 import { StudentDetailsModal } from "./student-details";
 
 const TRACK_LABELS: Record<string, string> = {
@@ -138,6 +141,24 @@ const COLUMNS: TableColumn<OwnerStudent>[] = [
     header: "الحالة",
     cell: (student) => <StatusPill active={student.is_active} />,
   },
+  {
+    header: "النقاط",
+    cell: (student) => (
+      <span
+        className="inline-flex flex-col"
+        title={`الحضور: ${formatCount(student.points.attendance_points)} · التفاعل: ${formatCount(
+          student.points.interaction_points,
+        )} · الواجبات: ${formatCount(
+          student.points.assignment_points,
+        )} · الاختبارات: ${formatCount(student.points.exam_points)}`}
+      >
+        <span className="font-bold text-az-ink">
+          {formatCount(student.points.total_points)}
+        </span>
+        <span className="text-[10px] text-az-muted">إجمالي النقاط</span>
+      </span>
+    ),
+  },
 ];
 
 export function StudentsList() {
@@ -146,6 +167,7 @@ export function StudentsList() {
   const [track, setTrack] = useState("all");
   const [level, setLevel] = useState("all");
   const [selected, setSelected] = useState<OwnerStudent | null>(null);
+  const [exportOpen, setExportOpen] = useState(false);
   const [notice, setNotice] = useState<{
     kind: "success" | "error";
     text: string;
@@ -181,7 +203,46 @@ export function StudentsList() {
     });
   }, [students, query, track, level]);
 
+  const selection = useStudentSelection(filtered);
+  const exportRows = useMemo(
+    () => filtered.map(toStudentExportRow),
+    [filtered],
+  );
+  const scopedExportRows =
+    selection.selectedCount > 0
+      ? selection.selectedRows.map(toStudentExportRow)
+      : exportRows;
+
+  const filtersLabel = useMemo(() => {
+    const parts: string[] = [];
+    if (query.trim()) parts.push(`بحث: ${query.trim()}`);
+    if (track !== "all") {
+      parts.push(
+        `المسار: ${TRACK_TABS.find((item) => item.value === track)?.label ?? track}`,
+      );
+    }
+    if (level !== "all") {
+      parts.push(
+        `المستوى: ${LEVEL_TABS.find((item) => item.value === level)?.label ?? level}`,
+      );
+    }
+    return parts.join(" · ") || "كل الطلاب";
+  }, [query, track, level]);
+
   const columns: TableColumn<OwnerStudent>[] = [
+    {
+      header: "تحديد",
+      className: "w-10",
+      cell: (student) => (
+        <input
+          type="checkbox"
+          checked={selection.selectedIds.has(student.id)}
+          onChange={() => selection.toggle(student.id)}
+          aria-label={`تحديد ${student.name}`}
+          className="h-4 w-4 accent-az-gold"
+        />
+      ),
+    },
     ...COLUMNS,
     {
       header: "إجراء",
@@ -207,11 +268,21 @@ export function StudentsList() {
 
   return (
     <div className="space-y-4">
-      <div>
-        <h2 className="text-lg font-bold text-az-ink">الطلاب</h2>
-        <p className="mt-1 text-xs text-az-muted">
-          ابحث وصفّي الطلاب حسب المسار والمستوى.
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-bold text-az-ink">الطلاب</h2>
+          <p className="mt-1 text-xs text-az-muted">
+            ابحث وصفّي الطلاب حسب المسار والمستوى، ثم صدّر النتائج أو المحدد.
+          </p>
+        </div>
+        <Button
+          variant="outline"
+          onClick={() => setExportOpen(true)}
+          disabled={loading || filtered.length === 0}
+        >
+          <Download className="h-3.5 w-3.5" aria-hidden="true" />
+          تصدير
+        </Button>
       </div>
 
       <Card>
@@ -271,6 +342,30 @@ export function StudentsList() {
             </Button>
           </div>
 
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-az-sm border border-az-line bg-az-subtle px-3 py-2">
+            <label className="flex items-center gap-2 text-xs font-semibold text-az-ink">
+              <input
+                type="checkbox"
+                checked={selection.allSelected}
+                onChange={selection.toggleAll}
+                className="h-4 w-4 accent-az-gold"
+              />
+              تحديد كل النتائج ({formatCount(filtered.length)})
+            </label>
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] text-az-muted">
+                {selection.selectedCount > 0
+                  ? `${formatCount(selection.selectedCount)} محدد`
+                  : "لم يُحدد أحد"}
+              </span>
+              {selection.selectedCount > 0 ? (
+                <Button size="sm" variant="ghost" onClick={selection.clear}>
+                  إلغاء التحديد
+                </Button>
+              ) : null}
+            </div>
+          </div>
+
           {notice ? (
             <div
               role={notice.kind === "error" ? "alert" : "status"}
@@ -328,6 +423,16 @@ export function StudentsList() {
           onChanged={handleChanged}
         />
       ) : null}
+
+      <StudentExportDialog
+        open={exportOpen}
+        onClose={() => setExportOpen(false)}
+        rows={scopedExportRows}
+        title="قائمة الطلاب"
+        filters={`${filtersLabel} · ${
+          selection.selectedCount > 0 ? "المحددون" : "كل النتائج المفلترة"
+        }`}
+      />
     </div>
   );
 }

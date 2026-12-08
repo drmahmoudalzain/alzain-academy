@@ -2840,6 +2840,17 @@ export type Database = {
         Args: { p_active: boolean; p_user_id: number }
         Returns: Json
       }
+      management_student_points: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          student_id: number
+          total_points: number
+          attendance_points: number
+          interaction_points: number
+          assignment_points: number
+          exam_points: number
+        }[]
+      }
       management_transfer_student: {
         Args: {
           p_from_course_id: number
