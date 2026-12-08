@@ -2880,6 +2880,10 @@ export type Database = {
         Args: { p_key: string; p_value: string }
         Returns: Json
       }
+      management_update_settings: {
+        Args: { p_settings: Json }
+        Returns: Json
+      }
       management_update_user: {
         Args: {
           p_email?: string | null
