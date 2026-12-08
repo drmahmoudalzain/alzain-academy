@@ -14,13 +14,13 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useSyncExternalStore } from "react";
+import { DashboardAction } from "@/components/dashboard/dashboard-action";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Pill } from "@/components/ui/pill";
 import { Skeleton, SkeletonStatCard } from "@/components/ui/skeleton";
 import { StatCard, StatGrid } from "@/components/ui/stat-card";
-import { cn } from "@/lib/cn";
 import { useAuth } from "@/lib/auth/session";
 import {
   isBachelorTrack,
@@ -54,27 +54,45 @@ const TYPE_LABELS: Record<string, string> = {
 
 type QuickAction = {
   label: string;
+  description: string;
   icon: LucideIcon;
   href?: string;
   audience?: TrackAudience;
 };
 
 const QUICK_ACTIONS: QuickAction[] = [
-  { label: "محاضراتي", icon: Video, href: "/student/lectures" },
+  {
+    label: "محاضراتي",
+    description: "المحتوى والبث والتسجيل",
+    icon: Video,
+    href: "/student/lectures",
+  },
   {
     label: "الواجبات",
+    description: "التسليمات والدرجات",
     icon: ClipboardList,
     href: "/student/assignments",
     audience: "other",
   },
   {
     label: "الاختبارات",
+    description: "الاختبارات المتاحة والنتائج",
     icon: FileText,
     href: "/student/exams",
     audience: "bachelor",
   },
-  { label: "نقاطي", icon: Star, href: "/student/points" },
-  { label: "درجاتي", icon: GraduationCap, href: "/student/grades" },
+  {
+    label: "نقاطي",
+    description: "الرصيد والتفصيل حسب المقرر",
+    icon: Star,
+    href: "/student/points",
+  },
+  {
+    label: "درجاتي",
+    description: "نتائج المقررات",
+    icon: GraduationCap,
+    href: "/student/grades",
+  },
 ];
 
 function quickActionsFor(track: string | null | undefined): QuickAction[] {
@@ -276,6 +294,32 @@ export function StudentDashboardPage() {
                 />
               </StatGrid>
             )}
+          </section>
+
+          <section aria-label="المهمة التالية">
+            <DashboardAction
+              href={
+                pendingLectures.length > 0
+                  ? "/student/lectures"
+                  : "/student/courses"
+              }
+              icon={pendingLectures.length > 0 ? Video : BookOpen}
+              label={
+                pendingLectures.length > 0
+                  ? "محاضراتك القادمة"
+                  : "استعرض مقرراتك"
+              }
+              description={
+                loading
+                  ? "جارٍ تحميل ملخصك الدراسي…"
+                  : pendingLectures.length > 0
+                    ? `لديك ${formatCount(
+                        pendingLectures.length,
+                      )} محاضرة قادمة تحتاج متابعة`
+                    : "ابدأ من مقرراتك الحالية أو انتظر جدول المحاضرات القادم"
+              }
+              tone="primary"
+            />
           </section>
 
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-start">
@@ -491,47 +535,40 @@ export function StudentDashboardPage() {
 
             <Card>
               <CardHeader>
-                <CardTitle>إجراءات سريعة</CardTitle>
+                <div>
+                  <CardTitle>انتقالات سريعة</CardTitle>
+                  <p className="mt-1 text-[11px] text-az-muted">
+                    مساحاتك الدراسية الأساسية.
+                  </p>
+                </div>
               </CardHeader>
               <CardContent>
-                <ul className="grid gap-2 sm:grid-cols-2">
+                <ul className="grid gap-1 sm:grid-cols-2">
                   {quickActions.map((action) => {
                     const Icon = action.icon;
-                    const content = (
-                      <>
-                        <span
-                          className={cn(
-                            "grid h-9 w-9 shrink-0 place-items-center rounded-full",
-                            action.href
-                              ? "bg-az-gold/10 text-az-gold-dark"
-                              : "bg-az-surface text-az-muted",
-                          )}
-                        >
-                          <Icon className="h-4 w-4" aria-hidden="true" />
-                        </span>
-                        <span
-                          className={cn(
-                            "flex-1 text-[11px] font-bold text-start",
-                            action.href ? "text-az-ink" : "text-az-muted",
-                          )}
-                        >
-                          {action.label}
-                        </span>
-                      </>
-                    );
-
                     return (
                       <li key={action.label}>
                         {action.href ? (
-                          <Link
+                          <DashboardAction
                             href={action.href}
-                            className="flex items-center gap-2.5 rounded-az-md border border-az-line bg-az-surface px-3 py-2.5 text-start shadow-az-sm transition-colors hover:border-az-gold/50 hover:bg-az-gold/5"
-                          >
-                            {content}
-                          </Link>
+                            icon={Icon}
+                            label={action.label}
+                            description={action.description}
+                            tone="quiet"
+                          />
                         ) : (
-                          <div className="flex items-center gap-2.5 rounded-az-md border border-az-line bg-az-subtle px-3 py-2.5 text-start">
-                            {content}
+                          <div className="flex min-h-12 items-center gap-3 rounded-az-md border border-dashed border-az-line bg-az-subtle px-3.5 py-3">
+                            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-az-surface text-az-muted">
+                              <Icon className="h-4 w-4" aria-hidden="true" />
+                            </span>
+                            <span className="min-w-0 flex-1">
+                              <span className="block text-xs font-bold text-az-muted">
+                                {action.label}
+                              </span>
+                              <span className="mt-0.5 block text-[11px] leading-5 text-az-muted">
+                                {action.description}
+                              </span>
+                            </span>
                             <Pill tone="neutral" size="sm">
                               قريبًا
                             </Pill>

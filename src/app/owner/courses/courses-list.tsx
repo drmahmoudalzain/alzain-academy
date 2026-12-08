@@ -305,14 +305,15 @@ export function CoursesList() {
         <div className="flex flex-wrap items-center justify-end gap-1.5">
           <Link
             href={`/owner/enrollments?course=${course.id}`}
-            className={buttonClass({ variant: "ghost", size: "sm" })}
+            className={buttonClass({ variant: "ghost", size: "icon" })}
+            aria-label={`تسجيل طلاب مقرر ${course.title}`}
+            title="تسجيل الطلاب"
           >
-            <Users className="h-3.5 w-3.5" aria-hidden="true" />
-            تسجيل الطلاب
+            <Users className="h-4 w-4" aria-hidden="true" />
           </Link>
           <Button
             size="sm"
-            variant="ghost"
+            variant="outline"
             disabled={busy}
             onClick={() => {
               setEditing(course);

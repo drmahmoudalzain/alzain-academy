@@ -3,6 +3,7 @@
 import {
   BookOpen,
   CalendarDays,
+  ClipboardCheck,
   ClipboardList,
   FileText,
   Plus,
@@ -10,7 +11,7 @@ import {
   Video,
   WifiOff,
 } from "lucide-react";
-import Link from "next/link";
+import { DashboardAction } from "@/components/dashboard/dashboard-action";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -22,10 +23,10 @@ import { formatAbsoluteTime, formatCount } from "@/lib/owner/format";
 import { useTeacherDashboard } from "@/lib/teacher/use-teacher-dashboard";
 
 const QUICK_ACTIONS = [
-  { label: "إضافة محاضرة", icon: Plus, href: "/teacher/lectures" },
   { label: "مقرراتي", icon: BookOpen, href: "/teacher/courses" },
   { label: "تحرير الاختبارات", icon: FileText, href: "/teacher/exams" },
   { label: "الواجبات", icon: ClipboardList, href: "/teacher/assessments" },
+  { label: "التصحيح", icon: ClipboardCheck, href: "/teacher/grading" },
   { label: "طلابي", icon: Users, href: "/teacher/students" },
 ];
 
@@ -82,43 +83,34 @@ export function TeacherDashboardPage() {
         </div>
       </section>
 
-      <section
-        aria-label="الاختبارات والواجبات"
-        className="grid gap-3 sm:grid-cols-2"
-      >
-        <Link
-          href="/teacher/exams"
-          className="flex items-center gap-3 rounded-az-lg border border-az-gold/30 bg-az-gold/5 px-4 py-3 transition-colors hover:border-az-gold/60 hover:bg-az-gold/10"
-        >
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-az-surface text-az-gold-dark shadow-az-sm">
-            <FileText className="h-5 w-5" aria-hidden="true" />
+      <section aria-label="المهمة التالية" className="space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-sm font-bold text-az-ink">المهمة التالية</h3>
+          <span className="text-[11px] text-az-muted">
+            {data?.pendingGrading
+              ? "لديك تسليمات تحتاج مراجعة"
+              : "أقرب إجراء لبدء يومك"}
           </span>
-          <span className="min-w-0">
-            <span className="block text-sm font-bold text-az-ink">
-              تحرير الاختبارات
-            </span>
-            <span className="mt-0.5 block text-[11px] text-az-muted">
-              إنشاء اختبار، إعداداته، وأسئلته
-            </span>
-          </span>
-        </Link>
-
-        <Link
-          href="/teacher/assessments"
-          className="flex items-center gap-3 rounded-az-lg border border-az-gold/30 bg-az-gold/5 px-4 py-3 transition-colors hover:border-az-gold/60 hover:bg-az-gold/10"
-        >
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-az-surface text-az-gold-dark shadow-az-sm">
-            <ClipboardList className="h-5 w-5" aria-hidden="true" />
-          </span>
-          <span className="min-w-0">
-            <span className="block text-sm font-bold text-az-ink">
-              الواجبات
-            </span>
-            <span className="mt-0.5 block text-[11px] text-az-muted">
-              تأليف واجبات المسارات الأخرى 10/300
-            </span>
-          </span>
-        </Link>
+        </div>
+        {loading ? (
+          <Skeleton className="h-16 w-full" />
+        ) : data && data.pendingGrading > 0 ? (
+          <DashboardAction
+            href="/teacher/grading"
+            icon={ClipboardCheck}
+            label="ابدأ التصحيح"
+            description={`${formatCount(data.pendingGrading)} تسليمًا بانتظار التصحيح`}
+            tone="primary"
+          />
+        ) : (
+          <DashboardAction
+            href="/teacher/lectures"
+            icon={Plus}
+            label="إضافة محاضرة"
+            description="جدولة محاضرة جديدة أو إضافة محتواها"
+            tone="primary"
+          />
+        )}
       </section>
 
       {status === "error" ? (
@@ -364,28 +356,25 @@ export function TeacherDashboardPage() {
 
             <Card>
               <CardHeader>
-                <CardTitle>إجراءات سريعة</CardTitle>
+                <div>
+                  <CardTitle>انتقالات سريعة</CardTitle>
+                  <p className="mt-1 text-[11px] text-az-muted">
+                    أدوات التدريس والمتابعة.
+                  </p>
+                </div>
               </CardHeader>
               <CardContent>
-                <ul className="grid gap-2 sm:grid-cols-2">
-                  {QUICK_ACTIONS.map((action) => {
-                    const Icon = action.icon;
-                    return (
-                      <li key={action.label}>
-                        <Link
-                          href={action.href}
-                          className="flex h-full items-center gap-2.5 rounded-az-md border border-az-line bg-az-surface px-3 py-2.5 text-start shadow-az-sm transition-colors hover:border-az-gold/50 hover:bg-az-gold/5"
-                        >
-                          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-az-gold/10 text-az-gold-dark">
-                            <Icon className="h-4 w-4" aria-hidden="true" />
-                          </span>
-                          <span className="text-xs font-bold text-az-ink">
-                            {action.label}
-                          </span>
-                        </Link>
-                      </li>
-                    );
-                  })}
+                <ul className="grid gap-1 sm:grid-cols-2">
+                  {QUICK_ACTIONS.map((action) => (
+                    <li key={action.label}>
+                      <DashboardAction
+                        href={action.href}
+                        icon={action.icon}
+                        label={action.label}
+                        tone="quiet"
+                      />
+                    </li>
+                  ))}
                 </ul>
               </CardContent>
             </Card>

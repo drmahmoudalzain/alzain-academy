@@ -323,12 +323,13 @@ export function TeacherAssessmentsPage({
       cell: (exam) => (
         <div className="flex flex-wrap items-center gap-1.5">
           <Button
-            size="sm"
-            variant="outline"
+            size="icon"
+            variant="ghost"
             onClick={() => setExamForm({ exam })}
+            aria-label={`إعدادات اختبار ${exam.title}`}
+            title="إعدادات الاختبار"
           >
-            <Settings2 className="h-3.5 w-3.5" aria-hidden="true" />
-            إعدادات
+            <Settings2 className="h-4 w-4" aria-hidden="true" />
           </Button>
           <Button
             size="sm"

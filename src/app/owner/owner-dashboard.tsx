@@ -2,11 +2,13 @@
 
 import {
   AlertCircle,
+  Archive,
   BookOpen,
   BookPlus,
   ClipboardList,
   FileBarChart,
   FileText,
+  Library,
   RefreshCw,
   Scale,
   Settings,
@@ -15,7 +17,7 @@ import {
   Video,
   type LucideIcon,
 } from "lucide-react";
-import Link from "next/link";
+import { DashboardAction } from "@/components/dashboard/dashboard-action";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { SkeletonStatCard } from "@/components/ui/skeleton";
@@ -27,24 +29,46 @@ import { OwnerActivity } from "./owner-activity";
 
 const ACTIONS: Array<{
   label: string;
+  description: string;
   icon: LucideIcon;
   href: string;
 }> = [
-  { label: "إضافة مستخدم", icon: UserPlus, href: "/owner/users" },
-  { label: "إنشاء مقرر", icon: BookPlus, href: "/owner/courses" },
-  { label: "تسجيل الطلاب", icon: Users, href: "/owner/enrollments" },
-  { label: "تحرير الاختبارات", icon: FileText, href: "/owner/exams" },
+  {
+    label: "تحرير الاختبارات",
+    description: "الاختبارات والأسئلة",
+    icon: FileText,
+    href: "/owner/exams",
+  },
   {
     label: "الواجبات",
+    description: "تأليف ومتابعة الواجبات",
     icon: ClipboardList,
     href: "/owner/assignments",
   },
   {
     label: "تقرير التقييمات",
+    description: "النشر والتسليمات والامتثال",
     icon: FileBarChart,
     href: "/owner/assessments",
   },
-  { label: "الإعدادات", icon: Settings, href: "/owner/settings" },
+  {
+    label: "إدارة المكتبة",
+    description: "الأقسام والمواد والملفات",
+    icon: Library,
+    href: "/owner/library",
+  },
+  {
+    label: "الأرشيف",
+    description: "السجلات المحذوفة والاستعادة",
+    icon: Archive,
+    href: "/owner/archive",
+  },
+  {
+    label: "الإعدادات",
+    description: "إعدادات المنصة",
+    icon: Settings,
+    href: "/owner/settings",
+  },
 ];
 
 type StatItem = {
@@ -158,60 +182,34 @@ export function OwnerDashboard() {
         </div>
       </section>
 
-      <section
-        aria-label="إدارة التقييمات"
-        className="grid gap-3 sm:grid-cols-3"
-      >
-        <Link
-          href="/owner/exams"
-          className="flex items-center gap-3 rounded-az-lg border border-az-gold/30 bg-az-gold/5 px-4 py-3 transition-colors hover:border-az-gold/60 hover:bg-az-gold/10"
-        >
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-az-surface text-az-gold-dark shadow-az-sm">
-            <FileText className="h-5 w-5" aria-hidden="true" />
+      <section aria-label="ابدأ من هنا" className="space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-sm font-bold text-az-ink">ابدأ من هنا</h3>
+          <span className="text-[11px] text-az-muted">
+            الإجراءات الإدارية الأكثر استخدامًا
           </span>
-          <span className="min-w-0">
-            <span className="block text-sm font-bold text-az-ink">
-              تحرير الاختبارات
-            </span>
-            <span className="mt-0.5 block text-[11px] text-az-muted">
-              إنشاء اختبار، إعداداته، وأسئلته
-            </span>
-          </span>
-        </Link>
-
-        <Link
-          href="/owner/assignments"
-          className="flex items-center gap-3 rounded-az-lg border border-az-gold/30 bg-az-gold/5 px-4 py-3 transition-colors hover:border-az-gold/60 hover:bg-az-gold/10"
-        >
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-az-surface text-az-gold-dark shadow-az-sm">
-            <ClipboardList className="h-5 w-5" aria-hidden="true" />
-          </span>
-          <span className="min-w-0">
-            <span className="block text-sm font-bold text-az-ink">
-              الواجبات
-            </span>
-            <span className="mt-0.5 block text-[11px] text-az-muted">
-              تأليف واجبات المسارات الأخرى 10/300
-            </span>
-          </span>
-        </Link>
-
-        <Link
-          href="/owner/assessments"
-          className="flex items-center gap-3 rounded-az-lg border border-az-line bg-az-subtle px-4 py-3 transition-colors hover:border-az-gold/50 hover:bg-az-gold/10"
-        >
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-az-surface text-az-muted shadow-az-sm">
-            <FileBarChart className="h-5 w-5" aria-hidden="true" />
-          </span>
-          <span className="min-w-0">
-            <span className="block text-sm font-bold text-az-ink">
-              تقرير التقييمات
-            </span>
-            <span className="mt-0.5 block text-[11px] text-az-muted">
-              النشر والتسليمات وامتثال 10/300
-            </span>
-          </span>
-        </Link>
+        </div>
+        <div className="grid gap-2 sm:grid-cols-3">
+          <DashboardAction
+            href="/owner/users"
+            icon={UserPlus}
+            label="إضافة مستخدم"
+            description="فتح حساب جديد أو موظف"
+            tone="primary"
+          />
+          <DashboardAction
+            href="/owner/courses"
+            icon={BookPlus}
+            label="إنشاء مقرر"
+            description="إضافة مقرر وتحديد مساره"
+          />
+          <DashboardAction
+            href="/owner/enrollments"
+            icon={Users}
+            label="تسجيل الطلاب"
+            description="تسجيل طالب أو دفعة كاملة"
+          />
+        </div>
       </section>
 
       <section aria-labelledby="owner-stats-title">
@@ -221,16 +219,17 @@ export function OwnerDashboard() {
           </h3>
           <Button
             variant="ghost"
-            size="sm"
+            size="icon"
             onClick={() => void refresh()}
             disabled={loading}
             aria-busy={loading}
+            aria-label="تحديث إحصاءات المنصة"
+            title="تحديث الإحصاءات"
           >
             <RefreshCw
               className={loading ? "h-3.5 w-3.5 animate-spin" : "h-3.5 w-3.5"}
               aria-hidden="true"
             />
-            تحديث
           </Button>
         </div>
 
@@ -276,34 +275,26 @@ export function OwnerDashboard() {
         <Card>
           <CardHeader>
             <div>
-              <CardTitle>إجراءات سريعة</CardTitle>
+              <CardTitle>انتقالات سريعة</CardTitle>
               <p className="mt-1 text-[11px] text-az-muted">
-                انتقل مباشرة إلى الإدارة والتقييمات.
+                بقية أدوات الإدارة والتقييمات.
               </p>
             </div>
           </CardHeader>
 
           <CardContent>
-            <ul className="grid gap-3 sm:grid-cols-2">
-              {ACTIONS.map((action) => {
-                const Icon = action.icon;
-
-                return (
-                  <li key={action.label}>
-                    <Link
-                      href={action.href}
-                      className="flex h-full items-center gap-2.5 rounded-az-md border border-az-line bg-az-surface px-3 py-2.5 text-start shadow-az-sm transition-colors hover:border-az-gold/50 hover:bg-az-gold/5"
-                    >
-                      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-az-gold/10 text-az-gold-dark">
-                        <Icon className="h-4 w-4" aria-hidden="true" />
-                      </span>
-                      <span className="text-xs font-bold text-az-ink">
-                        {action.label}
-                      </span>
-                    </Link>
-                  </li>
-                );
-              })}
+            <ul className="grid gap-1 sm:grid-cols-2">
+              {ACTIONS.map((action) => (
+                <li key={action.label}>
+                  <DashboardAction
+                    href={action.href}
+                    icon={action.icon}
+                    label={action.label}
+                    description={action.description}
+                    tone="quiet"
+                  />
+                </li>
+              ))}
             </ul>
           </CardContent>
         </Card>
