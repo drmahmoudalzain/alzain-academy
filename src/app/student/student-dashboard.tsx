@@ -319,6 +319,7 @@ export function StudentDashboardPage() {
                     : "ابدأ من مقرراتك الحالية أو انتظر جدول المحاضرات القادم"
               }
               tone="primary"
+              className="lg:max-w-3xl"
             />
           </section>
 

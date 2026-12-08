@@ -26,7 +26,6 @@ const QUICK_ACTIONS = [
   { label: "مقرراتي", icon: BookOpen, href: "/teacher/courses" },
   { label: "تحرير الاختبارات", icon: FileText, href: "/teacher/exams" },
   { label: "الواجبات", icon: ClipboardList, href: "/teacher/assessments" },
-  { label: "التصحيح", icon: ClipboardCheck, href: "/teacher/grading" },
   { label: "طلابي", icon: Users, href: "/teacher/students" },
 ];
 
@@ -101,6 +100,7 @@ export function TeacherDashboardPage() {
             label="ابدأ التصحيح"
             description={`${formatCount(data.pendingGrading)} تسليمًا بانتظار التصحيح`}
             tone="primary"
+            className="lg:max-w-3xl"
           />
         ) : (
           <DashboardAction
@@ -109,6 +109,7 @@ export function TeacherDashboardPage() {
             label="إضافة محاضرة"
             description="جدولة محاضرة جديدة أو إضافة محتواها"
             tone="primary"
+            className="lg:max-w-3xl"
           />
         )}
       </section>

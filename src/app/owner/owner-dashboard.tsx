@@ -2,13 +2,11 @@
 
 import {
   AlertCircle,
-  Archive,
   BookOpen,
   BookPlus,
   ClipboardList,
   FileBarChart,
   FileText,
-  Library,
   RefreshCw,
   Scale,
   Settings,
@@ -52,20 +50,8 @@ const ACTIONS: Array<{
     href: "/owner/assessments",
   },
   {
-    label: "إدارة المكتبة",
-    description: "الأقسام والمواد والملفات",
-    icon: Library,
-    href: "/owner/library",
-  },
-  {
-    label: "الأرشيف",
-    description: "السجلات المحذوفة والاستعادة",
-    icon: Archive,
-    href: "/owner/archive",
-  },
-  {
     label: "الإعدادات",
-    description: "إعدادات المنصة",
+    description: "إعدادات المنصة والسياسات",
     icon: Settings,
     href: "/owner/settings",
   },

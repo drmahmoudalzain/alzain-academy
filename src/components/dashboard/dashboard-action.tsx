@@ -25,6 +25,12 @@ const descriptionTones: Record<DashboardActionTone, string> = {
   quiet: "text-az-muted",
 };
 
+const labelTones: Record<DashboardActionTone, string> = {
+  primary: "",
+  secondary: "",
+  quiet: "text-az-ink",
+};
+
 type DashboardActionProps = {
   href: string;
   icon: LucideIcon;
@@ -64,7 +70,7 @@ export function DashboardAction({
 
       <span className="min-w-0 flex-1">
         <span className="flex flex-wrap items-center gap-1.5 text-xs font-bold">
-          {label}
+          <span className={labelTones[tone]}>{label}</span>
           {badge ? (
             <span
               className={cn(
