@@ -5,7 +5,9 @@ export type ButtonVariant =
   | "primary"
   | "gold"
   | "outline"
+  | "inverse"
   | "ghost"
+  | "link"
   | "danger"
   | "success";
 
@@ -20,7 +22,10 @@ const variants: Record<ButtonVariant, string> = {
   gold: "bg-az-gold text-az-navy-deep shadow-az-sm hover:bg-az-gold-light hover:shadow-az-md",
   outline:
     "border border-az-line bg-az-surface text-az-ink shadow-az-sm hover:border-az-line-strong hover:bg-az-subtle hover:shadow-az-md",
+  inverse:
+    "border border-white/20 bg-white/[0.06] text-white shadow-az-sm backdrop-blur-sm hover:border-white/35 hover:bg-white/10 hover:shadow-az-md",
   ghost: "text-az-ink hover:bg-az-subtle",
+  link: "!px-0 text-az-info hover:text-az-ink hover:underline underline-offset-4",
   danger:
     "bg-az-danger text-white shadow-az-sm hover:opacity-90 hover:shadow-az-md",
   success:

@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { BrandMark } from "@/components/brand/brand-mark";
+import { buttonClass } from "@/components/ui/button";
 
 const portals = [
   {
@@ -72,41 +73,45 @@ export default function Home() {
         />
 
         <div className="relative mx-auto w-full max-w-6xl px-5 pb-16 pt-6 sm:px-8 lg:pb-24">
-          <header className="flex flex-wrap items-center justify-between gap-4">
+          <header className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-5">
             <Link href="/" className="flex items-center gap-3">
               <BrandMark size={48} decorative priority className="h-12 w-12" />
               <span>
                 <span className="block font-semibold leading-tight">
                   أكاديمية آل الزين
                 </span>
-                <span className="block text-xs text-white/55">
+                <span className="block text-xs text-white/60">
                   للعلوم القانونية والعدلية
                 </span>
               </span>
             </Link>
 
-            <nav className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+            <nav className="flex items-center gap-1 text-xs font-semibold sm:gap-2">
               <Link
                 href="/publications/catalog/"
-                className="rounded-full border border-white/15 px-3 py-1.5 text-white/75 transition-colors hover:bg-white/10 hover:text-white"
+                className="hidden rounded-az-sm px-2.5 py-2 text-white/70 transition-colors hover:bg-white/5 hover:text-white sm:inline-flex"
               >
                 الكتالوج العلمي
               </Link>
               <Link
                 href="/library/"
-                className="rounded-full border border-white/15 px-3 py-1.5 text-white/75 transition-colors hover:bg-white/10 hover:text-white"
+                className="hidden rounded-az-sm px-2.5 py-2 text-white/70 transition-colors hover:bg-white/5 hover:text-white sm:inline-flex"
               >
                 المكتبة
               </Link>
               <Link
                 href="/guide/"
-                className="rounded-full border border-white/15 px-3 py-1.5 text-white/75 transition-colors hover:bg-white/10 hover:text-white"
+                className="hidden rounded-az-sm px-2.5 py-2 text-white/70 transition-colors hover:bg-white/5 hover:text-white sm:inline-flex"
               >
                 دليل المستخدم
               </Link>
+              <span
+                aria-hidden="true"
+                className="mx-1 hidden h-5 w-px bg-white/15 sm:block"
+              />
               <Link
                 href="/login/"
-                className="rounded-full bg-az-gold px-4 py-1.5 text-az-navy-deep transition-colors hover:bg-az-gold-light"
+                className={buttonClass({ variant: "gold", size: "md" })}
               >
                 تسجيل الدخول
               </Link>
@@ -131,17 +136,17 @@ export default function Home() {
                 والنشر العلمي المحكّم والمحتوى الأكاديمي.
               </p>
 
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+              <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
                 <Link
                   href="/login/"
-                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-az-md bg-gradient-to-l from-az-gold to-az-gold-light px-5 text-sm font-bold text-az-navy-deep transition-opacity hover:opacity-90"
+                  className={`${buttonClass({ variant: "gold", size: "lg" })} w-full sm:w-auto`}
                 >
                   الدخول إلى المنصة
                   <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                 </Link>
                 <Link
                   href="/publications/catalog/"
-                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-az-md border border-az-gold/35 bg-az-gold/10 px-5 text-sm font-semibold text-az-gold-light transition-colors hover:bg-az-gold/15"
+                  className={`${buttonClass({ variant: "inverse", size: "lg" })} w-full sm:w-auto`}
                 >
                   <BookOpen className="h-4 w-4" aria-hidden="true" />
                   استكشف الكتالوج العلمي
@@ -159,7 +164,7 @@ export default function Home() {
                     key={label}
                     className="rounded-az-md border border-white/10 bg-white/[0.06] px-3 py-2.5"
                   >
-                    <dt className="text-white/50">{label}</dt>
+                    <dt className="text-white/60">{label}</dt>
                     <dd className="mt-0.5 text-lg font-bold text-az-gold-light">
                       {value}
                     </dd>
@@ -168,14 +173,14 @@ export default function Home() {
               </dl>
             </div>
 
-            <div className="rounded-[26px] border border-white/12 bg-white/[0.06] p-5 shadow-2xl backdrop-blur-sm">
+            <div className="rounded-az-lg border border-white/12 bg-white/[0.06] p-5 shadow-2xl backdrop-blur-sm">
               <div className="flex items-center gap-3 border-b border-white/10 pb-4">
                 <span className="grid h-10 w-10 place-items-center rounded-az-md bg-az-gold/15 text-az-gold-light">
                   <Users className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <div>
                   <p className="text-sm font-bold">بوابات حسب الدور</p>
-                  <p className="text-xs text-white/50">
+                  <p className="text-xs text-white/65">
                     كل مستخدم يرى ما يخصه فقط
                   </p>
                 </div>
@@ -196,7 +201,7 @@ export default function Home() {
                         <span className="block text-xs font-bold text-white/90">
                           {portal.title}
                         </span>
-                        <span className="mt-0.5 block text-[11px] leading-5 text-white/50">
+                        <span className="mt-0.5 block text-[11px] leading-5 text-white/65">
                           {portal.description}
                         </span>
                       </span>
@@ -222,9 +227,10 @@ export default function Home() {
           </div>
           <Link
             href="/login/"
-            className="text-xs font-bold text-az-info hover:underline"
+            className={buttonClass({ variant: "link", size: "sm" })}
           >
             الدخول إلى بوابتك
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
           </Link>
         </div>
 
@@ -234,7 +240,7 @@ export default function Home() {
             return (
               <article
                 key={feature.title}
-                className="rounded-az-md border border-az-line bg-az-surface p-5 shadow-az-sm"
+                className="rounded-az-md border border-az-line bg-az-surface p-5 shadow-az-sm transition-colors hover:border-az-gold/40"
               >
                 <span className="grid h-10 w-10 place-items-center rounded-az-md bg-az-navy/5 text-az-navy">
                   <Icon className="h-5 w-5" aria-hidden="true" />
@@ -267,7 +273,7 @@ export default function Home() {
             </p>
             <Link
               href="/publications/catalog/"
-              className="mt-5 inline-flex items-center gap-2 rounded-az-sm border border-az-line bg-az-surface px-4 py-2 text-xs font-bold text-az-ink transition-colors hover:border-az-gold/50 hover:bg-az-gold/5"
+              className={`${buttonClass({ variant: "outline", size: "md" })} mt-5`}
             >
               زيارة الكتالوج العلمي
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
@@ -282,7 +288,7 @@ export default function Home() {
             </p>
             <Link
               href="/login/"
-              className="mt-5 inline-flex min-h-11 items-center justify-center gap-2 rounded-az-sm bg-az-gold px-4 text-xs font-bold text-az-navy-deep transition-colors hover:bg-az-gold-light"
+              className={`${buttonClass({ variant: "gold", size: "md" })} mt-5`}
             >
               تسجيل الدخول
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
