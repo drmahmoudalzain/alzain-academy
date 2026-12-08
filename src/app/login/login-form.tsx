@@ -9,7 +9,10 @@ import {
   CheckCircle2,
   Eye,
   EyeOff,
+  IdCard,
   Loader2,
+  LockKeyhole,
+  ShieldCheck,
 } from "lucide-react";
 import { BrandMark } from "@/components/brand/brand-mark";
 import { Button } from "@/components/ui/button";
@@ -155,66 +158,84 @@ export function LoginForm() {
   return (
     <section
       aria-labelledby="login-heading"
-      className="rounded-az-xl border border-white/12 bg-white/[0.07] p-6 shadow-2xl backdrop-blur-sm sm:p-8"
+      className="relative overflow-hidden rounded-az-xl border border-white/12 bg-az-navy-deep/95 p-6 shadow-2xl sm:p-8"
     >
+      <span
+        aria-hidden="true"
+        className="absolute inset-x-0 top-0 h-px bg-gradient-to-l from-transparent via-az-gold/80 to-transparent"
+      />
       <div className="mb-6 flex items-center gap-3 lg:hidden">
         <BrandMark size={44} decorative priority className="h-11 w-11" />
         <div>
           <p className="text-sm font-bold text-white">أكاديمية آل الزين</p>
-          <p className="text-xs text-white/50">للعلوم القانونية والعدلية</p>
+          <p className="text-xs text-white/60">للعلوم القانونية والعدلية</p>
         </div>
       </div>
 
       <h1 id="login-heading" className="text-2xl font-bold text-white">
         تسجيل الدخول
       </h1>
-      <p className="mt-2 text-sm leading-6 text-white/55">
+      <p className="mt-2 text-sm leading-6 text-white/65">
         أدخل رمز المنصة وكلمة المرور للوصول إلى بوابتك.
       </p>
+      <span className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-az-gold/25 bg-az-gold/10 px-2.5 py-1 text-[10px] font-semibold text-az-gold-light">
+        <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+        دخول آمن ومشفّر
+      </span>
 
-      <form className="mt-6 space-y-4" onSubmit={handleSubmit} noValidate>
+      <form className="mt-5 space-y-4" onSubmit={handleSubmit} noValidate>
         <div>
           <label
             htmlFor={identifierId}
-            className="text-xs font-semibold text-white/70"
+            className="text-xs font-semibold text-white/75"
           >
             رمز المنصة
           </label>
-          <input
-            id={identifierId}
-            name="identifier"
-            type="text"
-            dir="ltr"
-            inputMode="text"
-            autoComplete="username"
-            autoCapitalize="characters"
-            spellCheck={false}
-            autoFocus
-            required
-            value={identifier}
-            onChange={(event) => {
-              setIdentifier(event.target.value);
-              setIdentifierInvalid(false);
-            }}
-            aria-describedby={identifierHelpId}
-            aria-invalid={identifierInvalid || undefined}
-            placeholder="BF0001"
-            className="mt-1.5 h-11 w-full rounded-az-sm border border-white/15 bg-az-navy-deep/40 px-3 text-sm tracking-widest text-white transition-colors placeholder:tracking-normal placeholder:text-white/25 hover:border-white/25 focus:border-az-gold/60 focus:outline-none disabled:opacity-60"
-            disabled={busy}
-          />
-          <p id={identifierHelpId} className="mt-1.5 text-[11px] text-white/40">
-            حرفان ثم 3–4 أرقام، مثل BF0001 أو AD0001.
+          <div className="relative mt-1.5">
+            <IdCard
+              className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/35"
+              aria-hidden="true"
+            />
+            <input
+              id={identifierId}
+              name="identifier"
+              type="text"
+              dir="ltr"
+              inputMode="text"
+              autoComplete="username"
+              autoCapitalize="characters"
+              spellCheck={false}
+              autoFocus
+              required
+              value={identifier}
+              onChange={(event) => {
+                setIdentifier(event.target.value);
+                setIdentifierInvalid(false);
+              }}
+              aria-describedby={identifierHelpId}
+              aria-invalid={identifierInvalid || undefined}
+              placeholder="BF0001"
+              className="h-11 w-full rounded-az-sm border border-white/15 bg-white/[0.04] px-3 pe-10 text-sm tracking-widest text-white transition-colors placeholder:tracking-normal placeholder:text-white/25 hover:border-white/25 focus:border-az-gold/60 focus:outline-none disabled:opacity-60"
+              disabled={busy}
+            />
+          </div>
+          <p id={identifierHelpId} className="mt-1.5 text-[11px] text-white/50">
+            حرفان ثم 4 أرقام، مثل BF0001 أو AD0001.
           </p>
         </div>
 
         <div>
           <label
             htmlFor={passwordId}
-            className="text-xs font-semibold text-white/70"
+            className="text-xs font-semibold text-white/75"
           >
             كلمة المرور
           </label>
           <div className="relative mt-1.5">
+            <LockKeyhole
+              className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/35"
+              aria-hidden="true"
+            />
             <input
               id={passwordId}
               name="password"
@@ -223,7 +244,7 @@ export function LoginForm() {
               required
               value={password}
               onChange={(event) => setPassword(event.target.value)}
-              className="h-11 w-full rounded-az-sm border border-white/15 bg-az-navy-deep/40 px-3 pe-11 text-sm text-white transition-colors placeholder:text-white/25 hover:border-white/25 focus:border-az-gold/60 focus:outline-none disabled:opacity-60"
+              className="h-11 w-full rounded-az-sm border border-white/15 bg-white/[0.04] px-3 ps-10 pe-11 text-sm text-white transition-colors placeholder:text-white/25 hover:border-white/25 focus:border-az-gold/60 focus:outline-none disabled:opacity-60"
               placeholder="••••••••"
               disabled={busy}
             />
@@ -253,9 +274,9 @@ export function LoginForm() {
             className={cn(
               "flex items-start gap-2 rounded-az-sm border px-3 py-2 text-xs leading-5",
               message.kind === "error" &&
-                "border-red-400/30 bg-red-500/10 text-red-200",
+                "border-az-danger/30 bg-az-danger-bg/80 text-az-danger",
               message.kind === "success" &&
-                "border-emerald-400/30 bg-emerald-500/10 text-emerald-200",
+                "border-az-ok/30 bg-az-ok-bg/80 text-az-ok",
               message.kind === "info" &&
                 "border-white/15 bg-white/5 text-white/70",
             )}
@@ -280,6 +301,10 @@ export function LoginForm() {
           </div>
         ) : null}
 
+        <p className="text-center text-[11px] leading-5 text-white/50">
+          نسيت كلمة المرور؟ تُعاد من إدارة الأكاديمية.
+        </p>
+
         <Button
           type="submit"
           variant="gold"
@@ -295,15 +320,37 @@ export function LoginForm() {
         </Button>
       </form>
 
-      <div className="mt-6 flex items-center justify-between gap-3 border-t border-white/10 pt-4 text-xs">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-1.5 text-white/55 transition-colors hover:text-white"
+      <div className="mt-6 border-t border-white/10 pt-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 text-white/60 transition-colors hover:text-white"
+          >
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            العودة للرئيسية
+          </Link>
+          <span className="inline-flex items-center gap-1.5 text-white/45">
+            <LockKeyhole className="h-3.5 w-3.5" aria-hidden="true" />
+            اتصال آمن ومشفّر
+          </span>
+        </div>
+        <nav
+          aria-label="روابط مساعدة"
+          className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-white/50"
         >
-          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-          العودة للرئيسية
-        </Link>
-        <span className="text-white/35">الدخول عبر Supabase</span>
+          <Link href="/guide/" className="transition-colors hover:text-white">
+            دليل المستخدم
+          </Link>
+          <Link href="/library/" className="transition-colors hover:text-white">
+            المكتبة
+          </Link>
+          <Link
+            href="/publications/catalog/"
+            className="transition-colors hover:text-white"
+          >
+            الكتالوج العلمي
+          </Link>
+        </nav>
       </div>
     </section>
   );
