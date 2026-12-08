@@ -18,6 +18,7 @@ export type AuthProfile = {
   id: number;
   role: string;
   name: string;
+  email: string | null;
   platform_id: string | null;
   track: string | null;
   level: string | null;
@@ -49,6 +50,7 @@ function fallbackProfile(user: User): AuthProfile | null {
     id: typeof academyUserId === "number" ? academyUserId : 0,
     role,
     name,
+    email: null,
     platform_id: typeof platformId === "string" ? platformId : null,
     track: null,
     level: null,

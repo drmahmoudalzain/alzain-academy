@@ -40,7 +40,9 @@ import {
 import {
   PASSWORD_RULES,
   changeAccountPassword,
+  contactEmailError,
   fetchAccount,
+  normalizeContactEmail,
   passwordStrength,
   removeMyAvatar,
   signOutOtherSessions,
@@ -249,7 +251,7 @@ export function AccountPage() {
     if (profileBusy) return;
 
     const name = form.name.trim();
-    const email = form.email.trim();
+    const email = normalizeContactEmail(form.email);
     const phone = form.phone.trim();
 
     if (name.length < 2 || name.length > 120) {
@@ -259,10 +261,11 @@ export function AccountPage() {
       });
       return;
     }
-    if (email && (email.length > 200 || !email.includes("@"))) {
+    const emailIssue = contactEmailError(email);
+    if (emailIssue) {
       setProfileNotice({
         kind: "error",
-        text: "صيغة البريد الإلكتروني غير صحيحة.",
+        text: emailIssue,
       });
       return;
     }
@@ -290,6 +293,7 @@ export function AccountPage() {
         email: data.profile.email ?? "",
         phone: data.profile.phone ?? "",
       });
+      await refreshProfile();
       setProfileNotice({
         kind: "success",
         text: "تم حفظ بيانات الحساب بنجاح.",
@@ -536,7 +540,9 @@ export function AccountPage() {
                   <span className="truncate">{profile.email}</span>
                 </span>
               ) : (
-                <span>لا يوجد بريد مسجّل</span>
+                <span className="text-az-warn">
+                  لا يوجد بريد تواصل — اختياري
+                </span>
               )}
             </div>
           </div>
@@ -652,8 +658,8 @@ export function AccountPage() {
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field
                   id="account-email"
-                  label="البريد الإلكتروني"
-                  hint="اختياري للتواصل"
+                  label="بريد التواصل"
+                  hint="اختياري — للتواصل فقط، ولا يُستخدم لتسجيل الدخول"
                 >
                   <Input
                     id="account-email"
@@ -668,6 +674,9 @@ export function AccountPage() {
                     }
                     disabled={profileBusy}
                     autoComplete="email"
+                    inputMode="email"
+                    autoCapitalize="none"
+                    placeholder="name@example.com"
                   />
                 </Field>
                 <Field id="account-phone" label="الهاتف">

@@ -4,7 +4,7 @@
 export const ACADEMY_LOGIN_PATH = "/functions/v1/academy-login";
 
 export const EMAIL_LOGIN_ERROR =
-  "البريد الإلكتروني ليس وسيلة دخول في المنصة. أدخل رمز المنصة (حرفان و4 أرقام)، مثل BF0001.";
+  "البريد الإلكتروني ليس وسيلة دخول في المنصة. أدخل رمز المنصة (حرفان و4 أرقام)، مثل BF0001. ويمكنك إضافة بريد تواصل اختياري من «حسابي».";
 
 export const GENERIC_LOGIN_ERROR = "فشل الدخول: بيانات غير صحيحة.";
 

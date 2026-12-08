@@ -6,13 +6,15 @@ import {
   ClipboardList,
   FileText,
   GraduationCap,
+  Mail,
   Star,
   Video,
   WifiOff,
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import { useCallback, useSyncExternalStore } from "react";
+import { Button, buttonClass } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Pill } from "@/components/ui/pill";
@@ -92,6 +94,45 @@ export function StudentDashboardPage() {
   const isOther = isOtherTrack(profile?.track);
   const quickActions = quickActionsFor(profile?.track);
 
+  const emailPromptKey = profile?.id
+    ? `az:email-prompt-dismissed:${profile.id}`
+    : null;
+
+  const subscribeEmailPrompt = useCallback((onStoreChange: () => void) => {
+    const handler = () => onStoreChange();
+    window.addEventListener("storage", handler);
+    window.addEventListener("az-email-prompt-changed", handler);
+    return () => {
+      window.removeEventListener("storage", handler);
+      window.removeEventListener("az-email-prompt-changed", handler);
+    };
+  }, []);
+
+  const getEmailPromptSnapshot = useCallback(
+    () =>
+      emailPromptKey
+        ? localStorage.getItem(emailPromptKey) === "1"
+        : true,
+    [emailPromptKey],
+  );
+
+  const emailPromptDismissed = useSyncExternalStore(
+    subscribeEmailPrompt,
+    getEmailPromptSnapshot,
+    () => true,
+  );
+
+  const showEmailPrompt = Boolean(
+    profile?.id && !profile.email && !emailPromptDismissed,
+  );
+
+  function dismissEmailPrompt() {
+    if (emailPromptKey) {
+      localStorage.setItem(emailPromptKey, "1");
+      window.dispatchEvent(new Event("az-email-prompt-changed"));
+    }
+  }
+
   const pendingLectures = (data?.lectures?.lectures ?? [])
     .filter(
       (lecture) =>
@@ -148,6 +189,38 @@ export function StudentDashboardPage() {
           </span>
         </div>
       </section>
+
+      {showEmailPrompt ? (
+        <section
+          aria-label="إضافة بريد التواصل"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-az-md border border-az-gold/30 bg-az-gold/10 px-4 py-3"
+        >
+          <div className="flex items-start gap-2.5">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-az-surface text-az-gold-dark shadow-az-sm">
+              <Mail className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <div>
+              <p className="text-xs font-bold text-az-ink">
+                أضف بريد التواصل
+              </p>
+              <p className="mt-0.5 text-[11px] leading-5 text-az-muted">
+                اختياري — للتواصل فقط، ولا يُستخدم لتسجيل الدخول.
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Link
+              href="/account"
+              className={buttonClass({ variant: "gold", size: "sm" })}
+            >
+              إضافة البريد
+            </Link>
+            <Button size="sm" variant="ghost" onClick={dismissEmailPrompt}>
+              لاحقًا
+            </Button>
+          </div>
+        </section>
+      ) : null}
 
       {status === "error" ? (
         <EmptyState

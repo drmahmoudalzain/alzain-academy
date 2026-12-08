@@ -58,6 +58,22 @@ export function passwordStrength(value: string): {
   return { met, level, label: labels[level] };
 }
 
+export function normalizeContactEmail(value: string): string {
+  return value.trim().toLowerCase();
+}
+
+export function contactEmailError(value: string): string | null {
+  const email = normalizeContactEmail(value);
+  if (!email) return null;
+  if (email.length > 200) {
+    return "البريد الإلكتروني أطول من الحد المسموح.";
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return "صيغة البريد الإلكتروني غير صحيحة.";
+  }
+  return null;
+}
+
 function numberValue(value: unknown): number {
   const number = Number(value ?? 0);
   return Number.isFinite(number) ? number : 0;
@@ -79,6 +95,12 @@ function profileError(error: { message?: string } | null): string {
   }
   if (message.includes("invalid email")) {
     return "صيغة البريد الإلكتروني غير صحيحة.";
+  }
+  if (
+    message.includes("users_email_key") ||
+    message.includes("duplicate key value")
+  ) {
+    return "هذا البريد مستخدم في حساب آخر. اختر بريدًا مختلفًا.";
   }
   if (message.includes("invalid phone")) {
     return "رقم الهاتف أطول من الحد المسموح.";
@@ -128,7 +150,7 @@ export async function updateAccountProfile(input: {
 }): Promise<ActionResult> {
   const { error } = await getSupabaseClient().rpc("update_my_profile", {
     p_name: input.name.trim(),
-    p_email: input.email.trim(),
+    p_email: normalizeContactEmail(input.email),
     p_phone: input.phone.trim(),
   });
 
