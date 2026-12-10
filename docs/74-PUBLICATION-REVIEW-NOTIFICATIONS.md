@@ -51,7 +51,12 @@ select cron.schedule(
 - ✅ `npm run lint`
 - ✅ `npm run build`
 - ✅ فحص صياغة SQL عبر `pglast`.
-- ⚠️ الترحيل لم يُطبق بعد على Supabase.
+- ✅ **طُبّق الترحيل على مشروع Supabase الإنتاجي** `nsgahdnxpgctkljeusnp` في 2026-12-10.
+  - الجدول `publication_review_reminder_log` موجود مع `row level security` مفعّل.
+  - لا صلاحية `select` لـ`authenticated` على السجل (الدالة وحدها تكتب فيه)،
+    و`anon` لا يستطيع تنفيذ `management_send_publication_review_reminders()`.
+  - تجربة استدعاء فعلية للمالك داخل معاملة ثم rollback أعادت
+    `{"ok": true, "data": {"sent": 0}}` دون كسر أي شيء.
 
 ## التالي
 3H: تقارير وإحصاءات النشر.

@@ -67,7 +67,15 @@
 - ✅ `npm run lint`
 - ✅ `npm run build`
 - ✅ فحص صياغة SQL عبر `pglast`.
-- ⚠️ الترحيل لم يُطبق بعد على Supabase.
+- ✅ **طُبّق الترحيل على مشروع Supabase الإنتاجي** `nsgahdnxpgctkljeusnp` في 2026-12-10.
+  - تأكيد وجود الدوال: `management_assign_publication_reviewers_v2(bigint,bigint,bigint,integer)`،
+    `management_extend_publication_review_deadline(bigint,integer)`،
+    `management_reassign_publication_reviewer(bigint,integer,bigint)`.
+  - الصلاحيات: `authenticated` يستطيع التنفيذ، و`anon` ممنوع.
+  - `management_publication_review_queue()` تعيد `reviewer1_id`/`reviewer1_name` مع حقول DOI.
+  - تجربة استدعاء فعلية (داخل معاملة ثم rollback): المهلة الافتراضية 30 يومًا تعمل عند حذف
+    الأرجومنت، والأخطاء المتوقعة تُعاد كـ`publication_not_found` / `assignment_not_found`
+    بدل انهيار.
 
 ## التالي
 3G: إشعارات المحكّمين والتذكيرات.

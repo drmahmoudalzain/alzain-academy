@@ -37,7 +37,10 @@
 - ✅ `npm run lint`
 - ✅ `npm run build`
 - ✅ فحص صياغة SQL عبر `pglast`.
-- ⚠️ الترحيل لم يُطبق بعد على Supabase.
+- ✅ **طُبّق الترحيل على مشروع Supabase الإنتاجي** `nsgahdnxpgctkljeusnp` في 2026-12-10.
+  - `management_publication_statistics()` موجودة، `authenticated` ينفّذها، و`anon` ممنوع.
+  - تجربة استدعاء فعلية للمالك أعادت `{"ok": true}` مع كل الحقول المطلوبة
+    (`total`, `overdue`, `due_soon`, `avg_review_days`, `acceptance_rate`, `reviewers`, `monthly`).
 
 ## ملاحظات
 - الإحصاءات قراءة فقط، ولا تكشف بيانات التحكيم السري للمؤلفين.
