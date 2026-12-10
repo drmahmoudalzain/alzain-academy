@@ -2592,6 +2592,35 @@ export type Database = {
         }
         Returns: Json
       }
+      management_assign_publication_reviewers_v2: {
+        Args: {
+          p_deadline_days?: number
+          p_publication_id: number
+          p_reviewer1: number
+          p_reviewer2: number
+        }
+        Returns: Json
+      }
+      management_extend_publication_review_deadline: {
+        Args: { p_days?: number; p_publication_id: number }
+        Returns: Json
+      }
+      management_publication_statistics: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      management_reassign_publication_reviewer: {
+        Args: {
+          p_publication_id: number
+          p_reviewer: number
+          p_slot: number
+        }
+        Returns: Json
+      }
+      management_send_publication_review_reminders: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       management_change_student_track: {
         Args: {
           p_level?: number
