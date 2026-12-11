@@ -95,7 +95,7 @@ export function PortalHome({ portal }: PortalHomeProps) {
               <li key={link.href}>
                 <Link
                   href={link.href}
-                  className="flex h-full items-start gap-3 rounded-az-md border border-az-line bg-az-surface px-3 py-3 shadow-az-sm transition-colors hover:border-az-gold/50 hover:bg-az-gold/5"
+                  className="flex h-full items-start gap-3 rounded-az-md border border-az-line bg-az-surface px-3 py-3 shadow-az-sm transition-[transform,box-shadow,background-color,border-color] duration-150 ease-out motion-reduce:transition-none hover:-translate-y-px hover:border-az-gold/50 hover:bg-az-gold/5 hover:shadow-az-md active:translate-y-px active:shadow-none"
                 >
                   <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-az-gold/10 text-az-gold-dark">
                     <Icon className="h-4 w-4" aria-hidden="true" />

@@ -14,7 +14,7 @@ export type ButtonVariant =
 export type ButtonSize = "sm" | "md" | "lg" | "icon";
 
 const base =
-  "inline-flex items-center justify-center gap-2 rounded-az-sm font-semibold transition-all active:translate-y-px disabled:pointer-events-none disabled:opacity-50";
+  "inline-flex items-center justify-center gap-2 rounded-az-sm font-semibold transition-[transform,box-shadow,background-color,border-color,color] duration-150 ease-out motion-reduce:transition-none disabled:pointer-events-none disabled:opacity-50";
 
 const variants: Record<ButtonVariant, string> = {
   primary:
@@ -50,7 +50,18 @@ export function buttonClass({
   size = "md",
   fullWidth = false,
 }: ButtonClassOptions = {}) {
-  return cn(base, variants[variant], sizes[size], fullWidth && "w-full");
+  const interaction =
+    variant === "link"
+      ? ""
+      : "hover:-translate-y-px active:translate-y-px active:shadow-none";
+
+  return cn(
+    base,
+    variants[variant],
+    sizes[size],
+    interaction,
+    fullWidth && "w-full",
+  );
 }
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & ButtonClassOptions;

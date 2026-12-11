@@ -31,6 +31,14 @@ const labelTones: Record<DashboardActionTone, string> = {
   quiet: "text-az-ink",
 };
 
+const interactions: Record<DashboardActionTone, string> = {
+  primary:
+    "hover:-translate-y-px active:translate-y-px active:shadow-none",
+  secondary:
+    "hover:-translate-y-px hover:shadow-az-md active:translate-y-px active:shadow-none",
+  quiet: "active:translate-y-px active:bg-az-subtle",
+};
+
 type DashboardActionProps = {
   href: string;
   icon: LucideIcon;
@@ -54,8 +62,9 @@ export function DashboardAction({
     <Link
       href={href}
       className={cn(
-        "group flex min-h-12 items-center gap-3 rounded-az-md border px-3.5 py-3 transition-colors",
+        "group flex min-h-12 items-center gap-3 rounded-az-md border px-3.5 py-3 transition-[transform,box-shadow,background-color,border-color] duration-150 ease-out motion-reduce:transition-none",
         tones[tone],
+        interactions[tone],
         className,
       )}
     >
@@ -98,7 +107,7 @@ export function DashboardAction({
 
       <ArrowLeft
         className={cn(
-          "h-4 w-4 shrink-0 transition-transform group-hover:-translate-x-0.5",
+          "h-4 w-4 shrink-0 transition-transform duration-150 ease-out motion-reduce:transition-none group-hover:-translate-x-0.5",
           tone === "primary" ? "text-az-navy-deep/60" : "text-az-muted",
         )}
         aria-hidden="true"
